@@ -10,7 +10,7 @@
 - **이미지 에셋 0장.** 캐릭터 24종, 옷 71개, 탈것 7종을 모두 `CustomPainter`로 그립니다.
 - **온디바이스 눈 지킴이.** 앞카메라로 화면 거리와 고개 각도를 재고, 영상은 저장하거나 보내지 않습니다.
 - **오프라인 동작 + 녹음 음성 2,059개**(한국어 1,063 · 영어 996). Android · iOS · 웹이 한 코드베이스입니다.
-- **자동 테스트 911개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
+- **자동 테스트 915개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
 
 ## 실행
 
@@ -42,7 +42,7 @@ flutter build ios --simulator  # iOS 시뮬레이터 (Xcode + CocoaPods, 먼저 
 
 - **이름:** 한국어 "알록달록 꼬마 놀이터", 영어 "Balloon Playground" (Android `res/values*/strings.xml`의 `app_name`,
   iOS `CFBundleDisplayName`, 웹 `manifest.json`). 패키지명·번들 ID는 `io.github.uldong.alokdalok` (Play 출시 뒤에는 못 바꾼다).
-- **아이콘:** 풍선 3개 묶음. 이미지 원본 없이 `lib/branding/app_icon_painter.dart`(CustomPainter)로 그리고,
+- **아이콘:** 색종이로 오려 붙인 풍선 3개 묶음(파란 바탕, 외곽선·그라데이션 없음). 이미지 원본 없이 `lib/branding/app_icon_painter.dart`(CustomPainter)로 그리고,
   PNG는 아래 명령 한 번으로 모두 다시 만든다.
 
 ```bash
@@ -52,14 +52,14 @@ flutter test tool/gen_icons_test.dart
 | 결과 | 크기 | 배율·배경 |
 |---|---|---|
 | `web/icons/Icon-192.png`, `Icon-512.png`, `web/favicon.png`(32) | 192, 512, 32 | 1.0, 배경 있음 |
-| `web/icons/Icon-maskable-192.png`, `Icon-maskable-512.png` | 192, 512 | 0.7, 배경 있음 |
+| `web/icons/Icon-maskable-192.png`, `Icon-maskable-512.png` | 192, 512 | 0.87(80% 안전 원 안), 배경 있음 |
 | `android/.../mipmap-*/ic_launcher.png` (레거시) | 48·72·96·144·192 | 1.0, 배경 있음 |
-| `android/.../mipmap-*/ic_launcher_foreground.png` (어댑티브 전경) | 108dp: 108·162·216·324·432 | 0.7, 투명 |
+| `android/.../mipmap-*/ic_launcher_foreground.png` (어댑티브 전경) | 108dp: 108·162·216·324·432 | 72/108(레거시와 같은 크기로 보임), 투명 |
 | `tool/out/store_icon.png` (Play 스토어, git 제외) | 512 | 1.0, 알파 없음 |
 | `tool/out/adaptive_safe_zone.png`, `adaptive_masks.png` (확인용, git 제외) | | 66dp 안전 원, 런처 마스크 미리보기 |
 
-어댑티브 아이콘(`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`)의 배경은 그라데이션 없이
-단색 `#BFE3FA`(`values/ic_launcher_background.xml`)로 둔다. 런처가 패럴랙스로 움직이기 때문이다.
+어댑티브 아이콘(`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`)의 배경은 다른 아이콘과 같은
+단색 `#4DA3FF`(`values/ic_launcher_background.xml`)이다. `AppIconPainter.background`와 같은 값으로 맞춘다 (`test/app_icon_test.dart`가 확인).
 iOS 앱 아이콘(`ios/Runner/Assets.xcassets/AppIcon.appiconset`)도 같은 풍선 그림이다 (투명 없음. `flutter test tool/gen_icons_test.dart --plain-name 'ios app icon'`).
 
 ## 테스트

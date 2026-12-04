@@ -24,8 +24,18 @@ void main() {
   testWidgets('web icons', (t) async {
     await _icon(t, 'web/icons/Icon-192.png', 192);
     await _icon(t, 'web/icons/Icon-512.png', 512);
-    await _icon(t, 'web/icons/Icon-maskable-192.png', 192, scale: .7);
-    await _icon(t, 'web/icons/Icon-maskable-512.png', 512, scale: .7);
+    await _icon(
+      t,
+      'web/icons/Icon-maskable-192.png',
+      192,
+      scale: AppIconPainter.maskableScale,
+    );
+    await _icon(
+      t,
+      'web/icons/Icon-maskable-512.png',
+      512,
+      scale: AppIconPainter.maskableScale,
+    );
     await _icon(t, 'web/favicon.png', 32);
   });
 
@@ -36,7 +46,7 @@ void main() {
         t,
         '$res/mipmap-$d/ic_launcher_foreground.png',
         (108 * k).round(),
-        scale: .7,
+        scale: AppIconPainter.adaptiveScale,
         background: false,
       );
     }
@@ -220,7 +230,10 @@ class _SafeZonePainter extends CustomPainter {
         );
       }
     }
-    const AppIconPainter(scale: .7, drawBackground: false).paint(canvas, size);
+    const AppIconPainter(
+      scale: AppIconPainter.adaptiveScale,
+      drawBackground: false,
+    ).paint(canvas, size);
     final dp = size.width / 108;
     final c = size.center(Offset.zero);
     canvas.drawRect(
@@ -246,7 +259,7 @@ class _SafeZonePainter extends CustomPainter {
 
 enum _Mask { circle, roundedSquare, squircle, teardrop }
 
-/// 런처처럼: 108dp 중 가운데 72dp 를 잘라 마스크를 씌운다 (배경 단색 + 전경 0.7).
+/// 런처처럼: 108dp 중 가운데 72dp 를 잘라 마스크를 씌운다 (배경 단색 + 전경).
 class _MaskedPainter extends CustomPainter {
   _MaskedPainter(this.mask);
   final _Mask mask;
@@ -277,12 +290,12 @@ class _MaskedPainter extends CustomPainter {
     };
     canvas.save();
     canvas.clipPath(clip);
-    canvas.drawRect(r, Paint()..color = AppIconPainter.backgroundTop);
+    canvas.drawRect(r, Paint()..color = AppIconPainter.background);
     // 72dp 칸이 size 에 맞도록 108dp 캔버스를 키우고 가운데 맞춤
     final full = size.width * 108 / 72;
     canvas.translate(-(full - size.width) / 2, -(full - size.height) / 2);
     const AppIconPainter(
-      scale: .7,
+      scale: AppIconPainter.adaptiveScale,
       drawBackground: false,
     ).paint(canvas, Size.square(full));
     canvas.restore();

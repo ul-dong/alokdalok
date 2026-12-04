@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:alokdalok/branding/app_icon_painter.dart';
+import 'package:alokdalok/core/palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,16 +38,26 @@ void main() {
     expect(_alpha(withBg, 0, 0), 255);
     expect(_alpha(withBg, 127, 127), 255);
 
-    final noBg = await _rgba(t, 128, scale: .7, background: false);
+    final noBg = await _rgba(
+      t,
+      128,
+      scale: AppIconPainter.adaptiveScale,
+      background: false,
+    );
     expect(_alpha(noBg, 0, 0), 0);
     expect(_alpha(noBg, 127, 0), 0);
     // 가운데 풍선 몸통은 그려져 있다
     expect(_alpha(noBg, 64, 50), 255);
   });
 
-  testWidgets('어댑티브 전경(0.7배)은 108dp 중 66dp 안전 원 안에 들어온다', (t) async {
+  testWidgets('어댑티브 전경은 108dp 중 66dp 안전 원 안에 들어온다', (t) async {
     const px = 432; // 108dp × 4
-    final img = await _rgba(t, px, scale: .7, background: false);
+    final img = await _rgba(
+      t,
+      px,
+      scale: AppIconPainter.adaptiveScale,
+      background: false,
+    );
     const c = px / 2;
     const safe = 33 * px / 108; // 66dp 지름의 반지름
     var maxR = 0.0;
@@ -59,8 +70,96 @@ void main() {
         );
       }
     }
-    expect(maxR, greaterThan(safe * .6)); // 너무 작지도 않게
+    expect(maxR, greaterThan(safe * .9)); // 너무 작지도 않게
     expect(maxR, lessThanOrEqualTo(safe));
+  });
+
+  testWidgets('maskable 그림은 지름 80% 안전 원 안에 들어온다', (t) async {
+    const px = 512;
+    final img = await _rgba(
+      t,
+      px,
+      scale: AppIconPainter.maskableScale,
+      background: false,
+    );
+    for (var y = 0; y < px; y++) {
+      for (var x = 0; x < px; x++) {
+        if (_alpha(img, x, y) == 0) continue;
+        final r = math.sqrt(
+          math.pow(x + .5 - px / 2, 2) + math.pow(y + .5 - px / 2, 2),
+        );
+        expect(r, lessThanOrEqualTo(px * .4), reason: '($x, $y)');
+      }
+    }
+  });
+
+  testWidgets('32px 에서도 풍선 3개와 배경의 색이 그대로 보인다', (t) async {
+    final img = await _rgba(t, 32);
+    Color at(int x, int y) {
+      final i = (y * 32 + x) * 4;
+      return Color.fromARGB(255, img.$2[i], img.$2[i + 1], img.$2[i + 2]);
+    }
+
+    expect(at(5, 12), Palette.playNumber);
+    expect(at(16, 10), Palette.playColor);
+    expect(at(26, 12), Palette.panel);
+    for (final (x, y) in const [(0, 0), (31, 0), (0, 31), (31, 31)]) {
+      expect(at(x, y), AppIconPainter.background);
+    }
+  });
+
+  test('안드로이드 배경색이 아이콘 배경과 같다', () {
+    final hex = AppIconPainter.background
+        .toARGB32()
+        .toRadixString(16)
+        .substring(2)
+        .toUpperCase();
+    expect(
+      File('android/app/src/main/res/values/ic_launcher_background.xml')
+          .readAsStringSync(),
+      contains('<color name="ic_launcher_background">#$hex</color>'),
+    );
+  });
+
+  testWidgets('저장된 PNG 가 지금 그림과 같다 (tool/gen_icons_test.dart 로 다시 만들기)', (
+    t,
+  ) async {
+    const res = 'android/app/src/main/res';
+    const ios = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+    for (final (path, scale, background) in const [
+      ('web/favicon.png', 1.0, true),
+      ('web/icons/Icon-192.png', 1.0, true),
+      ('web/icons/Icon-512.png', 1.0, true),
+      ('web/icons/Icon-maskable-192.png', AppIconPainter.maskableScale, true),
+      ('web/icons/Icon-maskable-512.png', AppIconPainter.maskableScale, true),
+      ('$res/mipmap-mdpi/ic_launcher.png', 1.0, true),
+      ('$res/mipmap-xxxhdpi/ic_launcher.png', 1.0, true),
+      (
+        '$res/mipmap-xxxhdpi/ic_launcher_foreground.png',
+        AppIconPainter.adaptiveScale,
+        false,
+      ),
+      ('$ios/Icon-App-60x60@3x.png', 1.0, true),
+      ('$ios/Icon-App-1024x1024@1x.png', 1.0, true),
+    ]) {
+      final (px, saved) = (await t.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(
+          File(path).readAsBytesSync(),
+        );
+        final image = (await codec.getNextFrame()).image;
+        final data = await image.toByteData();
+        final w = image.width;
+        image.dispose();
+        return (w, data!.buffer.asUint8List());
+      }))!;
+      final now = await _rgba(t, px, scale: scale, background: background);
+      // 가장자리 다듬기(안티앨리어싱) 차이는 봐주고, 눈에 띄게 다른 점만 센다
+      var off = 0;
+      for (var i = 0; i < saved.length; i++) {
+        if ((saved[i] - now.$2[i]).abs() > 24) off++;
+      }
+      expect(off / saved.length, lessThan(.002), reason: path);
+    }
   });
 
   test('iOS 아이콘은 크기가 맞고 투명이 없다', () {
