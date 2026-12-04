@@ -10,7 +10,7 @@
 - **이미지 에셋 0장.** 캐릭터 24종, 옷 71개, 탈것 7종을 모두 `CustomPainter`로 그립니다.
 - **온디바이스 눈 지킴이.** 앞카메라로 화면 거리와 고개 각도를 재고, 영상은 저장하거나 보내지 않습니다.
 - **오프라인 동작 + 녹음 음성 2,059개**(한국어 1,063 · 영어 996). Android · iOS · 웹이 한 코드베이스입니다.
-- **자동 테스트 915개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
+- **자동 테스트 946개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
 
 ## 실행
 
@@ -169,4 +169,4 @@ assets/
 
 `SharedPreferences` 키 `alokdalok_save`에 JSON 하나 (현재 `version: 10`)와 직전 값 백업 `alokdalok_save_backup`.
 Android/iOS는 앱 내부 저장소, Web은 브라우저 localStorage. 손상·누락 시 항목별 기본값으로 복구하고,
-`SaveData.migrate()`에 버전별 변환을 추가합니다. (연령 모드·프로필 기능은 아직 없습니다.)
+`SaveData.migrate()`에 버전별 변환을 추가합니다. 둘째·셋째 아이의 기록은 `alokdalok_save_2`, `alokdalok_save_3`에 따로 둡니다(최대 3명, 설정 → 아이 바꾸기와 추가). 연령 모드는 아직 없습니다.

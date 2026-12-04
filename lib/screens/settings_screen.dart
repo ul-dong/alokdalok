@@ -15,6 +15,7 @@ import '../services/save_data.dart';
 import '../widgets/common.dart';
 import '../widgets/eye_guard_overlay.dart';
 import 'camera_notice_screen.dart';
+import 'children_screen.dart';
 import 'nickname_screen.dart';
 import 'unlock_screen.dart';
 
@@ -28,6 +29,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// 전체 놀이 열기 버튼 (결제 기능이 켜졌을 때만, 테스트용 키)
   static const unlockKey = ValueKey('settings-unlock');
+
+  /// 아이 바꾸기·추가 줄 (테스트용 키)
+  static const childrenKey = ValueKey('settings-children');
 
   @override
   Widget build(BuildContext context) {
@@ -215,6 +219,21 @@ class SettingsScreen extends StatelessWidget {
                           onTap: () =>
                               Navigator.of(context)
                                   .push(softRoute(const NicknameScreen())),
+                        ),
+                      ),
+                      Pressable(
+                        key: SettingsScreen.childrenKey,
+                        onTap: () => openChildren(context),
+                        semanticLabel: context.l10n.children_open,
+                        child: _RowTile(
+                          icon: Icons.people_rounded,
+                          title: context.l10n.children_open,
+                          subtitle: context.l10n.children_openHint,
+                          trailing: const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 32,
+                            color: Palette.textSoft,
+                          ),
                         ),
                       ),
                       const _BackupCard(),
@@ -610,48 +629,55 @@ class _HoldToResetState extends State<_HoldToReset> {
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTapDown: (_) => _start(),
-    onTapUp: (_) => _stop(),
-    onTapCancel: _stop,
-    child: Container(
-      height: 60,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: const Color(0xFFF0C9C9), width: 1.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          FractionallySizedBox(
-            widthFactor: _progress,
-            child: Container(color: const Color(0xFFFFD9D9)),
-          ),
-          Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 22,
-                  color: Color(0xFFC9566F),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  context.l10n.settings_resetAll,
-                  style: const TextStyle(
-                    fontSize: TextSizes.body,
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    return GestureDetector(
+      onTapDown: (_) => _start(),
+      onTapUp: (_) => _stop(),
+      onTapCancel: _stop,
+      child: Container(
+        height: 60,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(Radii.xl),
+          border: Border.all(color: const Color(0xFFF0C9C9), width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            FractionallySizedBox(
+              widthFactor: _progress,
+              child: Container(color: const Color(0xFFFFD9D9)),
+            ),
+            Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 22,
                     color: Color(0xFFC9566F),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    state.hasSiblings
+                        ? context.l10n.children_reset(
+                            Phrases.current.nickname(state.nickname),
+                          )
+                        : context.l10n.settings_resetAll,
+                    style: const TextStyle(
+                      fontSize: TextSizes.body,
+                      color: Color(0xFFC9566F),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// 눈 지킴이 설정: 켜기/끄기, 지금 상태, 30cm 기준 맞추기
@@ -940,6 +966,7 @@ class _BackupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppScope.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
       child: Column(
@@ -962,6 +989,12 @@ class _BackupCard extends StatelessWidget {
           ),
           const SizedBox(height: Gaps.sm),
           _Note(context.l10n.settings_backupNote),
+          if (state.hasSiblings)
+            _Note(
+              context.l10n.children_onlyThis(
+                Phrases.current.nickname(state.nickname),
+              ),
+            ),
           const SizedBox(height: Gaps.md),
           Wrap(
             spacing: Gaps.sm,
@@ -1161,85 +1194,93 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => _SheetDialog(
-    title: context.l10n.settings_backupRestore,
-    children: [
-      TextField(
-        controller: _text,
-        minLines: 1,
-        maxLines: 3,
-        style: const TextStyle(
-          fontSize: TextSizes.caption,
-          color: Palette.text,
-        ),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        decoration: InputDecoration(
-          hintText: 'ALOK1-…',
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Radii.sm),
+  Widget build(BuildContext context) {
+    final state = AppScope.read(context);
+    final note = state.hasSiblings
+        ? context.l10n.children_onlyThis(
+            Phrases.current.nickname(state.nickname),
+          )
+        : context.l10n.settings_backupRestoreNote;
+    return _SheetDialog(
+      title: context.l10n.settings_backupRestore,
+      children: [
+        TextField(
+          controller: _text,
+          minLines: 1,
+          maxLines: 3,
+          style: const TextStyle(
+            fontSize: TextSizes.caption,
+            color: Palette.text,
           ),
-        ),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        _error ?? context.l10n.settings_backupRestoreNote,
-        style: TextStyle(
-          fontSize: TextSizes.caption,
-          color: _error != null ? const Color(0xFFD9536F) : Palette.textSoft,
-        ),
-      ),
-      const SizedBox(height: 10),
-      Wrap(
-        alignment: WrapAlignment.end,
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          PillButton(
-            height: 56,
-            semanticLabel: context.l10n.common_close,
-            onTap: () => Navigator.of(context).pop(),
-            child: Text(
-              context.l10n.common_close,
-              style: const TextStyle(
-                fontSize: TextSizes.body,
-                color: Palette.textSoft,
-              ),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          decoration: InputDecoration(
+            hintText: 'ALOK1-…',
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(Radii.sm),
             ),
           ),
-          PillButton(
-            height: 56,
-            semanticLabel: context.l10n.settings_paste,
-            onTap: _paste,
-            child: Text(
-              context.l10n.settings_paste,
-              style: const TextStyle(
-                fontSize: TextSizes.body,
-                color: Palette.text,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _error ?? note,
+          style: TextStyle(
+            fontSize: TextSizes.caption,
+            color: _error != null ? const Color(0xFFD9536F) : Palette.textSoft,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            PillButton(
+              height: 56,
+              semanticLabel: context.l10n.common_close,
+              onTap: () => Navigator.of(context).pop(),
+              child: Text(
+                context.l10n.common_close,
+                style: const TextStyle(
+                  fontSize: TextSizes.body,
+                  color: Palette.textSoft,
+                ),
               ),
             ),
-          ),
-          PillButton(
-            height: 56,
-            color: Palette.yellow,
-            edge: Palette.yellowDeep,
-            semanticLabel: context.l10n.settings_restore,
-            onTap: _restore,
-            child: Text(
-              context.l10n.settings_restore,
-              style: const TextStyle(
-                fontSize: TextSizes.body,
-                color: Palette.text,
+            PillButton(
+              height: 56,
+              semanticLabel: context.l10n.settings_paste,
+              onTap: _paste,
+              child: Text(
+                context.l10n.settings_paste,
+                style: const TextStyle(
+                  fontSize: TextSizes.body,
+                  color: Palette.text,
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-    ],
-  );
+            PillButton(
+              height: 56,
+              color: Palette.yellow,
+              edge: Palette.yellowDeep,
+              semanticLabel: context.l10n.settings_restore,
+              onTap: _restore,
+              child: Text(
+                context.l10n.settings_restore,
+                style: const TextStyle(
+                  fontSize: TextSizes.body,
+                  color: Palette.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// '부모님께' 안내. 길게 누르면 아래에 눈 지킴이 진단 칸이 열린다 (숨은 칸, 다시 길게 누르면 닫힘).

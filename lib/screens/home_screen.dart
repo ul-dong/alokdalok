@@ -48,12 +48,15 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_greeted) {
-      _greeted = true;
-      final state = AppScope.read(context);
+    final state = AppScope.read(context);
+    // 아이가 바뀌어 홈이 새로 열렸으면 그 아이를 반긴다
+    final hello =
+        state.takeWelcome() ?? (_greeted ? null : L10n.current.home_helloSay);
+    _greeted = true;
+    if (hello != null) {
       Future.delayed(
         const Duration(milliseconds: 600),
-        () => state.audio.say(L10n.current.home_helloSay),
+        () => state.audio.say(hello),
       );
     }
   }

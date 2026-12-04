@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../character/character_view.dart';
 import '../core/palette.dart';
 import '../l10n/l10n.dart';
+import '../screens/children_screen.dart';
 import '../services/game_state.dart';
 import '../services/play_clock.dart';
 import 'common.dart';
@@ -15,7 +16,8 @@ import 'parental_gate.dart';
 ///
 /// - 1초마다 [GameState.tickPlay]로 논 시간을 세고, 앱이 뒤로 가면 멈춘다.
 /// - 이어서 오래 놀면 20초 동안 "창밖 먼 곳을 봐요" (창밖 산 + 줄어드는 고리), 끝나면 저절로 사라진다.
-/// - 하루 놀이 시간이 다 되면 "오늘은 여기까지!". 부모 확인을 통과하면 15분 더.
+/// - 하루 놀이 시간이 다 되면 "오늘은 여기까지!". 부모 확인을 통과하면 15분 더,
+///   또는 (아이가 둘 이상이면) 다른 아이로 바꾸기.
 /// - 눈 지킴이 경고가 끝나지 않으면(아이가 떠남·너무 오래) 카메라를 끄고 "쉬어 가기":
 ///   눈 쉬기 화면을 그대로 쓰고, 화면을 한 번 누르면 돌아온다 (부모 확인 없음).
 class PlayGuardOverlay extends StatefulWidget {
@@ -32,7 +34,7 @@ class _PlayGuardOverlayState extends State<PlayGuardOverlay>
   Timer? _timer;
   GameState? _state;
   PlayBlock _shown = PlayBlock.none;
-  bool _gate = false;
+  _LimitStep _step = _LimitStep.card;
 
   @override
   void initState() {
@@ -83,7 +85,7 @@ class _PlayGuardOverlayState extends State<PlayGuardOverlay>
     final was = _shown;
     setState(() {
       _shown = b;
-      if (b != PlayBlock.limit) _gate = false;
+      if (b != PlayBlock.limit) _step = _LimitStep.card;
     });
     switch (b) {
       case PlayBlock.limit:
@@ -102,6 +104,50 @@ class _PlayGuardOverlayState extends State<PlayGuardOverlay>
     }
   }
 
+  void _go(_LimitStep step) => setState(() => _step = step);
+
+  Widget _limit(GameState state) {
+    switch (_step) {
+      case _LimitStep.card:
+        return PlayLimitCard(
+          onParent: () => _go(_LimitStep.more),
+          onChange: state.hasSiblings ? () => _go(_LimitStep.change) : null,
+        );
+      case _LimitStep.more:
+      case _LimitStep.change:
+        return Material(
+          color: PlayLimitCard.background,
+          child: ParentalGate(
+            onResult: (ok) {
+              if (!ok) {
+                _go(_LimitStep.card);
+              } else if (_step == _LimitStep.more) {
+                state.extendPlay();
+              } else {
+                _go(_LimitStep.pick);
+                state.audio.say(L10n.current.zodiac_askSay);
+              }
+            },
+          ),
+        );
+      case _LimitStep.pick:
+        return Material(
+          color: PlayLimitCard.background,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: ChildPicker(
+                onBack: () => _go(_LimitStep.card),
+                onPick: (c) => c.id == state.currentChild
+                    ? _go(_LimitStep.card)
+                    : state.switchChild(c.id),
+              ),
+            ),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final b = _shown;
@@ -114,36 +160,45 @@ class _PlayGuardOverlayState extends State<PlayGuardOverlay>
           PlayBlock.none => const SizedBox.expand(),
           PlayBlock.eyeBreak => EyeBreakCard(play: _state!.play),
           PlayBlock.eyeRest => EyeBreakCard(onWake: _state!.wakeFromEyeRest),
-          PlayBlock.limit =>
-            _gate
-                ? Material(
-                    color: const Color(0xFFEDE7FA),
-                    child: ParentalGate(
-                      onResult: (ok) {
-                        if (ok) {
-                          _state!.extendPlay();
-                        } else {
-                          setState(() => _gate = false);
-                        }
-                      },
-                    ),
-                  )
-                : PlayLimitCard(onParent: () => setState(() => _gate = true)),
+          PlayBlock.limit => _limit(_state!),
         },
       ),
     );
   }
 }
 
+/// "오늘은 여기까지!" 덮개에서 지금 보이는 것. [more]·[change]는 부모 확인 판.
+enum _LimitStep { card, more, change, pick }
+
 /// "오늘은 여기까지!" 덮개
 class PlayLimitCard extends StatelessWidget {
-  const PlayLimitCard({super.key, required this.onParent});
+  const PlayLimitCard({super.key, required this.onParent, this.onChange});
   final VoidCallback onParent;
+
+  /// 부모님: 다른 아이로 바꾸기 (아이가 한 명이면 없음)
+  final VoidCallback? onChange;
+
+  static const background = Color(0xFFEDE7FA);
+
+  Widget _parentButton(String label, VoidCallback onTap) => FitBox(
+    child: PillButton(
+      height: 60,
+      onTap: onTap,
+      semanticLabel: label,
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: TextSizes.button,
+          color: Palette.textSoft,
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFFEDE7FA),
+      color: background,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -210,20 +265,11 @@ class PlayLimitCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 28),
-                    FitBox(
-                      child: PillButton(
-                        height: 60,
-                        onTap: onParent,
-                        semanticLabel: context.l10n.play_parentMore,
-                        child: Text(
-                          context.l10n.play_parentMore,
-                          style: const TextStyle(
-                            fontSize: TextSizes.button,
-                            color: Palette.textSoft,
-                          ),
-                        ),
-                      ),
-                    ),
+                    _parentButton(context.l10n.play_parentMore, onParent),
+                    if (onChange != null) ...[
+                      const SizedBox(height: Gaps.lg),
+                      _parentButton(context.l10n.children_change, onChange!),
+                    ],
                   ],
                 ),
               ),

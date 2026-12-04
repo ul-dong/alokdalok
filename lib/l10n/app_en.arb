@@ -243,5 +243,18 @@
   "settings_unlockOpen": "Open",
   "settings_note1Billing": "No sign-up, servers, ads, tracking or subscriptions. The only payment is the one-time 'Unlock everything' on this parents' screen.",
   "shop_tileLocked": "{name}, locked",
-  "shop_lockedHint": "Show a grown-up"
+  "shop_lockedHint": "Show a grown-up",
+  "children_title": "Who's playing?",
+  "children_note": "Coins, outfits and levels are saved for each child. Settings like sound and play time are shared.",
+  "children_open": "Switch or add a child",
+  "children_openHint": "Siblings keep separate records (up to 3)",
+  "children_add": "Add a child",
+  "children_delete": "Delete {name}",
+  "children_deleteTitle": "Delete {name}'s records?",
+  "children_deleteNote": "Coins, outfits, vehicles and levels will all be gone. This can't be undone. Other children's records stay.",
+  "children_deleteOk": "Delete",
+  "children_deleteCancel": "Keep",
+  "children_change": "Parents: switch child",
+  "children_onlyThis": "Backup and restore use {name}'s records only. Other children's records and this device's settings stay.",
+  "children_reset": "Erase all of {name}'s records (hold 3 seconds)"
 }

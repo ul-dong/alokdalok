@@ -276,7 +276,7 @@
 | README 내용 | 실제 코드 | 처리 |
 |---|---|---|
 | 내 가방 화면 (`screens/bag_screen.dart`) | **앱에서 들어갈 길이 없음.** lib에서 부르는 곳이 없고 테스트만 연다. 옷 입기·탈것 타기는 내 캐릭터 화면에 있다 | 파일을 지울지는 사용자 결정 (13장) |
-| 연령 모드·프로필로 확장 | **없음.** 한 기기에 아이 한 명의 기록만 저장한다 | README에 아직 없다고 적음 |
+| 연령 모드·프로필로 확장 | 프로필은 있음(2026-12-05, 19장). 연령 모드(새싹/반짝)는 **없음** | README를 코드에 맞게 고침 |
 | iOS 앱 아이콘 | 있음. 처음 점검 때는 Flutter 기본 그림이었다 | 2026-12-04 해결 (12장, 18장) |
 | 저장 버전 5, 화면 크기 5가지(320×568부터), 조각으로 수천 문장, 갈색 외곽선, 홈 큰 버튼 3개 | 저장 버전 10, 메인 화면 검사는 가로 6가지, 놀이 문장은 대부분 통문장 녹음, 외곽선 없는 그림체, 홈은 또 하기 + 버튼 3개 | README를 코드에 맞게 고침 |
 
@@ -310,3 +310,15 @@
 | 단계 카드·테마 탭·버튼 (`button_voice.dart`) | 꾹 누르면 이름 |
 
 새 녹음은 한국어 19개·영어 20개이고, 기존 녹음 2,020개는 바뀌지 않았다. 테스트는 `test/voice_guide_test.dart`.
+
+## 19. 아이 프로필 (2026-12-05)
+
+| 사양 | 상태 | 코드 |
+|---|---|---|
+| 최대 3명, 기록은 아이마다, 설정은 기기 공통 | 있음 | `services/child_profile.dart` `DeviceSettings.keys`, `services/storage_service.dart` |
+| 추가·바꾸기·지우기 (부모 확인 뒤), 지우기 확인, 마지막 한 명 보호 | 있음 | `screens/children_screen.dart`, `GameState.addChild/switchChild/deleteChild` |
+| "오늘은 여기까지!"에서 다른 아이로 바꾸기 | 있음 | `widgets/play_guard_overlay.dart` |
+| 바뀐 아이를 말로 반기기 | 있음 (새 녹음 없음) | `GameState.takeWelcome` |
+| 새싹/반짝 모드, 난이도 자동 조절, 계절 지도, 부모 화면 | 없음 | 이번 범위가 아님 |
+
+테스트는 `test/children_test.dart`, 그림은 `test_preview/children_preview_test.dart`. 실기기에서는 아직 확인하지 않았다.

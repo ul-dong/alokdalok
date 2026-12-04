@@ -845,4 +845,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shop_lockedHint => 'Show a grown-up';
+
+  @override
+  String get children_title => 'Who\'s playing?';
+
+  @override
+  String get children_note =>
+      'Coins, outfits and levels are saved for each child. Settings like sound and play time are shared.';
+
+  @override
+  String get children_open => 'Switch or add a child';
+
+  @override
+  String get children_openHint => 'Siblings keep separate records (up to 3)';
+
+  @override
+  String get children_add => 'Add a child';
+
+  @override
+  String children_delete(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String children_deleteTitle(String name) {
+    return 'Delete $name\'s records?';
+  }
+
+  @override
+  String get children_deleteNote =>
+      'Coins, outfits, vehicles and levels will all be gone. This can\'t be undone. Other children\'s records stay.';
+
+  @override
+  String get children_deleteOk => 'Delete';
+
+  @override
+  String get children_deleteCancel => 'Keep';
+
+  @override
+  String get children_change => 'Parents: switch child';
+
+  @override
+  String children_onlyThis(String name) {
+    return 'Backup and restore use $name\'s records only. Other children\'s records and this device\'s settings stay.';
+  }
+
+  @override
+  String children_reset(String name) {
+    return 'Erase all of $name\'s records (hold 3 seconds)';
+  }
 }

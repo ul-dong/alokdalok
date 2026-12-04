@@ -1561,6 +1561,84 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'부모님께 보여 주세요'**
   String get shop_lockedHint;
+
+  /// No description provided for @children_title.
+  ///
+  /// In ko, this message translates to:
+  /// **'누가 놀까요?'**
+  String get children_title;
+
+  /// No description provided for @children_note.
+  ///
+  /// In ko, this message translates to:
+  /// **'코인, 옷, 놀이 단계는 아이마다 따로 저장하고, 소리와 놀이 시간 같은 설정은 함께 써요.'**
+  String get children_note;
+
+  /// No description provided for @children_open.
+  ///
+  /// In ko, this message translates to:
+  /// **'아이 바꾸기와 추가'**
+  String get children_open;
+
+  /// No description provided for @children_openHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'형제자매가 기록을 따로 써요 (3명까지)'**
+  String get children_openHint;
+
+  /// No description provided for @children_add.
+  ///
+  /// In ko, this message translates to:
+  /// **'아이 추가'**
+  String get children_add;
+
+  /// No description provided for @children_delete.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 지우기'**
+  String children_delete(String name);
+
+  /// No description provided for @children_deleteTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}의 기록을 지울까요?'**
+  String children_deleteTitle(String name);
+
+  /// No description provided for @children_deleteNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'코인, 옷, 탈것, 놀이 단계가 모두 사라지고 되돌릴 수 없어요. 다른 아이의 기록은 그대로예요.'**
+  String get children_deleteNote;
+
+  /// No description provided for @children_deleteOk.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get children_deleteOk;
+
+  /// No description provided for @children_deleteCancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'그대로 두기'**
+  String get children_deleteCancel;
+
+  /// No description provided for @children_change.
+  ///
+  /// In ko, this message translates to:
+  /// **'부모님: 다른 아이로 바꾸기'**
+  String get children_change;
+
+  /// No description provided for @children_onlyThis.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업과 복구는 {name}의 기록만 바꿔요. 다른 아이의 기록과 이 기기의 설정은 그대로예요.'**
+  String children_onlyThis(String name);
+
+  /// No description provided for @children_reset.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}의 기록 모두 지우기 (3초 꾹 누르기)'**
+  String children_reset(String name);
 }
 
 class _AppLocalizationsDelegate
