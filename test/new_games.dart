@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:alokdalok/data/stages.dart';
 import 'package:alokdalok/games/common/pick_game.dart';
 import 'package:alokdalok/games/hangul_game/hangul_round.dart';
+import 'package:alokdalok/games/sum_game/sum_round.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/widgets/paged_grid.dart';
@@ -39,6 +40,10 @@ Map<(GameKind, int), List<PickQuestion>> pickQuestions(
     for (final s in Stages.hangul)
       (GameKind.hangul, s.id): chain<HangulQuestion>(
         (p) => HangulQuestion.generate(s, rng, previous: p),
+      ),
+    for (final s in Stages.sum)
+      (GameKind.sum, s.id): chain<SumQuestion>(
+        (p) => SumQuestion.generate(s, rng, previous: p),
       ),
   };
 }

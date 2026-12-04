@@ -1,6 +1,7 @@
 import '../character/zodiac.dart';
 import '../data/game_objects.dart';
 import '../data/item_catalog.dart';
+import '../data/pic_kinds.dart';
 import '../data/vehicles.dart';
 import '../games/common/scene_game.dart' show Season;
 import '../services/game_state.dart' show GameKind;
@@ -158,6 +159,26 @@ abstract class Phrases {
 
   /// 마지막 짝: 사과! 똑같아요! 정말 잘했어요!
   String matchFinished(ObjectKind k, GameColor? c);
+
+  // ---------- 셈 놀이 ----------
+
+  /// 오리가 세 마리 있어요. / There are three ducks.
+  String sumThere(PicKind k, int n);
+
+  /// 두 마리가 더 왔어요. / Two more came.
+  String sumCame(int n);
+
+  /// 두 마리가 갔어요. / Two went away.
+  String sumWent(int n);
+
+  /// 모두 몇 마리일까요? / How many now?
+  String get sumAskAll;
+
+  /// 몇 마리 남았을까요? / How many are left?
+  String get sumAskRest;
+
+  /// 다섯 마리! / Five ducks!
+  String sumAnswer(PicKind k, int n);
 
   // ---------- 탈것 색칠 ----------
 

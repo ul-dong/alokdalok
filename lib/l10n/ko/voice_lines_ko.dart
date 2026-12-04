@@ -10,6 +10,7 @@ import '../../services/game_state.dart';
 import '../../widgets/button_voice.dart';
 import '../gen/app_localizations.dart';
 import '../phrases.dart';
+import '../play_lines.dart';
 import 'hangul_letters.dart';
 import 'korean_numbers.dart';
 import 'korean_phrases.dart';
@@ -189,7 +190,8 @@ class KoVoiceLines {
       // 놀이터 둘째 쪽과 새 놀이 (2026-12)
       ..add(l.playground_moreSay)
       ..add(l.playground_firstSay)
-      ..addAll(HangulLetter.voiceLines());
+      ..addAll(HangulLetter.voiceLines())
+      ..addAll(playLines(Phrases.ko));
     return out.toList();
   }
 

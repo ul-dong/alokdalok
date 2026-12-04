@@ -11,6 +11,7 @@ import 'match_game/match_game_screen.dart';
 import 'number_game/number_game_screen.dart';
 import 'shape_game/shape_game_screen.dart';
 import 'size_game/size_game_screen.dart';
+import 'sum_game/sum_game_screen.dart';
 
 /// 놀이 종류와 단계 번호로 놀이 화면을 만든다 (놀이터·단계 고르기에서 쓴다).
 Widget gameScreen(GameKind kind, int stageId, {Random? random}) =>
@@ -21,6 +22,7 @@ Widget gameScreen(GameKind kind, int stageId, {Random? random}) =>
       GameKind.size => SizeGameScreen(stageId: stageId, random: random),
       GameKind.match => MatchGameScreen(stageId: stageId, random: random),
       GameKind.hangul => HangulGameScreen(stageId: stageId, random: random),
+      GameKind.sum => SumGameScreen(stageId: stageId, random: random),
     };
 
 /// 지금 화면을 놀이 화면으로 바꾼다 (짧은 페이드).
@@ -34,5 +36,6 @@ Widget? stageArt(GameKind kind, int stageId) => switch (kind) {
   GameKind.size => SizeStageArt(Stages.size[stageId - 1]),
   GameKind.match => MatchStageArt(Stages.match[stageId - 1]),
   GameKind.hangul => HangulStageArt(Stages.hangul[stageId - 1]),
+  GameKind.sum => SumStageArt(Stages.sum[stageId - 1]),
   GameKind.number || GameKind.color => null,
 };

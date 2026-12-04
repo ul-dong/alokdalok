@@ -9,6 +9,7 @@ import '../../services/game_state.dart';
 import '../../widgets/button_voice.dart';
 import '../gen/app_localizations.dart';
 import '../phrases.dart';
+import '../play_lines.dart';
 
 /// 영어 녹음 음성 팩(assets/voice/en)에 넣을 문장 목록.
 ///
@@ -147,6 +148,9 @@ class EnVoiceLines {
 
     // 비워 두면 지어 주는 이름 ("Sunny, nice to meet you!")
     out.addAll(p.randomNames);
+
+    // 셈·시계·동전 놀이
+    out.addAll(playLines(p));
 
     out.addAll(sentences());
 

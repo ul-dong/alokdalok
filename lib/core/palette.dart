@@ -37,6 +37,7 @@ class Palette {
   static const playSize = Color(0xFF3DBE8B);
   static const playMatch = Color(0xFF9B7BFF);
   static const playHangul = Color(0xFFF985BC);
+  static const playSum = Color(0xFFFF9D42);
 
   // 배경
   static const skyTop = Color(0xFFBFE4FB);

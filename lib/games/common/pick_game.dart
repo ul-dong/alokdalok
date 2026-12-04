@@ -124,6 +124,9 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
   /// 문제를 들려준다 (장면이 있는 놀이는 말에 맞춰 장면을 바꾼다)
   Future<void> tell(Q q, int token) => state.audio.say(q.prompt);
 
+  /// 보기를 고른 순간 (장면이 있는 놀이가 장면을 마무리한다)
+  void picked() {}
+
   @override
   int get stageId => widget.stageId;
   @override
@@ -180,6 +183,7 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
     if (outcome == AnswerOutcome.ignored) return;
     final token = ++_token;
     _reader.currentState?.stop();
+    picked();
     if (outcome == AnswerOutcome.correct) {
       onSolved(
         firstTry: round.firstTry,

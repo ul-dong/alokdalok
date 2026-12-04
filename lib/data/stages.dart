@@ -199,6 +199,27 @@ class HangulStage {
   final int choiceCount;
 }
 
+/// 셈 놀이 단계: 동물이 더 오거나 떠난 뒤 몇 마리인지 고르기.
+class SumStage {
+  const SumStage({
+    required this.id,
+    required this.min,
+    required this.max,
+    required this.choiceCount,
+    this.plus = true,
+    this.minus = false,
+  });
+
+  final int id;
+
+  /// 장면에 나오는 동물 수 (더하기는 모두 온 뒤, 빼기는 처음)
+  final int min;
+  final int max;
+  final int choiceCount;
+  final bool plus;
+  final bool minus;
+}
+
 class Stages {
   Stages._();
 
@@ -209,6 +230,15 @@ class Stages {
     HangulStage(id: 3, ask: HangulAsk.heard, letters: 7, choiceCount: 2),
     HangulStage(id: 4, ask: HangulAsk.heard, letters: 14, choiceCount: 4),
     HangulStage(id: 5, ask: HangulAsk.first, letters: 14, choiceCount: 3),
+  ];
+
+  /// 셈 놀이: 3까지 더하기 → 5까지 더하기 → 5까지 빼기 → 10까지 더하기 → 10까지 섞어서
+  static const sum = [
+    SumStage(id: 1, min: 2, max: 3, choiceCount: 2),
+    SumStage(id: 2, min: 2, max: 5, choiceCount: 3),
+    SumStage(id: 3, min: 2, max: 5, choiceCount: 3, plus: false, minus: true),
+    SumStage(id: 4, min: 5, max: 10, choiceCount: 3),
+    SumStage(id: 5, min: 5, max: 10, choiceCount: 3, minus: true),
   ];
 
   static const number = [

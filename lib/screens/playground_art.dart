@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/palette.dart';
 import '../core/paper.dart';
+import '../data/pic_kinds.dart';
+import '../games/common/pic_art.dart';
 import '../l10n/ko/hangul_letters.dart';
 import '../services/game_state.dart';
 
@@ -125,6 +127,8 @@ class PlayItemPainter extends CustomPainter {
         _socks(c);
       case GameKind.hangul:
         _letters(c);
+      case GameKind.sum:
+        _sum(c);
     }
     c.restore();
   }
@@ -281,6 +285,33 @@ class PlayItemPainter extends CustomPainter {
     }
   }
 
+  /// 셈: 오리 한 마리에 한 마리 더
+  void _sum(Canvas c) {
+    for (final x in [-2.0, 52.0]) {
+      c.save();
+      c.translate(x, 46);
+      const PicPainter(PicKind.duck).paint(c, const Size(50, 50));
+      c.restore();
+    }
+    cutPaper(c, _plus(const Offset(50, 25), 40, 13), _green);
+  }
+
+  static Path _plus(Offset o, double size, double w) => Path.combine(
+    PathOperation.union,
+    Path()..addRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: o, width: size, height: w),
+        Radius.circular(w * .3),
+      ),
+    ),
+    Path()..addRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: o, width: w, height: size),
+        Radius.circular(w * .3),
+      ),
+    ),
+  );
+
   static void _sock(Canvas c) {
     final sock = Path()
       ..moveTo(0, 2)
@@ -378,6 +409,11 @@ class GameBadgePainter extends CustomPainter {
           HangulLetter.ga.text,
           const Offset(20, 22),
           19,
+        );
+      case GameKind.sum:
+        c.drawPath(
+          PlayItemPainter._plus(const Offset(20, 20), 25, 8),
+          paper(PlayItemPainter._green),
         );
     }
     c.restore();

@@ -2,6 +2,7 @@ import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
+import '../../data/pic_kinds.dart';
 import '../../data/vehicles.dart';
 import '../../games/common/scene_game.dart' show Season;
 import '../../services/game_state.dart' show GameKind;
@@ -128,6 +129,7 @@ class KoreanPhrases extends Phrases {
     GameKind.size => '크기 놀이',
     GameKind.match => '짝 맞추기',
     GameKind.hangul => '한글 놀이',
+    GameKind.sum => '셈 놀이',
   };
 
   @override
@@ -290,6 +292,34 @@ class KoreanPhrases extends Phrases {
   @override
   String matchFinished(ObjectKind k, GameColor? c) =>
       '${matchMatched(k, c)} 정말 잘했어요!';
+
+  // ---------- 셈 놀이 ----------
+
+  static String _counted(PicKind k) => switch (k) {
+    PicKind.duck => '오리',
+    PicKind.fish => '물고기',
+    PicKind.butterfly => '나비',
+    _ => '다람쥐',
+  };
+
+  @override
+  String sumThere(PicKind k, int n) =>
+      '${subject(_counted(k))} ${KoreanNumbers.pieces(n, '마리')} 있어요.';
+
+  @override
+  String sumCame(int n) => '${KoreanNumbers.pieces(n, '마리')}가 더 왔어요.';
+
+  @override
+  String sumWent(int n) => '${KoreanNumbers.pieces(n, '마리')}가 갔어요.';
+
+  @override
+  String get sumAskAll => '모두 몇 마리일까요?';
+
+  @override
+  String get sumAskRest => '몇 마리 남았을까요?';
+
+  @override
+  String sumAnswer(PicKind k, int n) => '${KoreanNumbers.pieces(n, '마리')}!';
 
   // ---------- 탈것 색칠 ----------
 

@@ -8,6 +8,7 @@ import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/hangul_game/hangul_round.dart';
 import 'package:alokdalok/games/number_game/choice_reader.dart';
+import 'package:alokdalok/games/sum_game/sum_round.dart';
 import 'package:alokdalok/l10n/l10n.dart';
 import 'package:alokdalok/screens/playground_screen.dart';
 import 'package:alokdalok/services/audio_service.dart';
@@ -131,6 +132,31 @@ void main() {
     });
   });
 
+  group('셈 놀이', () {
+    test('더하기 3 → 5 → 빼기 5 → 10 → 섞어서, 늘 한 마리 이상 남는다', () {
+      final modes = <int, Set<bool>>{};
+      _everyQuestion((g, stage, q) {
+        if (q is! SumQuestion) return;
+        modes.putIfAbsent(stage, () => {}).add(q.plus);
+        final most = max(q.start, q.answer);
+        expect(q.start, greaterThanOrEqualTo(1));
+        expect(q.answer, greaterThanOrEqualTo(1));
+        expect(q.change.abs(), inInclusiveRange(1, SumQuestion.maxChange));
+        expect(most, lessThanOrEqualTo(Stages.sum[stage - 1].max));
+        expect(q.choices.where((n) => n == q.start + q.change), hasLength(1));
+        expect(q.steps, hasLength(q.answer), reason: '답까지 센다');
+        expect(q.equation, isNot(contains('=')), reason: '식에 답은 없다');
+      });
+      expect(modes, {
+        1: {true},
+        2: {true},
+        3: {false},
+        4: {true},
+        5: {true, false},
+      });
+    });
+  });
+
   group('저장 v11과 예전 진행', () {
     test('v10 저장값: 다섯 놀이의 진행은 그대로, 새 놀이는 1단계부터', () {
       final d = SaveData.fromJson(
@@ -220,7 +246,7 @@ void main() {
           await t.pumpWidget(
             l10nApp(s, gameScreen(g, stage, random: Random(stage)), 'ko'),
           );
-          await _wait(t, 1500);
+          await _wait(t, 2700);
           final dynamic game = t.state(
             find.byWidgetPredicate((w) => w is PickGame),
           );

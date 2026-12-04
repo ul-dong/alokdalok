@@ -2,6 +2,7 @@ import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
+import '../../data/pic_kinds.dart';
 import '../../data/vehicles.dart';
 import '../../games/common/scene_game.dart' show Season;
 import '../../services/game_state.dart' show GameKind;
@@ -90,6 +91,7 @@ class EnglishPhrases extends Phrases {
     GameKind.size => 'Sizes',
     GameKind.match => 'Matching',
     GameKind.hangul => 'Hangul', // 영어에서는 보이지 않는다
+    GameKind.sum => 'Adding',
   };
 
   /// 문장 속 동물 이름 (소문자)
@@ -386,6 +388,35 @@ class EnglishPhrases extends Phrases {
   @override
   String matchFinished(ObjectKind k, GameColor? c) =>
       '${matchMatched(k, c)} Great job!';
+
+  // ---------- 셈 놀이 ----------
+
+  static String _counted(PicKind k, int n) => switch (k) {
+    PicKind.duck => n == 1 ? 'duck' : 'ducks',
+    PicKind.fish => 'fish',
+    PicKind.butterfly => n == 1 ? 'butterfly' : 'butterflies',
+    _ => n == 1 ? 'squirrel' : 'squirrels',
+  };
+
+  @override
+  String sumThere(PicKind k, int n) =>
+      'There ${n == 1 ? 'is' : 'are'} ${numberWord(n)} ${_counted(k, n)}.';
+
+  @override
+  String sumCame(int n) => '${cap(numberWord(n))} more came.';
+
+  @override
+  String sumWent(int n) => '${cap(numberWord(n))} went away.';
+
+  @override
+  String get sumAskAll => 'How many now?';
+
+  @override
+  String get sumAskRest => 'How many are left?';
+
+  @override
+  String sumAnswer(PicKind k, int n) =>
+      '${cap(numberWord(n))} ${_counted(k, n)}!';
 
   // ---------- 탈것 색칠 ----------
 
