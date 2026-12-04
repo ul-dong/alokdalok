@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:alokdalok/data/stages.dart';
+import 'package:alokdalok/games/clock_game/clock_art.dart';
+import 'package:alokdalok/games/clock_game/clock_round.dart';
 import 'package:alokdalok/games/common/pick_game.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
@@ -10,6 +12,7 @@ import 'package:alokdalok/games/hangul_game/hangul_round.dart';
 import 'package:alokdalok/games/number_game/choice_reader.dart';
 import 'package:alokdalok/games/sum_game/sum_round.dart';
 import 'package:alokdalok/l10n/l10n.dart';
+import 'package:alokdalok/l10n/phrases.dart';
 import 'package:alokdalok/screens/playground_screen.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/game_state.dart';
@@ -154,6 +157,53 @@ void main() {
         4: {true},
         5: {true, false},
       });
+    });
+  });
+
+  group('시계 놀이', () {
+    test('바늘: 정각에는 시침이 숫자에, 30분에는 두 숫자의 가운데에', () {
+      const turn = 2 * pi;
+      for (var h = 1; h <= 12; h++) {
+        final at = (h % 12) * turn / 12;
+        final next = at + turn / 12;
+        final oclock = ClockTime(h), half = ClockTime(h, half: true);
+        expect(ClockPainter.hourAngle(oclock), closeTo(at, 1e-9));
+        expect(ClockPainter.minuteAngle(oclock), 0);
+        expect(ClockPainter.hourAngle(half), closeTo((at + next) / 2, 1e-9));
+        expect(ClockPainter.minuteAngle(half), closeTo(turn / 2, 1e-9));
+      }
+    });
+
+    test('몇 시 → 들은 시각의 시계 → 몇 시 반, 쉬운 단계는 시각이 멀다', () {
+      _everyQuestion((g, stage, q) {
+        if (q is! ClockQuestion) return;
+        final st = Stages.clock[stage - 1];
+        expect((q.find, q.answer.half), (st.find, st.half));
+        expect(q.choices, hasLength(st.choiceCount));
+        // 들은 시각을 찾는 문제에서 보기를 읽으면 답을 알려 주는 셈이다
+        expect(q.readsChoices, !q.find);
+        for (final a in q.choices) {
+          for (final b in q.choices) {
+            if (a == b || a.half != b.half) continue;
+            expect(
+              ClockQuestion.distance(a, b),
+              greaterThanOrEqualTo(st.apart),
+            );
+          }
+        }
+      });
+    });
+
+    test('읽기: 세 시, 열두 시 반 / 조사도 맞게', () {
+      const p = Phrases.ko;
+      const t = ClockTime(12, half: true);
+      expect(p.sayTime(const ClockTime(3)), '세 시!');
+      expect(p.findTime(const ClockTime(3)), '세 시를 찾아볼까요?');
+      expect(p.findTime(t), '열두 시 반을 찾아볼까요?');
+      expect(p.thisIsTime(const ClockTime(11)), '이건 열한 시예요.');
+      expect(p.thisIsTime(t), '이건 열두 시 반이에요.');
+      expect(Phrases.en.sayTime(const ClockTime(3)), "Three o'clock!");
+      expect(Phrases.en.findTime(t), 'Can you find twelve thirty?');
     });
   });
 

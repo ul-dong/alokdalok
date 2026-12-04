@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/stages.dart';
 import '../services/game_state.dart';
 import '../widgets/common.dart';
+import 'clock_game/clock_game_screen.dart';
 import 'color_game/color_game_screen.dart';
 import 'hangul_game/hangul_game_screen.dart';
 import 'match_game/match_game_screen.dart';
@@ -23,6 +24,7 @@ Widget gameScreen(GameKind kind, int stageId, {Random? random}) =>
       GameKind.match => MatchGameScreen(stageId: stageId, random: random),
       GameKind.hangul => HangulGameScreen(stageId: stageId, random: random),
       GameKind.sum => SumGameScreen(stageId: stageId, random: random),
+      GameKind.clock => ClockGameScreen(stageId: stageId, random: random),
     };
 
 /// 지금 화면을 놀이 화면으로 바꾼다 (짧은 페이드).
@@ -37,5 +39,6 @@ Widget? stageArt(GameKind kind, int stageId) => switch (kind) {
   GameKind.match => MatchStageArt(Stages.match[stageId - 1]),
   GameKind.hangul => HangulStageArt(Stages.hangul[stageId - 1]),
   GameKind.sum => SumStageArt(Stages.sum[stageId - 1]),
+  GameKind.clock => ClockStageArt(Stages.clock[stageId - 1]),
   GameKind.number || GameKind.color => null,
 };

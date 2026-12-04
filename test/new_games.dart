@@ -2,6 +2,7 @@
 import 'dart:math';
 
 import 'package:alokdalok/data/stages.dart';
+import 'package:alokdalok/games/clock_game/clock_round.dart';
 import 'package:alokdalok/games/common/pick_game.dart';
 import 'package:alokdalok/games/hangul_game/hangul_round.dart';
 import 'package:alokdalok/games/sum_game/sum_round.dart';
@@ -44,6 +45,10 @@ Map<(GameKind, int), List<PickQuestion>> pickQuestions(
     for (final s in Stages.sum)
       (GameKind.sum, s.id): chain<SumQuestion>(
         (p) => SumQuestion.generate(s, rng, previous: p),
+      ),
+    for (final s in Stages.clock)
+      (GameKind.clock, s.id): chain<ClockQuestion>(
+        (p) => ClockQuestion.generate(s, rng, previous: p),
       ),
   };
 }

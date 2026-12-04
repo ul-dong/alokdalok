@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../core/palette.dart';
 import '../core/paper.dart';
+import '../data/clock_time.dart';
 import '../data/pic_kinds.dart';
+import '../games/clock_game/clock_art.dart';
 import '../games/common/pic_art.dart';
 import '../l10n/ko/hangul_letters.dart';
 import '../services/game_state.dart';
@@ -129,6 +131,8 @@ class PlayItemPainter extends CustomPainter {
         _letters(c);
       case GameKind.sum:
         _sum(c);
+      case GameKind.clock:
+        _clock(c);
     }
     c.restore();
   }
@@ -296,6 +300,19 @@ class PlayItemPainter extends CustomPainter {
     cutPaper(c, _plus(const Offset(50, 25), 40, 13), _green);
   }
 
+  /// 시계: 종이 두 개 달린 자명종
+  void _clock(Canvas c) {
+    for (final x in [22.0, 78.0]) {
+      cutPaper(c, _oval(Offset(x, 22), 32, 28), _yellow);
+    }
+    for (final x in [27.0, 73.0]) {
+      cutPaper(c, _oval(Offset(x, 94), 14, 10), _purple);
+    }
+    cutPaper(c, _oval(const Offset(50, 56), 86, 86), _red);
+    c.translate(14, 20);
+    const ClockPainter(ClockTime(3)).paint(c, const Size(72, 72));
+  }
+
   static Path _plus(Offset o, double size, double w) => Path.combine(
     PathOperation.union,
     Path()..addRRect(
@@ -414,6 +431,16 @@ class GameBadgePainter extends CustomPainter {
         c.drawPath(
           PlayItemPainter._plus(const Offset(20, 20), 25, 8),
           paper(PlayItemPainter._green),
+        );
+      case GameKind.clock:
+        c.drawCircle(const Offset(20, 20), 13, paper(blue));
+        c.drawPath(
+          PlayItemPainter._rr(18.4, 10, 21.6, 21.6, 1.6),
+          paper(Colors.white),
+        );
+        c.drawPath(
+          PlayItemPainter._rr(18.4, 18.4, 28, 21.6, 1.6),
+          paper(Colors.white),
         );
     }
     c.restore();

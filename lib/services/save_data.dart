@@ -123,6 +123,7 @@ class SaveData {
     'match': Stages.match.length,
     'hangul': Stages.hangul.length,
     'sum': Stages.sum.length,
+    'clock': Stages.clock.length,
   };
   int stars;
   bool voiceOn;

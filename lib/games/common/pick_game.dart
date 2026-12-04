@@ -114,6 +114,9 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
   /// 보기 왼쪽에 크게 놓는 문제 그림 (없으면 보기만)
   Widget? picture(Q q) => null;
 
+  /// 문제 그림의 너비 (보기는 10)
+  int get pictureFlex => 11;
+
   /// 보기와 나란히 놓는 견본
   Widget? sample(Q q) => null;
 
@@ -275,7 +278,7 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
               ? grid
               : Row(
                   children: [
-                    Expanded(flex: 11, child: picture),
+                    Expanded(flex: pictureFlex, child: picture),
                     const SizedBox(width: 10),
                     Expanded(flex: 10, child: grid),
                   ],

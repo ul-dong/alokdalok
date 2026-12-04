@@ -220,6 +220,29 @@ class SumStage {
   final bool minus;
 }
 
+/// 시계 놀이 단계
+class ClockStage {
+  const ClockStage({
+    required this.id,
+    required this.choiceCount,
+    required this.apart,
+    this.find = false,
+    this.half = false,
+  });
+
+  final int id;
+  final int choiceCount;
+
+  /// 보기 시각끼리 적어도 이만큼 떨어진다 (시간)
+  final int apart;
+
+  /// 들은 시각의 시계 찾기 (아니면 시계를 보고 몇 시인지 고르기)
+  final bool find;
+
+  /// 몇 시 반
+  final bool half;
+}
+
 class Stages {
   Stages._();
 
@@ -239,6 +262,15 @@ class Stages {
     SumStage(id: 3, min: 2, max: 5, choiceCount: 3, plus: false, minus: true),
     SumStage(id: 4, min: 5, max: 10, choiceCount: 3),
     SumStage(id: 5, min: 5, max: 10, choiceCount: 3, minus: true),
+  ];
+
+  /// 시계 놀이: 몇 시 고르기 → 들은 시각의 시계 찾기 → 몇 시 반
+  static const clock = [
+    ClockStage(id: 1, choiceCount: 2, apart: 3),
+    ClockStage(id: 2, choiceCount: 3, apart: 2),
+    ClockStage(id: 3, choiceCount: 3, apart: 2, find: true),
+    ClockStage(id: 4, choiceCount: 3, apart: 2, half: true),
+    ClockStage(id: 5, choiceCount: 4, apart: 1, find: true, half: true),
   ];
 
   static const number = [

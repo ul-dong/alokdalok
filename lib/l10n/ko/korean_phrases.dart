@@ -1,5 +1,6 @@
 import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
+import '../../data/clock_time.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
 import '../../data/pic_kinds.dart';
@@ -130,6 +131,7 @@ class KoreanPhrases extends Phrases {
     GameKind.match => '짝 맞추기',
     GameKind.hangul => '한글 놀이',
     GameKind.sum => '셈 놀이',
+    GameKind.clock => '시계 놀이',
   };
 
   @override
@@ -320,6 +322,37 @@ class KoreanPhrases extends Phrases {
 
   @override
   String sumAnswer(PicKind k, int n) => '${KoreanNumbers.pieces(n, '마리')}!';
+
+  // ---------- 시계 놀이 ----------
+
+  static const _hours = [
+    ...['한', '두', '세', '네', '다섯', '여섯'],
+    ...['일곱', '여덟', '아홉', '열', '열한', '열두'],
+  ];
+
+  @override
+  String time(ClockTime t) => '${_hours[t.hour - 1]} 시${t.half ? ' 반' : ''}';
+
+  @override
+  String timeLabel(ClockTime t) => '${t.hour}시${t.half ? ' 반' : ''}';
+
+  @override
+  String sayTime(ClockTime t) => '${time(t)}!';
+
+  @override
+  String get askTime => '몇 시일까요?';
+
+  @override
+  String findTime(ClockTime t) => '${objectCase(time(t))} 찾아볼까요?';
+
+  @override
+  String thisIsTime(ClockTime t) => '이건 ${time(t)}${t.half ? '이에요' : '예요'}.';
+
+  @override
+  String get lookShortHand => '짧은 바늘을 같이 볼까요?';
+
+  @override
+  String get halfHint => '긴 바늘이 여섯에 있으면 반이에요.';
 
   // ---------- 탈것 색칠 ----------
 

@@ -1,4 +1,5 @@
 import '../character/zodiac.dart';
+import '../data/clock_time.dart';
 import '../data/game_objects.dart';
 import '../data/item_catalog.dart';
 import '../data/pic_kinds.dart';
@@ -179,6 +180,32 @@ abstract class Phrases {
 
   /// 다섯 마리! / Five ducks!
   String sumAnswer(PicKind k, int n);
+
+  // ---------- 시계 놀이 ----------
+
+  /// 세 시 반 / three thirty
+  String time(ClockTime t);
+
+  /// 보기에 쓰는 글: 3시 반 / 3:30
+  String timeLabel(ClockTime t);
+
+  /// 세 시! / Three o'clock!
+  String sayTime(ClockTime t);
+
+  /// 몇 시일까요? / What time is it?
+  String get askTime;
+
+  /// 세 시를 찾아볼까요? / Can you find three o'clock?
+  String findTime(ClockTime t);
+
+  /// 이건 세 시예요. / This is three o'clock.
+  String thisIsTime(ClockTime t);
+
+  /// 짧은 바늘을 같이 볼까요? / Let's look at the short hand!
+  String get lookShortHand;
+
+  /// 긴 바늘이 여섯에 있으면 반이에요. / The long hand on six means thirty.
+  String get halfHint;
 
   // ---------- 탈것 색칠 ----------
 

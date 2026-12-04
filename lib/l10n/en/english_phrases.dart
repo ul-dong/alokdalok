@@ -1,5 +1,6 @@
 import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
+import '../../data/clock_time.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
 import '../../data/pic_kinds.dart';
@@ -92,6 +93,7 @@ class EnglishPhrases extends Phrases {
     GameKind.match => 'Matching',
     GameKind.hangul => 'Hangul', // 영어에서는 보이지 않는다
     GameKind.sum => 'Adding',
+    GameKind.clock => 'Clocks',
   };
 
   /// 문장 속 동물 이름 (소문자)
@@ -417,6 +419,37 @@ class EnglishPhrases extends Phrases {
   @override
   String sumAnswer(PicKind k, int n) =>
       '${cap(numberWord(n))} ${_counted(k, n)}!';
+
+  // ---------- 시계 놀이 ----------
+
+  static const _hours = [..._numbers, 'eleven', 'twelve'];
+
+  @override
+  String time(ClockTime t) {
+    final minute = t.half ? 'thirty' : "o'clock";
+    return '${_hours[t.hour - 1]} $minute';
+  }
+
+  @override
+  String timeLabel(ClockTime t) => '${t.hour}:${t.half ? '30' : '00'}';
+
+  @override
+  String sayTime(ClockTime t) => '${cap(time(t))}!';
+
+  @override
+  String get askTime => 'What time is it?';
+
+  @override
+  String findTime(ClockTime t) => 'Can you find ${time(t)}?';
+
+  @override
+  String thisIsTime(ClockTime t) => 'This is ${time(t)}.';
+
+  @override
+  String get lookShortHand => "Let's look at the short hand!";
+
+  @override
+  String get halfHint => 'The long hand on six means thirty.';
 
   // ---------- 탈것 색칠 ----------
 

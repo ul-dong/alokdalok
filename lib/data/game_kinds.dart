@@ -27,6 +27,7 @@ extension GameKindPlayground on GameKind {
     GameKind.match => Palette.playMatch,
     GameKind.hangul => Palette.playHangul,
     GameKind.sum => Palette.playSum,
+    GameKind.clock => Palette.playClock,
   };
 
   /// 놀이 색 그림 뒤에 까는 같은 계열의 아주 연한 색
