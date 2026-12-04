@@ -1,3 +1,5 @@
+import 'package:alokdalok/character/animal_painter.dart';
+
 import 'dart:math';
 
 import 'dart:ui' as ui;
@@ -833,14 +835,54 @@ void main() {
       expect(wrong, isEmpty, reason: 'ItemThumb.bounds 값을 고쳐 주세요');
     });
 
+    testWidgets('머리·얼굴 장식은 24마리 모두 귀·뿔까지 머리 전체가 보인다', (t) async {
+      final wrong = <String>[];
+      await t.runAsync(() async {
+        for (final z in Zodiac.values) {
+          final rec = ui.PictureRecorder();
+          final canvas = Canvas(rec)..translate(100, 100);
+          AnimalPainter(
+            zodiac: z,
+            items: const {},
+          ).paint(canvas, AnimalPainter.design);
+          final img = await rec.endRecording().toImage(400, 235);
+          final bytes = (await img.toByteData())!;
+          var l = 999, top = 999, r = -1;
+          for (var y = 0; y < 235; y++) {
+            for (var x = 0; x < 400; x++) {
+              if (bytes.getUint8((y * 400 + x) * 4 + 3) > 20) {
+                l = min(l, x);
+                r = max(r, x);
+                top = min(top, y);
+              }
+            }
+          }
+          final head = Rect.fromLTRB(
+            l - 100.0,
+            top - 100.0,
+            r - 99.0,
+            ItemThumb.headBottom,
+          );
+          for (final item in ItemCatalog.all) {
+            if (ItemThumb.alone(item)) continue;
+            final f = ItemThumb.focus(item, z).inflate(1);
+            if (f.expandToInclude(head) != f) {
+              wrong.add('${z.name} ${item.id}: $head');
+            }
+          }
+        }
+      });
+      expect(wrong, isEmpty, reason: 'ItemThumb.heads 값을 고쳐 주세요');
+    });
+
     test('아이템이 칸 안에 온전히 들어가고, 모자·신발은 전신보다 크게 확대된다', () {
       for (final item in ItemCatalog.all) {
         final f = ItemThumb.focus(item);
         expect(f.width, closeTo(f.height, 1e-9), reason: item.id);
         expect(
-          f.contains(ItemThumb.bounds[item.id]!.topLeft) &&
+          f.contains(ItemThumb.shown(item).topLeft) &&
               f.contains(
-                ItemThumb.bounds[item.id]!.bottomRight - const Offset(.01, .01),
+                ItemThumb.shown(item).bottomRight - const Offset(.01, .01),
               ),
           isTrue,
           reason: '${item.id} 잘리지 않음',

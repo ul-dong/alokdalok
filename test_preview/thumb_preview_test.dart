@@ -5,7 +5,7 @@ import 'package:alokdalok/data/item_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 상점·가방 칸의 아이템 미리보기 72개 (흰 칸 위). shots/thumbs.png
+/// 상점·가방 칸의 아이템 미리보기 전부 (흰 칸 위). shots/thumbs.png
 void main() {
   testWidgets('item thumbs', (t) async {
     t.view.physicalSize = const Size(1200, 1100);
@@ -75,6 +75,45 @@ void main() {
     await expectLater(
       find.byType(RepaintBoundary).first,
       matchesGoldenFile('shots/thumbs_big.png'),
+    );
+  });
+
+  // 24마리 × 머리·얼굴 장식. shots/thumbs_friends.png
+  testWidgets('item thumbs friends', (t) async {
+    t.view.physicalSize = const Size(1440, 480);
+    t.view.devicePixelRatio = 1;
+    await t.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        home: RepaintBoundary(
+          child: Container(
+            color: Colors.white,
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final id in const [
+                  'visor_robot',
+                  'ribbon_pink',
+                  'pirate_patch',
+                  'hero_mask',
+                  'crown_gold',
+                  'astro_helmet',
+                  'dino_hood',
+                  'chef_hat',
+                ])
+                  for (final z in Zodiac.values)
+                    ItemThumb(item: ItemCatalog.byId(id)!, size: 56, zodiac: z),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await expectLater(
+      find.byType(RepaintBoundary).first,
+      matchesGoldenFile('shots/thumbs_friends.png'),
     );
   });
 }

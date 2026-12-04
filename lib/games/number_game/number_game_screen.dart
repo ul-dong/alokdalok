@@ -671,6 +671,9 @@ const compactFieldBelow = 100.0;
 
 bool isCompactField(Size area) => area.height < compactFieldBelow;
 
+/// 태블릿처럼 높은 물건 칸: 빈칸 없이 나눠 물건을 크게 놓는다
+bool isRoomyField(Size area) => area.height >= 260;
+
 /// 작은 화면 도장 크기: 물건의 절반쯤 (물건이 보이게)
 double compactBadge(double objectSize) => max(16.0, objectSize * .5);
 
@@ -806,7 +809,9 @@ class ScatterField extends StatelessWidget {
     final order = question.targetsInOrder;
     return LayoutBuilder(
       builder: (context, c) {
-        if (isCompactField(c.biggest)) return _compact(c.biggest, order);
+        if (isCompactField(c.biggest) || isRoomyField(c.biggest)) {
+          return _filled(c.biggest, order);
+        }
         final cellW = c.maxWidth / question.cols;
         final cellH = c.maxHeight / question.rows;
         final size = min(min(cellW * .8, cellH * .9), 150.0);
@@ -858,15 +863,17 @@ class ScatterField extends StatelessWidget {
     );
   }
 
-  /// 작은 화면(568×320): 칸 수를 화면 비율에 맞게 다시 나눠 물건을 가장 크게 놓는다.
+  /// 작은 화면(568×320)과 태블릿: 칸 수를 화면 비율에 맞게 다시 나눠 물건을 가장 크게 놓는다.
   /// 읽는 순서(위→아래, 왼→오른)는 그대로 두고, 세는 물건은 도장 번호 순서대로 놓아
   /// 1, 2, 3 …이 화면에서도 왼쪽 위부터 차례로 찍힌다. 물건마다 살짝 흔들어 흩어 놓은 느낌을 남긴다.
-  Widget _compact(Size area, List<SceneObject> order) {
+  Widget _filled(Size area, List<SceneObject> order) {
+    final compact = isCompactField(area);
     final n = question.scene.length;
     final (rows, cols) = compactScatterGrid(n, area);
     final cellW = area.width / cols;
     final cellH = area.height / rows;
-    final size = min(min(cellW, cellH) * .92, 120.0);
+    // 태블릿은 흩어진 느낌이 나게 칸에 조금 여유를 둔다
+    final size = min(cellW, cellH) * (compact ? .92 : .86);
     // 원래 자리의 읽는 순서대로 칸에 놓는다 (세는 물건 자리에는 번호 순서대로)
     final reading = [...question.scene]
       ..sort((a, b) {
@@ -912,8 +919,9 @@ class ScatterField extends StatelessWidget {
                     number: target >= 0 && target < hintShown
                         ? target + 1
                         : null,
-                    badgeSize: compactBadge(size),
-                    corner: true,
+                    badgeSize: compact ? compactBadge(size) : size * .4,
+                    corner: compact,
+                    badgeTop: compact ? 0 : -4,
                     child: ObjectIcon(
                       o.kind,
                       color: o.color?.color,

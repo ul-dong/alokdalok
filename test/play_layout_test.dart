@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:alokdalok/games/common/journey_trail.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
+import 'package:alokdalok/games/number_game/number_game_screen.dart';
 import 'package:alokdalok/l10n/l10n.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/widgets/common.dart';
@@ -59,6 +60,26 @@ void main() {
               expect(r.bottom, lessThanOrEqualTo(card.bottom), reason: why);
               for (final other in rects.skip(i + 1)) {
                 expect(r.overlaps(other), isFalse, reason: why);
+              }
+            }
+            // 태블릿: 흩어 놓은 물건도 크고 서로 겹치지 않는다
+            final scatter = find.byType(ScatterField);
+            if (size.width == 1280 && scatter.evaluate().isNotEmpty) {
+              final things = [
+                for (final e
+                    in find
+                        .descendant(
+                          of: scatter,
+                          matching: find.byType(Positioned),
+                        )
+                        .evaluate())
+                  t.getRect(find.byWidget(e.widget)),
+              ];
+              for (var i = 0; i < things.length; i++) {
+                expect(things[i].width, greaterThan(100), reason: why);
+                for (final other in things.skip(i + 1)) {
+                  expect(things[i].overlaps(other), isFalse, reason: why);
+                }
               }
             }
             expect(

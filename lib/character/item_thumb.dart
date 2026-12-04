@@ -2,20 +2,16 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../core/palette.dart';
 import '../data/item_catalog.dart';
 import '../widgets/common.dart';
 import 'animal_painter.dart';
 import 'item_art.dart';
 import 'zodiac.dart';
 
-/// 아이템 칸에 보여 주는 미리보기: 해당 아이템만 입은 캐릭터를 아이템 부위에 맞춰 크게 보여 준다.
-/// - 모자: 머리 부분 확대 (모자 + 얼굴)
-/// - 안경·목걸이 같은 장식: 장식 둘레를 확대 (얼굴·가슴이 조금 보여 어디에 하는지 안다)
-/// - 옷·가방·망토: 몸통 부분 확대
-/// - 신발: 친구 없이 신발 한 켤레만 크게
-/// 둥근 네모 액자에 담아 잘리는 쪽이 또렷하다 (흐리게 하는 층을 쓰지 않는다).
-/// 아이템은 칸 안에 잘리지 않고 온전히 보인다 ([bounds] 표, 테스트가 실제 그림과 맞는지 확인).
+/// 아이템 칸에 보여 주는 미리보기. 어느 것도 어중간하게 잘리지 않는다.
+/// - 모자, 안경·리본 같은 얼굴 장식: 친구 머리 전체(귀·뿔까지)에 씌워서
+/// - 옷·신발·가방·목걸이·손에 드는 것: 친구 없이 물건만 크게
+/// 아이템은 칸 안에 온전히 보인다 ([bounds] 표, 테스트가 실제 그림과 맞는지 확인).
 class ItemThumb extends StatelessWidget {
   const ItemThumb({super.key, required this.item, this.size = 84, this.zodiac});
 
@@ -23,6 +19,8 @@ class ItemThumb extends StatelessWidget {
 
   final Item item;
   final double size;
+
+  static const frame = Color(0xFFD6E6F7);
 
   /// 아이템 그림이 차지하는 영역 (200 x 240 캐릭터 좌표계).
   /// item_art.dart의 그림이 바뀌면 `test/screens_test.dart`의 확인 테스트가 새 값을 알려 준다.
@@ -100,48 +98,92 @@ class ItemThumb extends StatelessWidget {
     'ballet_shoes': Rect.fromLTRB(74, 194, 126, 230),
   };
 
-  /// 부위별로 함께 보여 줄 친구 몸 (어디에 입는지 알 수 있게).
-  /// 장식은 얼굴에 하는 것(안경·가면·리본)과 가슴에 거는 것(목걸이·배지)을 나눈다.
-  static Rect bodyPart(ItemSlot slot, {Rect? item}) => switch (slot) {
-    ItemSlot.head => const Rect.fromLTRB(56, 70, 144, 132), // 눈·코·입
-    ItemSlot.accessory when (item?.center.dy ?? 0) > 130 => const Rect.fromLTRB(
-      60,
-      120,
-      140,
-      184,
-    ), // 턱·가슴
-    ItemSlot.accessory => const Rect.fromLTRB(56, 70, 144, 132), // 얼굴
-    // 옷·등: 눈 아래부터 발까지 (얼굴이 보여야 머리 없는 몸처럼 보이지 않는다)
-    ItemSlot.outfit => const Rect.fromLTRB(26, 70, 174, 238),
-    ItemSlot.back => const Rect.fromLTRB(26, 70, 174, 238),
-    ItemSlot.shoes => const Rect.fromLTRB(70, 200, 130, 236), // 발
+  /// 친구마다 머리(귀·뿔·볏 포함)가 차지하는 왼쪽·위·오른쪽 끝 (200 x 240 좌표계).
+  /// 그림이 바뀌면 `test/screens_test.dart`의 확인 테스트가 새 값을 알려 준다.
+  static const Map<Zodiac, (double, double, double)> heads = {
+    Zodiac.rat: (18, 18, 182),
+    Zodiac.ox: (10, 11, 190),
+    Zodiac.tiger: (29, 27, 171),
+    Zodiac.rabbit: (27, -14, 173),
+    Zodiac.dragon: (5, 5, 197),
+    Zodiac.snake: (30, 55, 170),
+    Zodiac.horse: (27, 22, 163),
+    Zodiac.sheep: (6, 9, 194),
+    Zodiac.monkey: (9, 37, 191),
+    Zodiac.rooster: (27, 6, 173),
+    Zodiac.dog: (30, 16, 170),
+    Zodiac.pig: (30, 18, 170),
+    Zodiac.trex: (25, 39, 175),
+    Zodiac.triceratops: (15, -1, 185),
+    Zodiac.stegosaurus: (16, 2, 184),
+    Zodiac.brachiosaurus: (30, 4, 170),
+    Zodiac.ankylosaurus: (9, 37, 191),
+    Zodiac.pteranodon: (34, 8, 196),
+    Zodiac.parasaurolophus: (30, -1, 198),
+    Zodiac.pachycephalosaurus: (30, 8, 170),
+    Zodiac.velociraptor: (34, 16, 166),
+    Zodiac.spinosaurus: (22, 3, 180),
+    Zodiac.iguanodon: (30, 37, 170),
+    Zodiac.dilophosaurus: (30, 9, 170),
   };
 
-  /// 신발은 너무 크게 키우지 않는다 (가장 작은 보기 영역)
-  static const double _minSide = 84;
+  /// 머리 아래 끝 (턱 바로 밑)
+  static const double headBottom = 138;
+
+  /// 친구 몸이 들어갈 가운데가 비는 등 장식: 물건만 그릴 때 양쪽을 안으로 모으는 거리
+  static const _pull = {
+    'jetpack_robot': 16.0,
+    'astro_pack': 16.0,
+    'wings_fairy': 24.0,
+  };
+
+  /// 칸에 그려지는 아이템 영역 (양쪽을 모은 것은 그만큼 좁다)
+  static Rect shown(Item item) {
+    final b = bounds[item.id]!;
+    final pull = _pull[item.id] ?? 0;
+    return Rect.fromLTRB(b.left + pull, b.top, b.right - pull, b.bottom);
+  }
+
+  /// 친구 없이 물건만 그릴지
+  static bool alone(Item item) => switch (item.slot) {
+    ItemSlot.outfit || ItemSlot.shoes || ItemSlot.back => true,
+    // 목걸이·배지·손에 드는 것. 얼굴에 하는 것은 얼굴과 함께.
+    ItemSlot.accessory => bounds[item.id]!.center.dy > 130,
+    ItemSlot.head => false,
+  };
+
+  /// 작은 물건도 너무 크게 키우지 않는다 (가장 작은 보기 영역)
+  static const double _minShoes = 84, _minSide = 36;
 
   /// 아이템을 보여 줄 정사각형 영역 (200 x 240 좌표계)
-  static Rect focus(Item item) {
-    final b = bounds[item.id] ?? const Rect.fromLTWH(0, 0, 200, 240);
-    final r = b.expandToInclude(bodyPart(item.slot, item: b));
-    final side = max(_minSide, max(r.width, r.height) * 1.1);
+  static Rect focus(Item item, [Zodiac zodiac = Zodiac.tiger]) {
+    final b = shown(item);
+    if (alone(item)) {
+      final shoes = item.slot == ItemSlot.shoes;
+      final side = max(
+        shoes ? _minShoes : _minSide,
+        max(b.width, b.height) * 1.2,
+      );
+      return Rect.fromCenter(center: b.center, width: side, height: side);
+    }
+    final (left, top, right) = heads[zodiac]!;
+    final r = b.expandToInclude(Rect.fromLTRB(left, top, right, headBottom));
+    final side = max(r.width, r.height) * 1.04;
     return Rect.fromCenter(center: r.center, width: side, height: side);
   }
 
   @override
   Widget build(BuildContext context) {
-    final r = focus(item);
+    final friend = zodiac ?? AppScope.of(context).zodiac;
+    final r = focus(item, friend);
     final scale = size / r.width;
     final paint = SizedBox(
       width: AnimalPainter.design.width * scale,
       height: AnimalPainter.design.height * scale,
       child: CustomPaint(
-        painter: item.slot == ItemSlot.shoes
-            ? _ShoesOnly(item)
-            : AnimalPainter(
-                zodiac: zodiac ?? AppScope.of(context).zodiac,
-                items: {item.slot: item},
-              ),
+        painter: alone(item)
+            ? _ItemOnly(item)
+            : AnimalPainter(zodiac: friend, items: {item.slot: item}),
       ),
     );
     return Container(
@@ -149,7 +191,8 @@ class ItemThumb extends StatelessWidget {
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Palette.inset,
+        // 흰 옷도 보이게 칸보다 한 톤 진한 하늘색
+        color: frame,
         borderRadius: BorderRadius.circular(size * .2),
       ),
       child: OverflowBox(
@@ -168,9 +211,9 @@ class ItemThumb extends StatelessWidget {
   }
 }
 
-/// 신발만 그린다 (친구 발 자리 그대로, 200 x 240 좌표계)
-class _ShoesOnly extends CustomPainter {
-  _ShoesOnly(this.item);
+/// 물건만 그린다 (친구가 입는 자리 그대로, 200 x 240 좌표계)
+class _ItemOnly extends CustomPainter {
+  _ItemOnly(this.item);
   final Item item;
 
   @override
@@ -178,15 +221,47 @@ class _ShoesOnly extends CustomPainter {
     final d = AnimalPainter.design;
     canvas.save();
     canvas.scale(size.width / d.width, size.height / d.height);
-    // 바닥 그림자 (흰 신발도 칸 위에서 보이게)
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(100, 233), width: 76, height: 10),
-      Paint()..color = const Color(0x263E2A20),
-    );
-    ItemArt(canvas).shoes(item);
+    final art = ItemArt(canvas);
+    switch (item.slot) {
+      case ItemSlot.shoes:
+        // 바닥 그림자
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: const Offset(100, 233),
+            width: 76,
+            height: 10,
+          ),
+          Paint()..color = const Color(0x263E2A20),
+        );
+        art.shoes(item);
+      case ItemSlot.outfit:
+        art.outfit(item, happy: false);
+      case ItemSlot.accessory:
+        art.accessory(item);
+      case ItemSlot.back:
+        final pull = ItemThumb._pull[item.id] ?? 0;
+        for (final left in [true, if (pull > 0) false]) {
+          canvas.save();
+          if (pull > 0) {
+            // 왼쪽 절반과 오른쪽 절반을 가운데에서 만나게
+            canvas.clipRect(
+              left
+                  ? const Rect.fromLTRB(-20, -20, 100, 260)
+                  : const Rect.fromLTRB(100, -20, 220, 260),
+            );
+            canvas.translate(left ? pull : -pull, 0);
+          }
+          art
+            ..backBehind(item)
+            ..backFront(item);
+          canvas.restore();
+        }
+      case ItemSlot.head:
+        art.head(item);
+    }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_ShoesOnly old) => old.item != item;
+  bool shouldRepaint(_ItemOnly old) => old.item != item;
 }
