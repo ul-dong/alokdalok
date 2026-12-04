@@ -90,7 +90,11 @@ class GridRows extends StatelessWidget {
     required this.cellHeight,
     required this.gap,
     required this.itemBuilder,
+    this.justify = false,
   });
+
+  /// 마지막 줄이 덜 차면 칸을 넓혀 윗줄과 양 끝을 맞춘다
+  final bool justify;
 
   final int first;
   final int last;
@@ -99,6 +103,11 @@ class GridRows extends StatelessWidget {
   final double cellHeight;
   final double gap;
   final Widget Function(int index) itemBuilder;
+
+  double _rowCell(int row) {
+    final n = min(cols, last - first - row * cols);
+    return (cols * cellWidth + gap * (cols - 1) - gap * (n - 1)) / n;
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -117,7 +126,7 @@ class GridRows extends StatelessWidget {
               ) ...[
                 if (i > first + r * cols) SizedBox(width: gap),
                 SizedBox(
-                  width: cellWidth,
+                  width: justify ? _rowCell(r) : cellWidth,
                   height: cellHeight,
                   child: itemBuilder(i),
                 ),
@@ -146,7 +155,11 @@ class PagedGrid extends StatefulWidget {
     this.arrowSize = 64,
     this.arrowBuilder,
     this.cellAspect,
+    this.justify = false,
   });
+
+  /// 줄마다 양 끝을 맞춘다 (칸 수가 한 개 넘게 차이 나는 줄 나누기는 쓰지 않는다)
+  final bool justify;
 
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
@@ -179,6 +192,7 @@ class PagedGrid extends StatefulWidget {
     double gap = 10,
     double arrowSize = 64,
     double? cellAspect,
+    bool justify = false,
   }) {
     final n = max(1, count);
     // 칸 모양 고정: 넓은 쪽을 줄여 비율을 맞춘다
@@ -202,6 +216,7 @@ class PagedGrid extends StatefulWidget {
       for (var r = 1; r <= rowsMax; r++) {
         final c = (n / r).ceil();
         if (c > colsMax) continue;
+        if (justify && !_evenRows(n, r, c)) continue;
         final (w, h) = shape(
           cell(area.width, c, maxCellWidth),
           cell(area.height, r, maxCellHeight),
@@ -218,7 +233,7 @@ class PagedGrid extends StatefulWidget {
           );
         }
       }
-      return best!;
+      if (best != null) return best;
     }
     // 쪽 넘기기: 양옆에 화살표 자리
     final inner = max(minCellWidth, area.width - 2 * (arrowSize + gap));
@@ -235,6 +250,12 @@ class PagedGrid extends StatefulWidget {
       cellHeight: h,
       paged: true,
     );
+  }
+
+  /// [n]칸을 [cols]칸씩 [rows]줄로 놓을 때 마지막 줄이 꽉 차거나 한 칸만 모자란지
+  static bool _evenRows(int n, int rows, int cols) {
+    final last = n - (rows - 1) * cols;
+    return last == cols || (last >= 2 && last == cols - 1);
   }
 
   @override
@@ -258,6 +279,7 @@ class _PagedGridState extends State<PagedGrid> {
         gap: widget.gap,
         arrowSize: widget.arrowSize,
         cellAspect: widget.cellAspect,
+        justify: widget.justify,
       );
       final pages = plan.pagesFor(widget.itemCount);
       final int page = min(
@@ -275,6 +297,7 @@ class _PagedGridState extends State<PagedGrid> {
         cellWidth: plan.cellWidth,
         cellHeight: plan.cellHeight,
         gap: widget.gap,
+        justify: widget.justify && !plan.paged,
         itemBuilder: (i) => widget.itemBuilder(context, i),
       );
 

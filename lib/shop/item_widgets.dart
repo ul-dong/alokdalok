@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../character/item_thumb.dart';
 import '../core/palette.dart';
 import '../data/item_catalog.dart';
+import '../games/common/scene_game.dart';
 import '../l10n/l10n.dart';
 import '../widgets/big_lock.dart';
 import '../widgets/common.dart';
@@ -13,24 +14,14 @@ import '../widgets/paged_grid.dart';
 /// 테마 탭 (탈것 + 옷 테마들). null이 탈것 탭.
 /// 옆으로 밀기 대신, 다 안 들어가면 큰 화살표로 한 쪽씩 넘긴다.
 class ThemeTabs extends StatelessWidget {
-  const ThemeTabs({
-    super.key,
-    required this.selected,
-    required this.onSelect,
-    this.showVehicles = true,
-    this.flat = false,
-  });
+  const ThemeTabs({super.key, required this.selected, required this.onSelect});
 
   final OutfitTheme? selected;
   final ValueChanged<OutfitTheme?> onSelect;
-  final bool showVehicles;
-
-  /// 상점용 납작한 모양 (외곽선·두께 없이 파스텔 단색 면)
-  final bool flat;
 
   @override
   Widget build(BuildContext context) {
-    final tabs = <OutfitTheme?>[if (showVehicles) null, ...OutfitTheme.values];
+    final tabs = <OutfitTheme?>[null, ...OutfitTheme.values];
     return SizedBox(
       height: 78,
       child: PagedGrid(
@@ -40,9 +31,9 @@ class ThemeTabs extends StatelessWidget {
         minCellHeight: 72,
         maxCellWidth: 104,
         maxRows: 1,
-        gap: flat ? 8 : 5,
+        gap: 8,
         arrowSize: 64,
-        arrowBuilder: flat ? FlatPageArrow.new : null,
+        arrowBuilder: FlatPageArrow.new,
         itemBuilder: (context, i) {
           final t = tabs[i];
           final on = t == selected;
@@ -51,41 +42,29 @@ class ThemeTabs extends StatelessWidget {
             semanticLabel: t?.label ?? context.l10n.shop_vehicles,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              // 납작한 탭: 고른 탭은 진한 노랑 면(테두리 자리) 안에 밝은 노랑 면.
+              // 고른 탭은 진한 노랑 면(테두리 자리) 안에 밝은 노랑 면.
               // 외곽선 대신 같은 계열의 진한 색 면이 둘레를 감싼다.
-              decoration: flat
-                  ? ShopStyle.tab(selected: on)
-                  : BoxDecoration(
-                      color: t == selected ? Palette.yellowSoft : Palette.panel,
-                      borderRadius: BorderRadius.circular(Radii.md),
-                      border: Border.all(
-                        color: t == selected ? Palette.yellow : Colors.white,
-                        width: 4,
-                      ),
-                      boxShadow: Depth.flat(
-                        t == selected ? Palette.yellowDeep : Palette.panelEdge,
-                      ),
-                    ),
-              padding: flat
-                  ? const EdgeInsets.all(ShopStyle.tabRing)
-                  : const EdgeInsets.symmetric(vertical: 2),
-              child: _TabFace(
-                flat: flat,
-                on: on,
+              decoration: ShopStyle.tab(selected: on),
+              padding: const EdgeInsets.all(ShopStyle.tabRing),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: on ? ShopStyle.tabOn : ShopStyle.surface,
+                  borderRadius: BorderRadius.circular(
+                    Radii.md - ShopStyle.tabRing / 2,
+                  ),
+                ),
                 child: Column(
                   children: [
                     Expanded(
                       child: FitBox(
                         child: t == null
-                            ? SizedBox(
+                            ? const SizedBox(
                                 width: 60,
                                 height: 40,
                                 child: Icon(
                                   Icons.directions_car_rounded,
                                   size: 40,
-                                  color: flat
-                                      ? ShopStyle.carIcon
-                                      : const Color(0xFFF26B5E),
+                                  color: ShopStyle.carIcon,
                                 ),
                               )
                             : ItemThumb(
@@ -114,27 +93,99 @@ class ThemeTabs extends StatelessWidget {
   }
 }
 
-/// 탭 안쪽 면. 납작한 탭에서 고른 탭은 밝은 노랑 면이 진한 노랑 둘레 안에 놓인다.
-class _TabFace extends StatelessWidget {
-  const _TabFace({required this.flat, required this.on, required this.child});
-  final bool flat;
-  final bool on;
-  final Widget child;
+/// 물건 칸의 상태. 칸 아래 색 띠 하나로 한눈에 구분한다.
+/// 노랑 + 코인 값 = 살 수 있음, 분홍 하트 = 가지고 있음, 초록 체크 = 입고(타고) 있음, 회색 자물쇠 = 잠김.
+enum GoodsState { price, owned, inUse, locked }
+
+/// 상점·내 캐릭터의 물건 한 칸 (옷·탈것 공통): 위에 그림, 아래에 상태 띠
+class GoodsTile extends StatelessWidget {
+  const GoodsTile({
+    super.key,
+    required this.art,
+    required this.state,
+    required this.selected,
+    required this.onTap,
+    required this.label,
+    this.price = 0,
+  });
+
+  final Widget art;
+  final GoodsState state;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// 화면 읽기용 이름
+  final String label;
+  final int price;
 
   @override
-  Widget build(BuildContext context) {
-    if (!flat) return child;
-    return Container(
-      decoration: BoxDecoration(
-        color: on ? ShopStyle.tabOn : ShopStyle.surface,
-        borderRadius: BorderRadius.circular(Radii.md - ShopStyle.tabRing / 2),
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    semanticLabel: label,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: ShopStyle.tile(selected: selected),
+      padding: const EdgeInsets.all(ShopStyle.tabRing),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.lg - ShopStyle.tabRing),
+        child: ColoredBox(
+          color: ShopStyle.surface,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final band = (c.biggest.shortestSide * .24).clamp(22.0, 44.0);
+              return Column(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Gaps.xs),
+                      child: art,
+                    ),
+                  ),
+                  ColoredBox(
+                    color: switch (state) {
+                      GoodsState.price => ShopStyle.priceBg,
+                      GoodsState.owned => Palette.pinkSoft,
+                      GoodsState.inUse => ShopStyle.mint,
+                      GoodsState.locked => Palette.inset,
+                    },
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: band,
+                      child: Center(child: _mark(band)),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
-      child: child,
-    );
-  }
+    ),
+  );
+
+  Widget _mark(double band) => switch (state) {
+    GoodsState.price => FitBox(
+      child: PriceTag(price: price, height: band),
+    ),
+    GoodsState.owned => Icon(
+      Icons.favorite_rounded,
+      color: ShopStyle.pinkDeep,
+      size: band * .8,
+    ),
+    GoodsState.inUse => Icon(
+      Icons.check_circle_rounded,
+      color: Palette.text,
+      size: band * .84,
+    ),
+    GoodsState.locked => SizedBox(
+      width: band * .72,
+      height: band * .86,
+      child: const BigLock(),
+    ),
+  };
 }
 
-/// 아이템 한 칸
+/// 옷 한 칸
 class ItemTile extends StatelessWidget {
   const ItemTile({
     super.key,
@@ -143,8 +194,6 @@ class ItemTile extends StatelessWidget {
     required this.owned,
     required this.equipped,
     required this.onTap,
-    this.showPrice = true,
-    this.flat = false,
     this.locked = false,
   });
 
@@ -156,137 +205,163 @@ class ItemTile extends StatelessWidget {
   final bool owned;
   final bool equipped;
   final VoidCallback onTap;
-  final bool showPrice;
-
-  /// 상점용 납작한 모양 (외곽선·두께 없이 파스텔 단색 면, 고른 칸은 분홍 면)
-  final bool flat;
-
-  /// 격자 칸 크기 (가장 작게 ~ 가장 크게). 칸은 정사각형([aspect])이고,
-  /// 큰 화면(1280)에서는 칸이 커져 빈 곳이 줄어든다. 가장 작게도 아이 손가락 기준(60~72px)보다 크다.
-  /// 568 상점은 칸 영역을 땅(안내 띠) 위로 올려서 높이가 줄었다: 72로 두 줄을 지킨다.
-  static const minWidth = 72.0;
-  static const minHeight = 72.0;
-  static const maxWidth = 230.0;
-  static const maxHeight = 230.0;
-
-  /// 칸 모양 (높이/너비): 정사각형
-  static const aspect = 1.0;
-
-  /// 쪽 넘기는 화살표 크기 (좁은 칸에서도 옷이 두 개씩 보이게 조금 작게)
-  static const arrowSize = 60.0;
 
   @override
-  Widget build(BuildContext context) => Pressable(
+  Widget build(BuildContext context) => GoodsTile(
     onTap: onTap,
-    semanticLabel: owned
+    selected: selected,
+    price: item.price,
+    state: equipped
+        ? GoodsState.inUse
+        : owned
+        ? GoodsState.owned
+        : locked
+        ? GoodsState.locked
+        : GoodsState.price,
+    label: owned
         ? context.l10n.shop_tileOwned(item.name)
         : locked
         ? context.l10n.shop_tileLocked(item.name)
         : context.l10n.shop_tilePrice(item.name, item.price),
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      decoration: flat
-          ? ShopStyle.tile(selected: selected)
-          : BoxDecoration(
-              color: Palette.panel,
-              borderRadius: BorderRadius.circular(Radii.lg),
-              border: Border.all(
-                color: selected ? Palette.pink : Colors.white,
-                width: selected ? 5 : 3,
-              ),
-              boxShadow: const [
-                BoxShadow(color: Palette.panelEdge, offset: Offset(0, 5)),
-              ],
-            ),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          // 그림이 칸을 거의 다 채운다. 가격·하트는 그림 아래쪽에 겹쳐 놓는다
-          // (모자·장식 그림은 아래쪽이 흐려지는 자리라 가려지지 않는다).
-          final side = c.biggest.shortestSide;
-          final badge = (side * .2).clamp(22.0, 34.0);
-          final inset = (side * .05).clamp(3.0, 8.0);
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    inset,
-                    inset,
-                    inset,
-                    inset + badge * .45,
-                  ),
-                  child: Center(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Radii.md),
-                      child: ItemThumb(
-                        item: item,
-                        size: max(
-                          1.0,
-                          min(
-                            c.maxWidth - inset * 2,
-                            c.maxHeight - inset * 2 - badge * .45,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: inset,
-                child: Center(child: _badge(badge)),
-              ),
-            ],
-          );
-        },
+    art: LayoutBuilder(
+      builder: (context, c) => Center(
+        child: ItemThumb(item: item, size: max(1, c.biggest.shortestSide)),
       ),
     ),
   );
+}
 
-  Widget _badge(double h) {
-    if (owned) {
-      return Container(
-        width: h * 1.25,
-        height: h * 1.25,
-        decoration: BoxDecoration(
-          color: flat ? ShopStyle.surface : Palette.panel,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          equipped ? Icons.check_circle_rounded : Icons.favorite_rounded,
-          color: equipped
-              ? (flat ? ShopStyle.mintDeep : const Color(0xFF5CBF8A))
-              : (flat ? ShopStyle.pinkDeep : Palette.pink),
-          size: h,
-        ),
-      );
-    }
-    if (!showPrice) return const SizedBox.shrink();
-    if (locked) {
-      return SizedBox(width: h * .9, height: h * 1.1, child: const BigLock());
-    }
-    if (flat) return PriceTag(price: item.price, height: h);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: h * .3),
-      decoration: BoxDecoration(
-        color: Palette.panel,
-        borderRadius: BorderRadius.circular(h / 2),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CoinIcon(size: h * .85),
-          const SizedBox(width: 3),
-          Text(
-            '${item.price}',
-            style: TextStyle(fontSize: h * .8, color: Palette.coinDeep),
+/// 물건 칸 묶음: 남은 자리를 고르게 채운다 (밀어서 보기 없음, 넘치면 큰 화살표)
+class GoodsShelf extends StatelessWidget {
+  const GoodsShelf({
+    super.key,
+    required this.count,
+    required this.itemBuilder,
+    this.maxCellHeight = maxHeight,
+  });
+  final int count;
+
+  /// 탈것처럼 가로로 긴 그림은 칸이 너무 길쭉해지지 않게 낮춘다
+  final double maxCellHeight;
+  final IndexedWidgetBuilder itemBuilder;
+
+  /// 칸 크기 (가장 작게 ~ 가장 크게). 아이 손가락 기준(60px) 이상.
+  static const minWidth = 64.0;
+  static const minHeight = 60.0;
+  static const maxWidth = 250.0;
+  static const maxHeight = 300.0;
+
+  /// 쪽 넘기는 화살표 크기 (좁은 칸에서도 옷이 두 개씩 보이게 조금 작게)
+  static const arrowSize = 60.0;
+  static const gap = 10.0;
+
+  @override
+  Widget build(BuildContext context) => PagedGrid(
+    itemCount: count,
+    minCellWidth: minWidth,
+    minCellHeight: minHeight,
+    maxCellWidth: maxWidth,
+    maxCellHeight: maxCellHeight,
+    arrowSize: arrowSize,
+    arrowBuilder: FlatPageArrow.new,
+    gap: gap,
+    justify: true,
+    itemBuilder: itemBuilder,
+  );
+}
+
+/// 상점과 내 캐릭터가 함께 쓰는 뼈대.
+/// 왼쪽: 위 줄([top]), 언덕 위에 선 내 친구([stage]), 버튼([action]).
+/// 오른쪽: 테마 탭([tabs]) 아래로 물건 칸([shelf]).
+class DressingPage extends StatelessWidget {
+  const DressingPage({
+    super.key,
+    required this.top,
+    required this.stage,
+    required this.action,
+    required this.tabs,
+    required this.shelf,
+  });
+
+  final Widget top;
+
+  /// 쓸 수 있는 자리를 받아 내 친구(또는 탈것)를 그린다
+  final Widget Function(BuildContext context, Size area) stage;
+  final Widget action;
+  final Widget tabs;
+  final Widget shelf;
+
+  /// 왼쪽에 선 내 친구의 크기
+  static double characterSize(Size area) =>
+      min(area.height / 1.2, area.width * .8).clamp(60.0, 340.0).toDouble();
+
+  @override
+  Widget build(BuildContext context) => LandscapePage(
+    background: const SceneBackground(groundLevel: .76),
+    child: Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: Column(
+            children: [
+              top,
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, c) => Align(
+                    alignment: Alignment.bottomCenter,
+                    child: stage(context, c.biggest),
+                  ),
+                ),
+              ),
+              const SizedBox(height: Gaps.xs),
+              SizedBox(height: 66, child: action),
+            ],
           ),
-        ],
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          flex: 6,
+          child: Column(
+            children: [
+              tabs,
+              const SizedBox(height: 10),
+              Expanded(child: shelf),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 상점·내 캐릭터 위쪽의 납작한 둥근 아이콘 버튼
+class FlatRoundButton extends StatelessWidget {
+  const FlatRoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  static const size = 60.0;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    semanticLabel: label,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: ShopStyle.surface,
+        shape: BoxShape.circle,
       ),
-    );
-  }
+      child: Icon(icon, size: size * .48, color: Palette.text),
+    ),
+  );
 }
 
 /// 구매 확인 창을 띄우고, "네"를 누르면 true.
@@ -454,12 +529,12 @@ class ShopStyle {
     borderRadius: BorderRadius.circular(Radii.md),
   );
 
-  /// 고른 아이템 칸
-  static const tileOn = Color(0xFFFFDCE7);
+  /// 고른 물건 칸의 둘레 면
+  static const tileOn = Color(0xFFF58FB0);
 
   /// 가격 배지 바탕·글자
   static const priceBg = Color(0xFFFFF0C4);
-  static const priceText = Color(0xFFC78F2A);
+  static const priceText = Palette.text;
 
   /// 납작한 동전
   static const coin = Color(0xFFFFCB57);
@@ -479,14 +554,6 @@ class ShopStyle {
   static const pinkDeep = Color(0xFFF08AA8);
   static const no = Color(0xFFC6D2E0);
   static const carIcon = Color(0xFFF58C80);
-
-  /// 배경: 하늘·언덕·땅
-  static const sky = Color(0xFFDDF0FA);
-  static const skyLow = Color(0xFFEAF6FC);
-  static const cloud = Color(0xFFFFFFFF);
-  static const hillBack = Color(0xFFCDEBC0);
-  static const hillFront = Color(0xFFB9E2AB);
-  static const ground = Color(0xFFDDF2CB);
 
   /// 아이템·탈것 칸
   static BoxDecoration tile({required bool selected}) => BoxDecoration(
@@ -621,7 +688,7 @@ class FlatPill extends StatelessWidget {
     required this.child,
     required this.onTap,
     required this.color,
-    this.height = 72,
+    this.height = 66,
     this.semanticLabel,
   });
 

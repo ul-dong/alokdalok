@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/economy.dart';
 import '../../core/palette.dart';
+import '../../data/game_kinds.dart';
 import '../../data/game_objects.dart';
 import '../../data/stages.dart';
 import '../../l10n/l10n.dart';
@@ -113,6 +114,8 @@ class _MatchGameScreenState extends State<MatchGameScreen>
     return quizFrame(
       context,
       card: QuizCard(
+        // 같은 물건을 색으로 짝짓는 단계는 중립색
+        tint: board.colorVariant ? Palette.inset : kind.tint,
         prompt: sel == null ? MatchBoard.prompt : board.findLine(sel),
         onReplay: ask,
         coinPopAmount: coinPopAmount,
@@ -131,7 +134,7 @@ class _MatchGameScreenState extends State<MatchGameScreen>
             : null,
         body: QuizGrid(
           count: board.cards.length,
-          gap: 10,
+          gap: 8,
           builder: (i, w, h) {
             final c = board.cards[i];
             return QuizTile(

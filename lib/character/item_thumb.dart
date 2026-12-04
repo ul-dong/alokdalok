@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../core/palette.dart';
 import '../data/item_catalog.dart';
 import '../widgets/common.dart';
 import 'animal_painter.dart';
@@ -9,25 +10,19 @@ import 'item_art.dart';
 import 'zodiac.dart';
 
 /// 아이템 칸에 보여 주는 미리보기: 해당 아이템만 입은 캐릭터를 아이템 부위에 맞춰 크게 보여 준다.
-/// - 모자: 머리 부분 확대 (모자 + 얼굴, 아래는 부드럽게 흐려진다)
+/// - 모자: 머리 부분 확대 (모자 + 얼굴)
 /// - 안경·목걸이 같은 장식: 장식 둘레를 확대 (얼굴·가슴이 조금 보여 어디에 하는지 안다)
 /// - 옷·가방·망토: 몸통 부분 확대
 /// - 신발: 친구 없이 신발 한 켤레만 크게
+/// 둥근 네모 액자에 담아 잘리는 쪽이 또렷하다 (흐리게 하는 층을 쓰지 않는다).
 /// 아이템은 칸 안에 잘리지 않고 온전히 보인다 ([bounds] 표, 테스트가 실제 그림과 맞는지 확인).
 class ItemThumb extends StatelessWidget {
-  const ItemThumb({
-    super.key,
-    required this.item,
-    this.size = 84,
-    this.faded = false,
-    this.zodiac,
-  });
+  const ItemThumb({super.key, required this.item, this.size = 84, this.zodiac});
 
   final Zodiac? zodiac;
 
   final Item item;
   final double size;
-  final bool faded;
 
   /// 아이템 그림이 차지하는 영역 (200 x 240 캐릭터 좌표계).
   /// item_art.dart의 그림이 바뀌면 `test/screens_test.dart`의 확인 테스트가 새 값을 알려 준다.
@@ -133,14 +128,6 @@ class ItemThumb extends StatelessWidget {
     return Rect.fromCenter(center: r.center, width: side, height: side);
   }
 
-  /// 잘리는 쪽을 부드럽게 흐리게 (위쪽 0~1, 아래쪽 0~1 비율)
-  static (double, double) _fade(ItemSlot slot) => switch (slot) {
-    ItemSlot.head => (0, .12),
-    ItemSlot.accessory => (.08, .14),
-    ItemSlot.outfit || ItemSlot.back => (.1, 0),
-    ItemSlot.shoes => (0, 0),
-  };
-
   @override
   Widget build(BuildContext context) {
     final r = focus(item);
@@ -157,39 +144,26 @@ class ItemThumb extends StatelessWidget {
               ),
       ),
     );
-    final box = SizedBox.square(
-      dimension: size,
-      child: ClipRect(
-        child: OverflowBox(
-          maxWidth: double.infinity,
-          maxHeight: double.infinity,
-          alignment: Alignment.topLeft,
-          child: Transform.translate(
-            offset: Offset(
-              -r.left * scale + (size - r.width * scale) / 2,
-              -r.top * scale + (size - r.height * scale) / 2,
-            ),
-            child: Opacity(opacity: faded ? .45 : 1, child: paint),
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Palette.inset,
+        borderRadius: BorderRadius.circular(size * .2),
+      ),
+      child: OverflowBox(
+        maxWidth: double.infinity,
+        maxHeight: double.infinity,
+        alignment: Alignment.topLeft,
+        child: Transform.translate(
+          offset: Offset(
+            -r.left * scale + (size - r.width * scale) / 2,
+            -r.top * scale + (size - r.height * scale) / 2,
           ),
+          child: paint,
         ),
       ),
-    );
-    final (top, bottom) = _fade(item.slot);
-    if (top == 0 && bottom == 0) return box;
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: const [
-          Color(0x00FFFFFF),
-          Color(0xFFFFFFFF),
-          Color(0xFFFFFFFF),
-          Color(0x00FFFFFF),
-        ],
-        stops: [0, top == 0 ? 0 : top, 1 - bottom, 1],
-      ).createShader(rect),
-      child: box,
     );
   }
 }

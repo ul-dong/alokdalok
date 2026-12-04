@@ -145,7 +145,7 @@ class _HoldToConfirmState extends State<HoldToConfirm>
                 child: Icon(
                   widget.icon,
                   size: widget.size * .6,
-                  color: Colors.white,
+                  color: Palette.text,
                 ),
               ),
             ),

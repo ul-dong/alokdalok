@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/economy.dart';
 import '../../core/palette.dart';
+import '../../data/game_kinds.dart';
 import '../../data/game_objects.dart';
 import '../../data/stages.dart';
 import '../../l10n/l10n.dart';
@@ -13,7 +14,6 @@ import '../../l10n/phrases.dart';
 import '../../services/audio_service.dart';
 import '../../services/game_state.dart';
 import '../../widgets/common.dart';
-import '../../widgets/listen_again_button.dart';
 import '../common/game_frame.dart';
 import '../common/number_colors.dart';
 import '../common/object_art.dart';
@@ -304,6 +304,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
     final hasNext = stage.id < Stages.number.length && stage.id < unlocked;
     final q = round.question;
     return GameFrame(
+      kind: GameKind.number,
       done: done,
       cheer: cheer,
       bubble: bubble,
@@ -316,178 +317,139 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
               softRoute(NumberGameScreen(stageId: stage.id + 1)),
             )
           : null,
-      card: CreamCard(
-        padding: const EdgeInsets.fromLTRB(16, 10, 12, 14),
-        child: LayoutBuilder(
-          builder: (context, card) => Column(
-            children: [
-              SizedBox(
-                height: quizHeaderHeight(card.maxHeight),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FitBox(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          q.prompt,
-                          style: TextStyle(
-                            fontSize: quizPromptSize(card.maxHeight),
-                            color: Palette.text,
-                          ),
+      card: QuizCard(
+        tint: GameKind.number.tint,
+        prompt: q.prompt,
+        onReplay: _ask,
+        coinPopAmount: coinPopAmount,
+        coinPopTrigger: coinPopTrigger,
+        body: LayoutBuilder(
+          builder: (context, c) {
+            // 넓은 가로 카드: 왼쪽에 셀 사물, 오른쪽에 큰 보기 버튼
+            return Row(
+              children: [
+                Expanded(
+                  flex: q.choices.length > 3 ? 10 : (q.scattered ? 14 : 11),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (q.scattered)
+                        ScatterField(
+                          key: ValueKey(q),
+                          question: q,
+                          hintShown: hintShown,
+                          canName: !busy && !counting,
+                        )
+                      else
+                        ObjectField(
+                          key: ValueKey(q),
+                          kind: q.kind,
+                          tint: _tintFor(q),
+                          count: q.count,
+                          hintShown: hintShown,
+                          canName: !busy && !counting,
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // 큰 노란 "다시 듣기" (62px, 6초마다 통통)
-                    ListenAgainButton(onTap: _ask),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    // 넓은 가로 카드: 왼쪽에 셀 사물, 오른쪽에 큰 보기 버튼
-                    return Row(
-                      children: [
-                        Expanded(
-                          flex: q.choices.length > 3
-                              ? 10
-                              : (q.scattered ? 14 : 11),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              if (q.scattered)
-                                ScatterField(
-                                  key: ValueKey(q),
-                                  question: q,
-                                  hintShown: hintShown,
-                                  canName: !busy && !counting,
-                                )
-                              else
-                                ObjectField(
-                                  key: ValueKey(q),
-                                  kind: q.kind,
-                                  tint: _tintFor(q),
-                                  count: q.count,
-                                  hintShown: hintShown,
-                                  canName: !busy && !counting,
-                                ),
-                              Positioned(
-                                top: 0,
-                                right: 0,
-                                child: CoinPop(
-                                  amount: coinPopAmount,
-                                  trigger: coinPopTrigger,
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: q.choices.length > 3 ? 11 : 9,
+                  child: LayoutBuilder(
+                    builder: (context, cc) {
+                      final n = q.choices.length;
+                      const gap = 8.0;
+                      // 1~3줄 중 버튼이 가장 크게 나오는 배치
+                      final g = TileGrid.fit(
+                        n,
+                        cc.biggest,
+                        aspect: 1.25,
+                        gap: gap,
+                        // 보기 3개까지는 한 줄로 (2+1로 들쭉날쭉하지 않게)
+                        maxRows: n <= 3 ? 1 : TileGrid.quizMaxRows,
+                      );
+                      final perRow = g.cols;
+                      final rows = g.rows;
+                      final cellW = (cc.maxWidth - gap * (perRow - 1)) / perRow;
+                      // 줄 높이를 다 쓰되, 너무 길쭉하지 않게
+                      final bh = min(
+                        (cc.maxHeight - gap * (rows - 1)) / rows,
+                        cellW * 1.5,
+                      );
+                      Widget button(int ch) => AnimatedOpacity(
+                        duration: const Duration(milliseconds: 300),
+                        opacity: round.wrongPicks.contains(ch) ? .35 : 1,
+                        child: PillButton(
+                          key: _choiceKeys.putIfAbsent(ch, GlobalKey.new),
+                          height: bh,
+                          color: Palette.inset,
+                          sound: null,
+                          semanticLabel: '$ch',
+                          enabled: !round.isDisabled(ch),
+                          glow:
+                              round.wrongPicks.length >= 2 &&
+                              ch == q.count &&
+                              !round.solved,
+                          onTap: () => _onPick(ch),
+                          // 좁은 휴대폰에서도 숫자가 크게 보이게 안쪽 여백을 줄인다
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 3,
+                            vertical: 5,
+                          ),
+                          child: _ChoiceFace(value: ch),
+                        ),
+                      );
+                      final choices = Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var r = 0; r < rows; r++) ...[
+                            if (r > 0) const SizedBox(height: gap),
+                            // 칸 너비를 모두 같게 (마지막 줄이 덜 차면 가운데로)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (
+                                  var i = r * perRow;
+                                  i < min(n, (r + 1) * perRow);
+                                  i++
+                                ) ...[
+                                  if (i > r * perRow)
+                                    const SizedBox(width: gap),
+                                  SizedBox(
+                                    width: cellW,
+                                    child: button(q.choices[i]),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ],
+                      );
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          choices,
+                          // 같이 세는 동안 보기 자리 전체를 덮는 큰 숫자판
+                          // (보기 버튼의 아래 테두리까지 가린다)
+                          if (boardUp)
+                            Positioned.fill(
+                              bottom: -Depth.edge - 2,
+                              child: AbsorbPointer(
+                                child: CountBoard(
+                                  title: NumberGameScreen.boardTitle,
+                                  number: boardNumber,
+                                  praise: boardPraise,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: q.choices.length > 3 ? 10 : 9,
-                          child: LayoutBuilder(
-                            builder: (context, cc) {
-                              final n = q.choices.length;
-                              // 한 줄에 놓으면 버튼이 48보다 좁아질 때만 2줄(2x2)로
-                              // 1~3줄 중 버튼이 가장 크게 나오는 배치
-                              final g = TileGrid.fit(
-                                n,
-                                cc.biggest,
-                                aspect: 1.25,
-                                gap: 10,
-                                maxRows: TileGrid.quizMaxRows,
-                              );
-                              final perRow = g.cols;
-                              final rows = g.rows;
-                              final cellW =
-                                  (cc.maxWidth - 10 * (perRow - 1)) / perRow;
-                              // 줄 높이를 다 쓰되, 너무 길쭉하지 않게
-                              final bh = min(
-                                (cc.maxHeight - 10 * (rows - 1)) / rows,
-                                cellW * 1.5,
-                              );
-                              Widget button(int ch) => AnimatedOpacity(
-                                duration: const Duration(milliseconds: 300),
-                                opacity: round.wrongPicks.contains(ch)
-                                    ? .35
-                                    : 1,
-                                child: PillButton(
-                                  key: _choiceKeys.putIfAbsent(
-                                    ch,
-                                    GlobalKey.new,
-                                  ),
-                                  height: bh,
-                                  color: Palette.inset,
-                                  sound: null,
-                                  semanticLabel: '$ch',
-                                  enabled: !round.isDisabled(ch),
-                                  glow:
-                                      round.wrongPicks.length >= 2 &&
-                                      ch == q.count &&
-                                      !round.solved,
-                                  onTap: () => _onPick(ch),
-                                  // 좁은 휴대폰에서도 숫자가 크게 보이게 안쪽 여백을 줄인다
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 10,
-                                  ),
-                                  child: _ChoiceFace(value: ch),
-                                ),
-                              );
-                              final choices = Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  for (var r = 0; r < rows; r++) ...[
-                                    if (r > 0) const SizedBox(height: 10),
-                                    // 칸 너비를 모두 같게 (마지막 줄이 덜 차면 가운데로)
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        for (
-                                          var i = r * perRow;
-                                          i < min(n, (r + 1) * perRow);
-                                          i++
-                                        ) ...[
-                                          if (i > r * perRow)
-                                            const SizedBox(width: 10),
-                                          SizedBox(
-                                            width: cellW,
-                                            child: button(q.choices[i]),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              );
-                              return Stack(
-                                children: [
-                                  choices,
-                                  // 같이 세는 동안 보기 자리 전체를 덮는 큰 숫자판
-                                  if (boardUp)
-                                    Positioned.fill(
-                                      child: AbsorbPointer(
-                                        child: CountBoard(
-                                          title: NumberGameScreen.boardTitle,
-                                          number: boardNumber,
-                                          praise: boardPraise,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -751,13 +713,20 @@ class ObjectField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = objectRows(count);
-    final cols = rows.isEmpty ? 1 : rows.first;
     return LayoutBuilder(
       builder: (context, c) {
+        var rows = objectRows(count);
+        // 낮고 넓은 칸(휴대폰)에서 5개까지는 한 줄이 더 크면 한 줄로
+        if (count <= 5 &&
+            rows.length > 1 &&
+            c.maxWidth / count >
+                min(c.maxWidth / rows.first, c.maxHeight / rows.length)) {
+          rows = [count];
+        }
+        final cols = rows.isEmpty ? 1 : rows.first;
         final cell = min(c.maxWidth / cols, c.maxHeight / max(1, rows.length));
         final compact = isCompactField(c.biggest);
-        final size = min(cell * (compact ? .94 : .86), 150.0);
+        final size = min(cell * (compact ? .94 : .86), 200.0);
         var start = 0;
         final rowWidgets = <Widget>[];
         for (final n in rows) {
@@ -840,7 +809,7 @@ class ScatterField extends StatelessWidget {
         if (isCompactField(c.biggest)) return _compact(c.biggest, order);
         final cellW = c.maxWidth / question.cols;
         final cellH = c.maxHeight / question.rows;
-        final size = min(min(cellW * .8, cellH * .9), 120.0);
+        final size = min(min(cellW * .8, cellH * .9), 150.0);
         final counting = hintShown > 0;
         var i = 0;
         return Stack(

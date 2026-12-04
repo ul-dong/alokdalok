@@ -81,6 +81,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
     final last = state.lastGame;
     final size = MediaQuery.sizeOf(context);
     final tablet = size.height > size.width * .6;
+    final tileGap = size.width < 700 ? Gaps.sm : Gaps.lg;
     final playground = _MenuTile(
       label: context.l10n.home_playground,
       color: const Color(0xFF8ED7F2),
@@ -90,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
       art: _PlaygroundArt(
         compact: last != null || !tablet,
         stacked: last != null && tablet,
+        overlap: last != null && !tablet,
       ),
       // 놀이터가 "뭘 하고 놀까요?"로 맞아 주니 버튼 이름은 읽지 않는다
       speakLabel: false,
@@ -187,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
                       children: [
                         if (last != null) ...[
                           Expanded(child: playground),
-                          const SizedBox(width: Gaps.lg),
+                          SizedBox(width: tileGap),
                         ],
                         Expanded(
                           child: _MenuTile(
@@ -198,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
                             onTap: () => _go(const CharacterScreen()),
                           ),
                         ),
-                        const SizedBox(width: Gaps.lg),
+                        SizedBox(width: tileGap),
                         Expanded(
                           child: _MenuTile(
                             label: context.l10n.home_shop,
@@ -208,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
                             onTap: () => _go(const ShopScreen()),
                           ),
                         ),
-                        const SizedBox(width: Gaps.sm),
+                        const SizedBox(width: Gaps.xs),
                         // 오른쪽 아래 구석의 작은 톱니바퀴: 다른 화면의 왼쪽 위
                         // "집으로/뒤로" 버튼과 겹치지 않는 자리 (두 번 눌러도 부모 확인이 뜨지 않게)
                         Align(
@@ -419,7 +421,7 @@ class _MenuTile extends StatelessWidget {
       children: [
         Expanded(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(8, c.maxHeight * .07, 8, 0),
+            padding: EdgeInsets.fromLTRB(4, c.maxHeight * .06, 4, 0),
             child: FittedBox(alignment: Alignment.bottomCenter, child: art),
           ),
         ),
@@ -547,10 +549,17 @@ class _ReplayArt extends StatelessWidget {
 
 /// 놀이터 가기 그림: 놀이 그림 (1·2·3 미끄럼틀, 풍선 다발, 큰 공·작은 공)
 class _PlaygroundArt extends StatelessWidget {
-  const _PlaygroundArt({this.compact = false, this.stacked = false});
+  const _PlaygroundArt({
+    this.compact = false,
+    this.stacked = false,
+    this.overlap = false,
+  });
 
   /// 자리가 좁으면 1·2·3 미끄럼틀과 풍선 다발만
   final bool compact;
+
+  /// 휴대폰의 작은 칸: 두 그림을 조금 겹쳐 크게
+  final bool overlap;
 
   /// 작은 칸이 세로로 길면(태블릿) 위아래로 놓아 크게
   final bool stacked;
@@ -571,6 +580,19 @@ class _PlaygroundArt extends StatelessWidget {
           ),
         ),
     ];
+    // 휴대폰 작은 칸: 풍선을 미끄럼틀 뒤에 살짝 겹쳐 둘 다 크게
+    if (overlap) {
+      return SizedBox(
+        width: 158,
+        height: 110,
+        child: Stack(
+          children: [
+            Positioned(right: 0, top: -6, child: items[1]),
+            Positioned(left: 0, bottom: 0, child: items[0]),
+          ],
+        ),
+      );
+    }
     return stacked
         ? Column(mainAxisSize: MainAxisSize.min, children: items)
         : Row(mainAxisSize: MainAxisSize.min, children: items);

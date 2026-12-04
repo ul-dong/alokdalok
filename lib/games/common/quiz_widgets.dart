@@ -14,19 +14,24 @@ export '../../widgets/paged_grid.dart' show GridRows, TileGrid;
 double quizPromptSize(double cardHeight) =>
     (cardHeight * .072).clamp(TextSizes.heading, 46.0).toDouble();
 
-/// 문제 줄(문제 글 + 다시 듣기) 높이: 카드 높이에 비례
+/// 문제 줄(다시 듣기 + 힌트 + 문제 글) 높이: 큰 화면에서는 힌트 그림이 잘 보이게 조금 높다
 double quizHeaderHeight(double cardHeight) =>
-    (cardHeight * .12).clamp(52.0, 72.0).toDouble();
+    (cardHeight * .18).clamp(68.0, 108.0).toDouble();
 
-/// 문제 카드: 왼쪽에 큰 노란 "다시 듣기"와 그림 힌트(견본), 오른쪽에 문제 글(부모님용)과 보기.
+/// 다섯 놀이가 함께 쓰는 문제 카드.
+/// 위 줄: 왼쪽에 큰 노란 "다시 듣기", 그 옆에 그림 힌트(나올 때만)와 문제 글(부모님용).
+/// 아래: 남은 자리 전체가 보기 ([body]).
 class QuizCard extends StatelessWidget {
   const QuizCard({
     super.key,
     required this.prompt,
     required this.onReplay,
     required this.body,
+    this.tint = Palette.inset,
     this.hint,
     this.hintId,
+    this.hintAspect = 1,
+    this.sample,
     this.coinPopAmount = 0,
     this.coinPopTrigger = 0,
   });
@@ -37,100 +42,85 @@ class QuizCard extends StatelessWidget {
   /// 보기 영역 (남은 공간을 다 쓴다)
   final Widget body;
 
-  /// 그림 힌트·견본 (null이면 비워 둔다). 크기는 [QuizHintBox]가 맞춘다.
+  /// 위 줄 바탕색: 그 놀이의 연한 색. 색을 찾는 문제에서는 헷갈리지 않게 기본(중립색)을 쓴다.
+  final Color tint;
+
+  /// 그림 힌트 (null이면 없음). 위 줄에 나와서 보기가 흔들리지 않는다.
   final Widget? hint;
 
   /// 힌트가 바뀌었는지 알아보는 값 (바뀔 때만 다시 튀어나온다)
   final Object? hintId;
+
+  /// 힌트 판의 가로÷세로 (두 물건을 나란히 보여 주는 힌트는 넓게)
+  final double hintAspect;
+
+  /// 처음부터 보여 주는 견본 ("똑같은 모양 찾기"). 보기 왼쪽에 크게 놓는다.
+  final Widget? sample;
   final int coinPopAmount;
   final int coinPopTrigger;
 
+  /// 다시 듣기 버튼 크기 (사양: 62px)
   static const replaySize = 62.0;
 
   @override
   Widget build(BuildContext context) => CreamCard(
-    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+    padding: EdgeInsets.zero,
     child: LayoutBuilder(
       builder: (context, c) {
-        final replay = min(replaySize, c.maxHeight);
-        // 힌트 칸: 다시 듣기 아래 남은 높이만큼 정사각형 (자리는 늘 비워 둬서 보기가 흔들리지 않게)
-        final side = (c.maxHeight - replay - 8)
-            .clamp(replay, max(replay, min(200.0, c.maxWidth * .2)))
-            .toDouble();
-        // 낮은 화면에서는 문제 글(부모님용)을 빼고 보기를 크게 (문제는 목소리로 듣는다)
-        final showText = c.maxHeight >= 180;
-        return Row(
+        final header = quizHeaderHeight(c.maxHeight);
+        final pad = (c.maxHeight * .04).clamp(8.0, 20.0).toDouble();
+        final side = c.maxWidth < 620 ? 8.0 : 14.0;
+        return Column(
           children: [
-            SizedBox(
-              width: side,
-              child: Column(
+            Container(
+              height: header,
+              padding: const EdgeInsets.fromLTRB(14, 0, 18, Depth.edge),
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(Radii.xl),
+                ),
+              ),
+              child: Row(
                 children: [
-                  ReplayButton(size: replay, onTap: onReplay),
-                  const SizedBox(height: 8),
+                  ReplayButton(size: replaySize, onTap: onReplay),
+                  const SizedBox(width: Gaps.md),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    transitionBuilder: (c, a) =>
+                        ScaleTransition(scale: a, child: c),
+                    child: hint == null
+                        ? const SizedBox.shrink(key: ValueKey('none'))
+                        : Padding(
+                            key: ValueKey(hintId ?? 'hint'),
+                            padding: const EdgeInsets.only(right: Gaps.md),
+                            child: SizedBox(
+                              width: (header - 10) * hintAspect,
+                              height: header - 10,
+                              child: hint,
+                            ),
+                          ),
+                  ),
                   Expanded(
-                    child: Center(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        transitionBuilder: (c, a) =>
-                            ScaleTransition(scale: a, child: c),
-                        child: hint == null
-                            ? const SizedBox.shrink(key: ValueKey('none'))
-                            : SizedBox.square(
-                                key: ValueKey(hintId ?? 'hint'),
-                                dimension: max(
-                                  0,
-                                  min(side, c.maxHeight - replay - 8),
-                                ),
-                                child: hint,
-                              ),
+                    child: FitBox(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        prompt,
+                        style: TextStyle(
+                          fontSize: quizPromptSize(c.maxHeight),
+                          color: Palette.text,
+                        ),
                       ),
                     ),
                   ),
+                  CoinPop(amount: coinPopAmount, trigger: coinPopTrigger),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
             Expanded(
-              // 보기 묶음이 카드(판) 가운데에 오도록 왼쪽 줄 폭을 알려 준다
-              child: QuizCenter(
-                leftInset: side + 12,
-                child: Column(
-                  children: [
-                    if (showText) ...[
-                      // 큰 화면에서는 문제 글도 조금 크게 (숫자·색깔 놀이 제목과 같은 크기까지)
-                      SizedBox(
-                        height: (c.maxHeight * .1).clamp(32.0, 60.0),
-                        width: double.infinity,
-                        child: FitBox(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            prompt,
-                            style: TextStyle(
-                              fontSize: quizPromptSize(c.maxHeight),
-                              color: Palette.text,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: Gaps.sm),
-                    ],
-                    Expanded(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(child: body),
-                          Positioned(
-                            top: 0,
-                            right: 4,
-                            child: CoinPop(
-                              amount: coinPopAmount,
-                              trigger: coinPopTrigger,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(side, pad, side, pad + 4),
+                child: sample == null ? body : _withSample(sample!),
               ),
             ),
           ],
@@ -138,21 +128,19 @@ class QuizCard extends StatelessWidget {
       },
     ),
   );
-}
 
-/// [QuizCard]의 보기 칸이 카드 왼쪽에서 [leftInset]만큼 떨어져 있다는 것을 [QuizGrid]에 알려 준다.
-/// 보기 칸 안에서 그냥 가운데에 놓으면 왼쪽 "다시 듣기" 줄 때문에 카드 묶음이 판 가운데보다
-/// 오른쪽(1280 화면에서 약 100px)으로 치우친다.
-class QuizCenter extends InheritedWidget {
-  const QuizCenter({super.key, required this.leftInset, required super.child});
-
-  final double leftInset;
-
-  static double insetOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<QuizCenter>()?.leftInset ?? 0;
-
-  @override
-  bool updateShouldNotify(QuizCenter old) => old.leftInset != leftInset;
+  Widget _withSample(Widget sample) => LayoutBuilder(
+    builder: (context, c) => Row(
+      children: [
+        SizedBox.square(
+          dimension: min(c.maxHeight, min(220.0, c.maxWidth * .2)),
+          child: sample,
+        ),
+        const SizedBox(width: Gaps.xl),
+        Expanded(child: body),
+      ],
+    ),
+  );
 }
 
 /// 힌트·견본을 담는 모래빛 둥근 판
@@ -245,13 +233,16 @@ class QuizTile extends StatelessWidget {
       duration: const Duration(milliseconds: 300),
       width: width,
       height: height,
-      padding: EdgeInsets.all(min(width, height) * .07),
+      padding: EdgeInsets.all(min(width, height) * .03),
       decoration: BoxDecoration(
         color: done ? const Color(0xFFE9F7EF) : color,
         borderRadius: BorderRadius.circular(r),
         border: Border.all(color: borderColor, width: glow || selected ? 6 : 4),
         boxShadow: [
-          const BoxShadow(color: Palette.panelEdge, offset: Offset(0, 5)),
+          const BoxShadow(
+            color: Palette.panelEdge,
+            offset: Offset(0, Depth.edge),
+          ),
           if (glow) const BoxShadow(color: Color(0x88FFD45C), spreadRadius: 5),
           if (selected)
             const BoxShadow(color: Color(0x66F59AB5), spreadRadius: 5),
@@ -282,74 +273,55 @@ class QuizTile extends StatelessWidget {
   }
 }
 
-/// [TileGrid]대로 보기를 가운데에 놓는다 (배치는 공용 [GridRows]).
+/// 보기를 남은 자리에 가장 크게 놓는다 (줄 수는 [TileGrid], 배치는 공용 [GridRows]).
+/// 그림이 가장 커지는 줄 수를 고른 뒤, 자리가 남으면 칸을 조금 더 넓혀 허전하지 않게 한다.
 class QuizGrid extends StatelessWidget {
   const QuizGrid({
     super.key,
     required this.count,
     required this.builder,
-    this.aspect = 1,
     this.gap = 12,
-    this.maxTile = double.infinity,
   });
 
   final int count;
-  final double aspect;
   final double gap;
-  final double maxTile;
 
   /// (위치, 칸 너비, 칸 높이) → 보기
   final Widget Function(int index, double w, double h) builder;
 
-  /// 카드 묶음 중심이 판 중심에서 벗어나도 되는 거리
-  static const centerSlack = 16.0;
+  /// 그림이 우스꽝스럽게 커지지 않게 하는 한계 (태블릿에서 보기가 2개일 때)
+  static const maxTile = 320.0;
 
-  /// 가운데로 모으느라 칸을 줄이는 것은 칸이 이만큼 이상 클 때만 (태블릿).
-  /// 휴대폰에서는 칸 크기를 지키고, 남는 자리 안에서만 가운데로 옮긴다.
-  static const shrinkToCenterFrom = 120.0;
+  /// 칸을 그림보다 넓히거나 높일 수 있는 한계
+  static const stretchW = 1.45;
+  static const stretchH = 1.35;
 
   @override
-  Widget build(BuildContext context) {
-    final inset = QuizCenter.insetOf(context);
-    return LayoutBuilder(
-      builder: (context, c) {
-        TileGrid fit(double width) => TileGrid.fit(
-          count,
-          Size(width, c.maxHeight),
-          aspect: aspect,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      // 카드가 많으면(짝 8장) 좁은 휴대폰에서 사이를 좁혀 칸을 60px 이상으로
+      final gap = count > 6 ? min(this.gap, c.maxWidth * .0115) : this.gap;
+      final g = TileGrid.fit(
+        count,
+        c.biggest,
+        gap: gap,
+        maxTile: maxTile,
+        maxRows: TileGrid.quizMaxRows,
+      );
+      double cell(double space, int n, double stretch) =>
+          max(g.tile, min((space - gap * (n - 1)) / n, g.tile * stretch));
+      final w = cell(c.maxWidth, g.cols, stretchW);
+      final h = cell(c.maxHeight, g.rows, stretchH);
+      return Center(
+        child: GridRows(
+          last: count,
+          cols: g.cols,
+          cellWidth: w,
+          cellHeight: h,
           gap: gap,
-          maxTile: maxTile,
-          maxRows: TileGrid.quizMaxRows,
-        );
-        var g = fit(c.maxWidth);
-        if (inset > 0) {
-          // 판 가운데 기준으로 좌우가 같은 폭 (+ 조금의 여유) 안에 넣어 본다
-          final centered = fit(c.maxWidth - inset + 2 * centerSlack);
-          if (centered.tile >= shrinkToCenterFrom &&
-              centered.tile >= g.tile * .75) {
-            g = centered;
-          }
-        }
-        final w = g.tile, h = g.tile * aspect;
-        final gridW = g.cols * w + gap * (g.cols - 1);
-        final free = c.maxWidth - gridW;
-        // 판(카드 전체) 가운데에 오게 하되 보기 칸 밖으로는 나가지 않게
-        final left = ((c.maxWidth + inset) / 2 - gridW / 2 - inset).clamp(
-          0.0,
-          max(0.0, free),
-        );
-        return Align(
-          alignment: Alignment(free > 0 ? 2 * left / free - 1 : 0, 0),
-          child: GridRows(
-            last: count,
-            cols: g.cols,
-            cellWidth: w,
-            cellHeight: h,
-            gap: gap,
-            itemBuilder: (i) => builder(i, w, h),
-          ),
-        );
-      },
-    );
-  }
+          itemBuilder: (i) => builder(i, w, h),
+        ),
+      );
+    },
+  );
 }

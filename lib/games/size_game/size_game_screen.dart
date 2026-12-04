@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../data/game_kinds.dart';
 import '../../data/game_objects.dart';
 import '../../data/stages.dart';
 import '../../l10n/phrases.dart';
@@ -85,11 +86,13 @@ class _SizeGameScreenState extends State<SizeGameScreen>
     return quizFrame(
       context,
       card: QuizCard(
+        tint: kind.tint,
         prompt: q.prompt,
         onReplay: ask,
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
         hintId: '${q.kind.name}-${q.ask.name}',
+        hintAspect: 1.5,
         hint: round.showHint
             ? QuizHintBox(
                 label: Phrases.current.sizeSide(q.ask),
@@ -99,7 +102,6 @@ class _SizeGameScreenState extends State<SizeGameScreen>
             : null,
         body: QuizGrid(
           count: q.scales.length,
-          aspect: 1.1,
           builder: (i, w, h) => QuizTile(
             key: _tileKeys.putIfAbsent(i, GlobalKey.new),
             width: w,
@@ -182,7 +184,8 @@ class SizeHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      final s = min(c.maxWidth, c.maxHeight);
+      // 두 물건이 판을 꽉 채우는 크기 (가로 .92s, 세로 .55s)
+      final s = min(c.maxWidth / .95, c.maxHeight / .56);
       Widget item(double scale, bool target) => Container(
         width: s * scale * .55,
         height: s * scale * .55,

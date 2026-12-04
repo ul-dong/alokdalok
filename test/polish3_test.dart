@@ -3,7 +3,10 @@
 import 'dart:math';
 
 import 'package:alokdalok/core/app_theme.dart';
+import 'package:alokdalok/data/item_catalog.dart';
 import 'package:alokdalok/data/stages.dart';
+import 'package:alokdalok/data/vehicles.dart';
+import 'package:alokdalok/shop/item_widgets.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/common/stamp.dart';
 import 'package:alokdalok/games/match_game/match_game_screen.dart';
@@ -12,10 +15,8 @@ import 'package:alokdalok/games/number_game/number_round.dart';
 import 'package:alokdalok/games/shape_game/shape_game_screen.dart';
 import 'package:alokdalok/games/size_game/size_game_screen.dart';
 import 'package:alokdalok/services/game_state.dart';
-import 'package:alokdalok/shop/item_widgets.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
 import 'package:alokdalok/widgets/common.dart';
-import 'package:alokdalok/widgets/paged_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,16 +151,16 @@ void main() {
             lessThanOrEqualTo(24),
             reason: '$name $id: 묶음 $span, 판 $card',
           );
-          // 왼쪽 "다시 듣기" 줄과 겹치지 않는다
+          // "다시 듣기"와 겹치지 않는다 (다시 듣기는 위 줄, 보기는 그 아래)
           final replay = t.getRect(find.byType(ReplayButton));
-          expect(span.left, greaterThan(replay.right));
+          expect(span.top, greaterThanOrEqualTo(replay.bottom));
           await close(t);
         }
       });
     }
   });
 
-  group('상점 칸은 땅(안내 띠) 위에서 끝난다', () {
+  group('상점 안내·버튼 자리와 물건 칸은 겹치지 않는다', () {
     for (final size in const [
       Size(568, 320),
       Size(844, 390),
@@ -173,20 +174,27 @@ void main() {
           final s = await makeState();
           await t.pumpWidget(wrap(s, ShopScreen(startWithVehicles: vehicles)));
           await settle(t, 1200);
-          final ground = size.height * ShopBackdropPainter.groundTop;
-          final grid = t.getRect(find.byType(PagedGrid).last);
-          expect(grid.bottom, lessThanOrEqualTo(ground), reason: '칸 영역 $grid');
-          final cells = vehicles
-              ? find.descendant(
-                  of: find.byType(PagedGrid).last,
-                  matching: find.byType(AnimatedContainer),
-                )
-              : find.byType(ItemTile);
-          expect(cells, findsWidgets);
+          final screen = Offset.zero & size;
+          final hint = t.getRect(
+            find.text(vehicles ? '타고 싶은 걸 눌러요' : '입어 보고 싶은 걸 눌러요'),
+          );
+          final grid = t.getRect(find.byType(GoodsShelf));
+          expect(grid.overlaps(hint), isFalse, reason: '칸 영역 $grid, 안내 $hint');
+          final cells = find.byType(GoodsTile);
+          expect(
+            cells,
+            findsNWidgets(
+              vehicles
+                  ? Vehicles.all.length
+                  : ItemCatalog.byTheme(OutfitTheme.robot).length,
+            ),
+          );
           for (final e in cells.evaluate()) {
             final r = (e.renderObject! as RenderBox);
             final rect = r.localToGlobal(Offset.zero) & r.size;
-            expect(rect.bottom, lessThanOrEqualTo(ground));
+            expect(screen.contains(rect.topLeft), isTrue);
+            expect(screen.contains(rect.bottomRight), isTrue);
+            expect(rect.overlaps(hint), isFalse);
             expect(r.size.height, greaterThanOrEqualTo(60));
             expect(r.size.width, greaterThanOrEqualTo(60));
           }

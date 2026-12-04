@@ -16,7 +16,6 @@ import '../vehicle/ride_view.dart';
 import '../vehicle/vehicle_painter.dart';
 import '../widgets/big_lock.dart';
 import '../widgets/common.dart';
-import '../widgets/paged_grid.dart';
 import '../widgets/poke_character.dart';
 import 'item_widgets.dart';
 
@@ -105,126 +104,77 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final vehicleTab = theme == null;
-    return LandscapePage(
-      // 납작한 파스텔 배경 (외곽선·입체감 없이 단색 면)
-      background: const CustomPaint(painter: ShopBackdropPainter()),
-      child: Row(
+    return DressingPage(
+      top: Row(
         children: [
-          // 왼쪽: 미리 입어 보는 내 친구 + 사기/입기 버튼
+          FlatRoundButton(
+            icon: Icons.home_rounded,
+            label: context.l10n.common_home,
+            onTap: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(width: 10),
+          // 제목은 부모님용: 자리가 좁으면 빼고 코인만 둔다.
+          // 코인은 왼쪽 위에 둔다: 오른쪽은 테마 탭과 물건 칸을 크게 쓰도록
           Expanded(
-            flex: 4,
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    _FlatRoundButton(
-                      icon: Icons.home_rounded,
-                      label: context.l10n.common_home,
-                      size: 60,
-                      onTap: () => Navigator.of(context).pop(),
-                    ),
-                    const SizedBox(width: 10),
-                    // 제목은 부모님용: 자리가 좁으면 빼고 코인만 둔다.
-                    // 코인은 왼쪽 위에 둔다: 오른쪽은 테마 탭과 물건 칸을 크게 쓰도록
+            child: LayoutBuilder(
+              builder: (context, c) => Row(
+                children: [
+                  if (c.maxWidth >= 260)
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, c) => Row(
-                          children: [
-                            if (c.maxWidth >= 260)
-                              Expanded(
-                                child: FitBox(
-                                  alignment: Alignment.centerLeft,
-                                  child: _FlatChip(
-                                    child: Text(
-                                      context.l10n.home_shop,
-                                      maxLines: 1,
-                                      style: const TextStyle(
-                                        fontSize: TextSizes.heading,
-                                        color: Palette.text,
-                                        height: 1.1,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              )
-                            else
-                              const Spacer(),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              flex: 0,
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: c.maxWidth - 8,
-                                ),
-                                child: FitBox(
-                                  child: _CoinChip(coins: state.coins),
-                                ),
-                              ),
+                      child: FitBox(
+                        alignment: Alignment.centerLeft,
+                        child: _FlatChip(
+                          child: Text(
+                            context.l10n.home_shop,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: TextSizes.heading,
+                              color: Palette.text,
+                              height: 1.1,
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, c) => Center(
-                      child: vehicleTab
-                          ? RideView(
-                              width: min(c.maxWidth, c.maxHeight * 1.5),
-                              cheer: cheer,
-                              vehicleId: _previewVehicle(state),
-                            )
-                          : PokeCharacter(
-                              child: CharacterView(
-                                equipped: _preview(state),
-                                cheer: cheer,
-                                size: (c.maxHeight / 1.2).clamp(60.0, 300.0),
-                              ),
-                            ),
+                    )
+                  else
+                    const Spacer(),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 0,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: c.maxWidth - 8),
+                      child: FitBox(child: _CoinChip(coins: state.coins)),
                     ),
                   ),
-                ),
-                SizedBox(
-                  height: 72,
-                  child: vehicleTab
-                      ? _vehicleAction(state)
-                      : _itemAction(state),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
-          // 오른쪽: 테마 탭 + 아이템
-          Expanded(
-            flex: 6,
-            child: Column(
-              children: [
-                ThemeTabs(
-                  flat: true,
-                  selected: theme,
-                  onSelect: (t) => setState(() {
-                    theme = t;
-                    selected = null;
-                    selectedVehicle = null;
-                  }),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  // 칸 영역이 배경 아래 땅(안내 띠) 위에 걸치지 않게 그만큼 비운다
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: ShopBackdropPainter.gridBottomInset(context),
-                    ),
-                    child: vehicleTab ? _vehicleGrid(state) : _itemGrid(state),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
       ),
+      stage: (context, area) => vehicleTab
+          ? RideView(
+              width: min(area.width, area.height * 1.5),
+              cheer: cheer,
+              vehicleId: _previewVehicle(state),
+            )
+          : PokeCharacter(
+              child: CharacterView(
+                equipped: _preview(state),
+                cheer: cheer,
+                size: DressingPage.characterSize(area),
+              ),
+            ),
+      action: vehicleTab ? _vehicleAction(state) : _itemAction(state),
+      tabs: ThemeTabs(
+        selected: theme,
+        onSelect: (t) => setState(() {
+          theme = t;
+          selected = null;
+          selectedVehicle = null;
+        }),
+      ),
+      shelf: vehicleTab ? _vehicleGrid(state) : _itemGrid(state),
     );
   }
 
@@ -237,18 +187,9 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
 
   Widget _itemGrid(GameState state) {
     final items = ItemCatalog.byTheme(theme!);
-    // 밀어서 보지 않는다: 한 화면에 맞추고 넘치면 큰 화살표로 쪽 넘기기
-    return PagedGrid(
+    return GoodsShelf(
       key: ValueKey('shop-$theme'),
-      minCellWidth: ItemTile.minWidth,
-      minCellHeight: ItemTile.minHeight,
-      maxCellWidth: ItemTile.maxWidth,
-      maxCellHeight: ItemTile.maxHeight,
-      arrowSize: ItemTile.arrowSize,
-      arrowBuilder: FlatPageArrow.new,
-      gap: 12,
-      cellAspect: ItemTile.aspect,
-      itemCount: items.length,
+      count: items.length,
       itemBuilder: (_, i) => ItemTile(
         item: items[i],
         selected: selected?.id == items[i].id,
@@ -256,67 +197,40 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
         equipped: state.equipped[items[i].slot] == items[i].id,
         locked: state.itemLocked(items[i].id),
         onTap: () => _select(items[i]),
-        flat: true,
       ),
     );
   }
 
   // 탈것 7종이 한 화면에 모두 보이게 (밀어서 보기 없음)
-  Widget _vehicleGrid(GameState state) => PagedGrid(
-    itemCount: Vehicles.all.length,
-    minCellWidth: 64,
-    // 누르는 칸 60px 이상 (땅 위로 올리느라 높이가 줄면 4칸 2줄로 바뀐다)
-    minCellHeight: 60,
-    maxCellWidth: 200,
-    maxCellHeight: 154,
-    arrowBuilder: FlatPageArrow.new,
+  Widget _vehicleGrid(GameState state) => GoodsShelf(
+    count: Vehicles.all.length,
+    maxCellHeight: 210,
     itemBuilder: (_, i) {
       final v = Vehicles.all[i];
       final owned = state.ownsVehicle(v.id);
       final locked = state.vehicleLocked(v.id);
-      return Pressable(
+      return GoodsTile(
         onTap: () => _selectVehicle(v),
-        semanticLabel: owned
+        selected: selectedVehicle?.id == v.id,
+        price: v.price,
+        state: state.ride == v.id
+            ? GoodsState.inUse
+            : owned
+            ? GoodsState.owned
+            : locked
+            ? GoodsState.locked
+            : GoodsState.price,
+        label: owned
             ? context.l10n.shop_tileOwned(v.name)
             : locked
             ? context.l10n.shop_tileLocked(v.name)
             : context.l10n.shop_tilePrice(v.name, v.price),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          decoration: ShopStyle.tile(selected: selectedVehicle?.id == v.id),
-          padding: const EdgeInsets.all(4),
-          child: Column(
-            children: [
-              Expanded(
-                flex: 3,
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: VehiclePainter(
-                    vehicle: v,
-                    paint: state.paintOf(v.id),
-                    stickers: state.stickersOf(v.id),
-                  ),
-                ),
-              ),
-              // 작은 화면에서는 칸에 맞춰 줄어든다
-              Expanded(
-                child: FitBox(
-                  child: owned
-                      ? Icon(
-                          state.ride == v.id
-                              ? Icons.check_circle_rounded
-                              : Icons.favorite_rounded,
-                          color: state.ride == v.id
-                              ? ShopStyle.mintDeep
-                              : ShopStyle.pinkDeep,
-                          size: 24,
-                        )
-                      : locked
-                      ? const SizedBox(width: 26, height: 30, child: BigLock())
-                      : PriceTag(price: v.price),
-                ),
-              ),
-            ],
+        art: CustomPaint(
+          size: Size.infinite,
+          painter: VehiclePainter(
+            vehicle: v,
+            paint: state.paintOf(v.id),
+            stickers: state.stickersOf(v.id),
           ),
         ),
       );
@@ -419,6 +333,7 @@ class _LockedAction extends StatelessWidget {
   );
 }
 
+/// 안내: 왼쪽 버튼 자리의 흰 알약 (물건 칸과 겹치지 않고 배경 위에서도 읽힌다)
 class _Hint extends StatelessWidget {
   const _Hint({required this.text});
   final String text;
@@ -426,23 +341,26 @@ class _Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: FitBox(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.touch_app_rounded,
-            size: 40,
-            color: Palette.textSoft,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: TextSizes.label,
+      child: _FlatChip(
+        padding: const EdgeInsets.fromLTRB(14, 0, 22, 0),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.touch_app_rounded,
+              size: 34,
               color: Palette.textSoft,
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Text(
+              text,
+              style: const TextStyle(
+                fontSize: TextSizes.label,
+                color: Palette.text,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -467,10 +385,7 @@ class _ToggleButton extends StatelessWidget {
     semanticLabel: on ? onLabel : offLabel,
     child: Text(
       on ? onLabel : offLabel,
-      style: TextStyle(
-        fontSize: TextSizes.heading,
-        color: on ? Palette.text : Colors.white,
-      ),
+      style: TextStyle(fontSize: TextSizes.heading, color: Palette.text),
     ),
   );
 }
@@ -558,35 +473,6 @@ class _PriceButton extends StatelessWidget {
   }
 }
 
-/// 상점 위쪽의 납작한 둥근 아이콘 버튼 (집으로)
-class _FlatRoundButton extends StatelessWidget {
-  const _FlatRoundButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.size = 60,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    semanticLabel: label,
-    child: Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        color: ShopStyle.surface,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(icon, size: size * .48, color: Palette.text),
-    ),
-  );
-}
-
 /// 가진 코인 수 (납작한 알약)
 class _CoinChip extends StatelessWidget {
   const _CoinChip({required this.coins});
@@ -635,71 +521,4 @@ class _FlatChip extends StatelessWidget {
     decoration: ShopStyle.pill(ShopStyle.surface, height),
     child: child,
   );
-}
-
-/// 상점 배경: 파스텔 하늘, 동그란 구름, 둥근 언덕, 땅 (모두 외곽선 없는 단색 면, 움직이지 않음)
-class ShopBackdropPainter extends CustomPainter {
-  const ShopBackdropPainter();
-
-  /// 땅(안내 띠)이 시작하는 높이 (화면 높이 대비)
-  static const groundTop = .86;
-
-  /// 땅과 칸 사이 틈
-  static const groundGap = 6.0;
-
-  /// [LandscapePage] 아래 여백
-  static const pageBottomPadding = 12.0;
-
-  /// 오른쪽 칸 영역 아래를 비울 높이: 칸 영역 아래 끝이 땅 위 [groundGap]에서 멈추게
-  static double gridBottomInset(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final h = mq.size.height;
-    final contentBottom = h - mq.padding.bottom - pageBottomPadding;
-    return max(0.0, contentBottom - (h * groundTop - groundGap));
-  }
-
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    c.drawRect(Offset.zero & s, Paint()..color = ShopStyle.sky);
-    c.drawRect(
-      Rect.fromLTWH(0, h * .45, w, h * .55),
-      Paint()..color = ShopStyle.skyLow,
-    );
-    // 구름: 동그라미 세 개 + 납작한 밑면
-    void cloud(double x, double y, double r) {
-      final p = Paint()..color = ShopStyle.cloud;
-      c.drawCircle(Offset(x - r * .9, y + r * .2), r * .7, p);
-      c.drawCircle(Offset(x, y - r * .1), r, p);
-      c.drawCircle(Offset(x + r * .95, y + r * .25), r * .65, p);
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTRB(x - r * 1.6, y + r * .2, x + r * 1.6, y + r * .9),
-          Radius.circular(r * .35),
-        ),
-        p,
-      );
-    }
-
-    cloud(w * .2, h * .12, h * .05);
-    cloud(w * .62, h * .2, h * .04);
-    // 둥근 언덕 두 겹
-    final back = Paint()..color = ShopStyle.hillBack;
-    c.drawOval(Rect.fromLTWH(-w * .1, h * .62, w * .6, h * .5), back);
-    c.drawOval(Rect.fromLTWH(w * .55, h * .6, w * .6, h * .55), back);
-    final front = Paint()..color = ShopStyle.hillFront;
-    c.drawOval(Rect.fromLTWH(w * .2, h * .7, w * .7, h * .5), front);
-    // 땅
-    c.drawRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromLTWH(0, h * groundTop, w, h * (1 - groundTop) + 1),
-        topLeft: Radius.circular(h * .05),
-        topRight: Radius.circular(h * .05),
-      ),
-      Paint()..color = ShopStyle.ground,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

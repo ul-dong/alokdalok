@@ -208,6 +208,7 @@ void main() {
           _app(
             s,
             GameFrame(
+              kind: total == 3 ? GameKind.match : GameKind.shape,
               done: total,
               total: total,
               card: const SizedBox(),

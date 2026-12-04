@@ -858,7 +858,7 @@ void main() {
     });
 
     for (final size in sizes) {
-      testWidgets('상점·내 캐릭터 물건 칸은 정사각형이고 한 쪽에 다 들어간다 (${nameOf(size)})', (
+      testWidgets('상점·내 캐릭터 물건 칸은 줄마다 양 끝이 맞고 한 쪽에 다 들어간다 (${nameOf(size)})', (
         t,
       ) async {
         await setSize(t, size);
@@ -882,14 +882,33 @@ void main() {
             findsNWidgets(ItemCatalog.byTheme(OutfitTheme.robot).length),
             reason: '$page',
           );
+          final rects = [
+            for (final e in tiles.evaluate())
+              t.getRect(find.byWidget(e.widget)),
+          ];
+          for (final rect in rects) {
+            expect(rect.width, greaterThanOrEqualTo(72));
+            expect(rect.height, greaterThanOrEqualTo(72));
+            expect(rect.height, closeTo(rects.first.height, 1));
+          }
+          // 줄마다 왼쪽 끝과 오른쪽 끝이 같다 (3+2로 들쭉날쭉하지 않게)
+          final rows = <int, List<Rect>>{};
+          for (final rect in rects) {
+            rows.putIfAbsent(rect.top.round(), () => []).add(rect);
+          }
+          for (final row in rows.values) {
+            expect(row.first.left, closeTo(rects.first.left, 1));
+            expect(row.last.right, closeTo(rows.values.first.last.right, 1));
+          }
+          // 옷 그림은 늘 정사각형이고 칸 안에 잘리지 않고 들어간다
           for (final e in tiles.evaluate()) {
-            final sz = (e.renderObject! as RenderBox).size;
-            expect(
-              (sz.width - sz.height).abs(),
-              lessThan(1.5),
-              reason: '정사각형 $sz',
+            final art = t.getSize(
+              find.descendant(
+                of: find.byWidget(e.widget),
+                matching: find.byType(ItemThumb),
+              ),
             );
-            expect(sz.width, greaterThanOrEqualTo(ItemTile.minWidth));
+            expect(art.width, closeTo(art.height, 1.5));
           }
           // 가장 많은 테마도 화살표 없이 한 쪽에 들어간다
           final grid = find.ancestor(
@@ -899,13 +918,13 @@ void main() {
           final plan = PagedGrid.plan(
             area: t.getSize(grid.first),
             count: most,
-            minCellWidth: ItemTile.minWidth,
-            minCellHeight: ItemTile.minHeight,
-            maxCellWidth: ItemTile.maxWidth,
-            maxCellHeight: ItemTile.maxHeight,
-            arrowSize: ItemTile.arrowSize,
-            gap: 12,
-            cellAspect: ItemTile.aspect,
+            minCellWidth: GoodsShelf.minWidth,
+            minCellHeight: GoodsShelf.minHeight,
+            maxCellWidth: GoodsShelf.maxWidth,
+            maxCellHeight: GoodsShelf.maxHeight,
+            arrowSize: GoodsShelf.arrowSize,
+            gap: GoodsShelf.gap,
+            justify: true,
           );
           expect(plan.paged, isFalse, reason: '$page $plan');
           await t.pumpWidget(const SizedBox());

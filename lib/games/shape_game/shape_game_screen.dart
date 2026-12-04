@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../data/game_kinds.dart';
 import '../../data/game_objects.dart';
 import '../../data/stages.dart';
 import '../../l10n/phrases.dart';
@@ -82,25 +83,29 @@ class _ShapeGameScreenState extends State<ShapeGameScreen>
   @override
   Widget build(BuildContext context) {
     final q = round.question;
+    final sample = round.showSample
+        ? QuizHintBox(
+            label: Phrases.current.shapeSample(q.shape),
+            say: Phrases.current.sayShape(q.shape),
+            child: ShapeIcon(
+              q.shape,
+              color: q.sampleColor.color,
+              size: double.infinity,
+            ),
+          )
+        : null;
     return quizFrame(
       context,
       card: QuizCard(
+        tint: kind.tint,
         prompt: q.prompt,
         onReplay: ask,
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
         hintId: '${q.shape.name}-${q.sampleColor.id}',
-        hint: round.showSample
-            ? QuizHintBox(
-                label: Phrases.current.shapeSample(q.shape),
-                say: Phrases.current.sayShape(q.shape),
-                child: ShapeIcon(
-                  q.shape,
-                  color: q.sampleColor.color,
-                  size: double.infinity,
-                ),
-              )
-            : null,
+        // 견본과 같은 모양 찾기는 견본이 문제라서 보기 옆에 크게
+        sample: q.matchSample ? sample : null,
+        hint: q.matchSample ? null : sample,
         body: QuizGrid(
           count: q.choices.length,
           builder: (i, w, h) {

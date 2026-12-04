@@ -103,13 +103,12 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 const SizedBox(width: 12),
-                Flexible(
+                Expanded(
                   child: FitBox(
                     alignment: Alignment.centerLeft,
                     child: TitleChip(context.l10n.playground_title),
                   ),
                 ),
-                const Spacer(),
                 FitBox(
                   child: CountBadge(
                     icon: const CoinIcon(),
@@ -201,8 +200,6 @@ class PlaygroundRide extends StatelessWidget {
   /// 길게 누르기: 놀이 이름 듣기
   final VoidCallback? onLongPress;
 
-  static const _starRow = 24.0;
-
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
@@ -212,7 +209,8 @@ class PlaygroundRide extends StatelessWidget {
       builder: (context, c) {
         // 이름표는 넓은 화면에서 조금 더 크게
         final tagH = (c.maxWidth * .26).clamp(44.0, 68.0).toDouble();
-        final room = c.maxHeight - _starRow - tagH - 12;
+        final star = tagH > 60 ? 36.0 : 24.0;
+        final room = c.maxHeight - star - tagH - 12;
         final art = room.clamp(0.0, c.maxWidth);
         return Column(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -226,15 +224,14 @@ class PlaygroundRide extends StatelessWidget {
             RideNameTag(kind: kind, height: tagH),
             const SizedBox(height: 6),
             SizedBox(
-              height: _starRow,
+              height: star,
               child: stars == 0
                   ? null
                   : FitBox(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (var i = 0; i < stars; i++)
-                            const StarIcon(size: 24),
+                          for (var i = 0; i < stars; i++) StarIcon(size: star),
                         ],
                       ),
                     ),

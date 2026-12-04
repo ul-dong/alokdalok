@@ -20,12 +20,16 @@ class JourneyTrail extends StatelessWidget {
     required this.done,
     this.cheer = 0,
     this.bubble,
+    this.color = Palette.pink,
   });
 
   final int total;
   final int done;
   final int cheer;
   final String? bubble;
+
+  /// 지나온 깃발 색 (놀이마다 자기 색)
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +52,7 @@ class JourneyTrail extends StatelessWidget {
             Positioned.fill(
               child: CustomPaint(
                 painter: _RoadPainter(
+                  color: color,
                   total: total,
                   done: done,
                   xFor: xFor,
@@ -112,7 +117,7 @@ class JourneyTrail extends StatelessWidget {
             if (arrived)
               Positioned(
                 left: goalX - goalW / 2,
-                top: -h * .1,
+                top: 0,
                 width: goalW,
                 child: const _GoalBurst(),
               ),
@@ -310,6 +315,7 @@ class _GoalBurst extends StatelessWidget {
 
 class _RoadPainter extends CustomPainter {
   _RoadPainter({
+    required this.color,
     required this.total,
     required this.done,
     required this.xFor,
@@ -319,6 +325,7 @@ class _RoadPainter extends CustomPainter {
 
   final int total;
   final int done;
+  final Color color;
   final double Function(int) xFor;
   final double goalX;
   final double goalW;
@@ -364,8 +371,8 @@ class _RoadPainter extends CustomPainter {
       _flag(
         c,
         Offset(xFor(i), roadTop + 4),
-        h * .5,
-        i <= done ? const Color(0xFFF59AB5) : Palette.sky,
+        h * .56,
+        i <= done ? color : const Color(0xFFCFDDED),
         '$i',
       );
     }
@@ -382,8 +389,8 @@ class _RoadPainter extends CustomPainter {
     c.drawLine(base, top, pole);
     final flag = Path()
       ..moveTo(top.dx + 2, top.dy)
-      ..lineTo(top.dx + height * .55, top.dy + height * .18)
-      ..lineTo(top.dx + 2, top.dy + height * .36)
+      ..lineTo(top.dx + height * .72, top.dy + height * .25)
+      ..lineTo(top.dx + 2, top.dy + height * .5)
       ..close();
     c.drawPath(flag, Paint()..color = color);
     final tp = TextPainter(
@@ -391,18 +398,19 @@ class _RoadPainter extends CustomPainter {
         text: label,
         style: TextStyle(
           fontFamily: 'Jua',
-          fontSize: height * .22,
-          color: Colors.white,
+          fontSize: height * .34,
+          color: Palette.text,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(c, top + Offset(height * .1, height * .18 - tp.height / 2));
+    tp.paint(c, top + Offset(height * .1, height * .25 - tp.height / 2));
   }
 
   void _goal(Canvas c, Offset base, double w, double h) {
     final left = base.dx - w * .42, right = base.dx + w * .42;
-    final top = base.dy - h * .72;
+    // 풍선까지 길 칸 안에 들어간다 (위의 문제 카드를 가리지 않게)
+    final top = h * .18;
     final post = Paint()
       ..color = ink
       ..strokeWidth = 6
@@ -448,5 +456,5 @@ class _RoadPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RoadPainter old) =>
-      old.done != done || old.total != total;
+      old.done != done || old.total != total || old.color != color;
 }

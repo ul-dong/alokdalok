@@ -6,6 +6,8 @@ import '../../character/animal_painter.dart';
 import '../../character/character_view.dart';
 import '../../core/economy.dart';
 import '../../core/palette.dart';
+import '../../core/paper.dart';
+import '../../data/game_kinds.dart';
 import '../../l10n/l10n.dart';
 import '../../services/audio_service.dart';
 import '../../services/eye_guard.dart';
@@ -21,6 +23,7 @@ import 'scene_game.dart';
 class GameFrame extends StatefulWidget {
   const GameFrame({
     super.key,
+    this.kind,
     required this.done,
     required this.card,
     required this.cheer,
@@ -34,6 +37,8 @@ class GameFrame extends StatefulWidget {
     this.mood = CharMood.normal,
   });
 
+  /// 놀이 종류: 발자국·깃발·결과 화면이 이 놀이의 색을 쓴다
+  final GameKind? kind;
   final int done;
   final int total;
 
@@ -105,6 +110,7 @@ class _GameFrameState extends State<GameFrame> {
     final state = AppScope.of(context);
     // 멈춤·결과 화면이 덮고 있으면 뒤의 배경(구름·새)과 캐릭터 움직임을 멈춘다 (다시 그리지 않게)
     final still = _paused || widget.result != null;
+    final accent = widget.kind?.color ?? Palette.pink;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -130,7 +136,7 @@ class _GameFrameState extends State<GameFrame> {
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 1180),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
                             child: Column(
                               children: [
                                 SizedBox(
@@ -154,6 +160,7 @@ class _GameFrameState extends State<GameFrame> {
                                             child: PawProgress(
                                               total: widget.total,
                                               done: widget.done,
+                                              color: accent,
                                             ),
                                           ),
                                         ),
@@ -169,19 +176,20 @@ class _GameFrameState extends State<GameFrame> {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 Expanded(
                                   child: LayoutBuilder(
                                     builder: (context, c) {
                                       // 아래쪽은 골인 지점까지 가는 길, 위쪽은 문제 카드
-                                      final trailH = (c.maxHeight * .3).clamp(
-                                        64.0,
-                                        150.0,
+                                      // (낮은 화면일수록 길을 낮춰 보기를 크게)
+                                      final trailH = (c.maxHeight * .22).clamp(
+                                        54.0,
+                                        140.0,
                                       );
                                       return Column(
                                         children: [
                                           Expanded(child: widget.card),
-                                          const SizedBox(height: 4),
+                                          const SizedBox(height: 6),
                                           SizedBox(
                                             height: trailH,
                                             child: JourneyTrail(
@@ -189,6 +197,7 @@ class _GameFrameState extends State<GameFrame> {
                                               done: widget.done,
                                               cheer: widget.cheer,
                                               bubble: widget.bubble,
+                                              color: accent,
                                             ),
                                           ),
                                         ],
@@ -210,6 +219,7 @@ class _GameFrameState extends State<GameFrame> {
             if (widget.result != null)
               _ResultOverlay(
                 summary: widget.result!,
+                color: widget.kind?.color ?? Palette.yellow,
                 onReplay: widget.onReplay,
                 onNext: widget.onNext,
               ),
@@ -265,11 +275,13 @@ class _BigChoice extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
+    this.size = 104,
   });
   final IconData icon;
   final String label;
   final Color color;
   final VoidCallback onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -279,15 +291,14 @@ class _BigChoice extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 104,
-          height: 104,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 4),
             boxShadow: Depth.raised(Depth.edgeOf(color)),
           ),
-          child: Icon(icon, size: 60, color: Colors.white),
+          child: Icon(icon, size: size * .58, color: Palette.text),
         ),
         const SizedBox(height: Gaps.sm + 2),
         Text(
@@ -305,10 +316,14 @@ class _BigChoice extends StatelessWidget {
 class _ResultOverlay extends StatefulWidget {
   const _ResultOverlay({
     required this.summary,
+    required this.color,
     required this.onReplay,
     this.onNext,
   });
   final SessionSummary summary;
+
+  /// 그 놀이의 색 (축하 장면 전체가 이 색을 쓴다)
+  final Color color;
   final VoidCallback onReplay;
   final VoidCallback? onNext;
 
@@ -328,7 +343,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
   }
 
   /// 오른쪽 내용(리본·별·코인·버튼)을 그리는 기준 크기. 칸에 맞춰 통째로 줄이거나 키운다.
-  static const contentSize = Size(420, 372);
+  static const contentSize = Size(420, 396);
 
   /// 오른쪽 내용 배율의 범위. 아래 한계는 버튼(104)이 60px 아래로 줄지 않게.
   static const minScale = .6;
@@ -340,13 +355,13 @@ class _ResultOverlayState extends State<_ResultOverlay> {
     final s = widget.summary;
     final totalCoins = s.coins + s.reward.total;
     return Positioned.fill(
-      // 어두운 막 대신 따뜻한 크림빛 막: 축하하는 밝은 분위기 (번쩍임 없이 한 번 서서히)
+      // 그 놀이의 연한 색 바탕: 축하하는 밝은 분위기 (번쩍임 없이 한 번 서서히)
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
         duration: const Duration(milliseconds: 260),
         builder: (_, t, child) => Opacity(opacity: t, child: child),
         child: Container(
-          color: const Color(0xCCD6EBFB),
+          color: Color.lerp(widget.color, Colors.white, .55),
           child: Stack(
             children: [
               // 화면 가장자리에 흩어진 색종이 (멈춰 있는 그림)
@@ -406,11 +421,11 @@ class _ResultOverlayState extends State<_ResultOverlay> {
     );
   }
 
-  /// 왼쪽 무대: 옅은 노란 바탕 + 햇살 + 색종이 + 큰 캐릭터 (누르면 콕 반응)
+  /// 왼쪽 무대: 놀이 색 바탕 + 햇살 + 색종이 + 큰 캐릭터 (누르면 콕 반응)
   Widget _hero(GameState state) => ClipRRect(
     borderRadius: BorderRadius.circular(Radii.lg),
     child: ColoredBox(
-      color: const Color(0xFFFFF5D9),
+      color: widget.color,
       child: LayoutBuilder(
         builder: (context, c) {
           final size = min(
@@ -420,8 +435,8 @@ class _ResultOverlayState extends State<_ResultOverlay> {
           return Stack(
             alignment: Alignment.center,
             children: [
-              const Positioned.fill(
-                child: CustomPaint(painter: SunburstPainter()),
+              Positioned.fill(
+                child: CustomPaint(painter: SunburstPainter(widget.color)),
               ),
               const Positioned.fill(
                 child: CustomPaint(
@@ -432,20 +447,8 @@ class _ResultOverlayState extends State<_ResultOverlay> {
                   ),
                 ),
               ),
-              // 발밑 그림자 무대
               Positioned(
                 bottom: c.maxHeight * .07,
-                child: Container(
-                  width: size * .8,
-                  height: size * .12,
-                  decoration: BoxDecoration(
-                    color: const Color(0x22C98A1E),
-                    borderRadius: BorderRadius.circular(size),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: c.maxHeight * .07 + size * .04,
                 child: PokeCharacter(
                   child: CharacterView(
                     equipped: state.equipped,
@@ -461,104 +464,114 @@ class _ResultOverlayState extends State<_ResultOverlay> {
     ),
   );
 
-  Widget _content(SessionSummary s, int totalCoins) => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      _Ribbon(text: context.l10n.game_praiseSay),
-      const SizedBox(height: Gaps.sm),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < s.total; i++)
-            _PopIn(
-              delayMs: 200 + i * 120,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: StarIcon(
-                  // 가운데 별이 가장 크다 (왕관처럼)
-                  size: 44 + (2 - (i - (s.total - 1) / 2).abs()) * 5.0,
-                  color: i < s.stars ? Palette.yellow : const Color(0xFFD3DFEC),
-                ),
-              ),
-            ),
-        ],
-      ),
-      const SizedBox(height: Gaps.md),
-      FitBox(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+  Widget _content(SessionSummary s, int totalCoins) {
+    final next = widget.onNext != null;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _Ribbon(text: context.l10n.game_praiseSay, color: widget.color),
+        const SizedBox(height: Gaps.sm),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _PopIn(
-              delayMs: 850,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 8, 22, 8),
-                decoration: chipDecoration(color: Palette.yellowSoft),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CoinIcon(size: 42),
-                    const SizedBox(width: Gaps.sm),
-                    Text(
-                      '+$totalCoins',
-                      style: const TextStyle(
-                        fontSize: TextSizes.hero,
-                        color: Palette.coinDeep,
-                        height: 1.1,
-                      ),
-                    ),
-                  ],
+            for (var i = 0; i < s.total; i++)
+              _PopIn(
+                delayMs: 200 + i * 120,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: StarIcon(
+                    // 가운데 별이 가장 크다 (왕관처럼)
+                    size: 44 + (2 - (i - (s.total - 1) / 2).abs()) * 5.0,
+                    color: i < s.stars
+                        ? Palette.yellow
+                        : const Color(0xFFD3DFEC),
+                  ),
                 ),
               ),
-            ),
-            if (s.reward.unlockedStage != null) ...[
-              const SizedBox(width: Gaps.lg),
-              const Icon(
-                Icons.lock_open_rounded,
-                size: 26,
-                color: Color(0xFFE0607E),
-              ),
-              const SizedBox(width: Gaps.xs),
-              Text(
-                context.l10n.game_stageOpened(s.reward.unlockedStage!),
-                style: const TextStyle(
-                  fontSize: TextSizes.label,
-                  color: Color(0xFFE0607E),
-                ),
-              ),
-            ],
           ],
         ),
-      ),
-      const SizedBox(height: Gaps.lg + 2),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _BigChoice(
-            icon: Icons.replay_rounded,
-            label: context.l10n.home_replay,
-            color: Palette.pink,
-            onTap: widget.onReplay,
+        const SizedBox(height: Gaps.md),
+        FitBox(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _PopIn(
+                delayMs: 850,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 22, 8),
+                  decoration: chipDecoration(color: Palette.yellowSoft),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CoinIcon(size: 42),
+                      const SizedBox(width: Gaps.sm),
+                      Text(
+                        '+$totalCoins',
+                        style: const TextStyle(
+                          fontSize: TextSizes.hero,
+                          color: Palette.coinDeep,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (s.reward.unlockedStage != null) ...[
+                const SizedBox(width: Gaps.lg),
+                const Icon(
+                  Icons.lock_open_rounded,
+                  size: 26,
+                  color: Palette.text,
+                ),
+                const SizedBox(width: Gaps.xs),
+                Text(
+                  context.l10n.game_stageOpened(s.reward.unlockedStage!),
+                  style: const TextStyle(
+                    fontSize: TextSizes.label,
+                    color: Palette.text,
+                  ),
+                ),
+              ],
+            ],
           ),
-          if (widget.onNext != null) ...[
+        ),
+        const SizedBox(height: Gaps.lg + 2),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            // 다음에 누를 버튼만 놀이 색으로 크게 (다음 단계, 없으면 또 하기)
+            _BigChoice(
+              icon: Icons.replay_rounded,
+              label: context.l10n.home_replay,
+              color: next ? Palette.inset : widget.color,
+              size: next ? 100 : 128,
+              onTap: widget.onReplay,
+            ),
+            if (next) ...[
+              const SizedBox(width: Gaps.lg + 4),
+              _BigChoice(
+                icon: Icons.arrow_forward_rounded,
+                label: context.l10n.game_nextStage,
+                color: widget.color,
+                size: 128,
+                onTap: widget.onNext!,
+              ),
+            ],
             const SizedBox(width: Gaps.lg + 4),
             _BigChoice(
-              icon: Icons.arrow_forward_rounded,
-              label: context.l10n.game_nextStage,
-              color: Palette.mint,
-              onTap: widget.onNext!,
+              icon: Icons.home_rounded,
+              label: context.l10n.common_home,
+              color: Palette.inset,
+              size: 100,
+              onTap: () => Navigator.of(context).pop(),
             ),
           ],
-          const SizedBox(width: Gaps.lg + 4),
-          _BigChoice(
-            icon: Icons.home_rounded,
-            label: context.l10n.common_home,
-            color: Palette.sky,
-            onTap: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-    ],
-  );
+        ),
+      ],
+    );
+  }
 }
 
 /// 한 번만 통 튀어나온다 (계속 움직이지 않는다)
@@ -585,23 +598,23 @@ class _PopIn extends StatelessWidget {
   }
 }
 
-/// 분홍 리본 이름표 (양 끝이 V자로 갈라진 띠)
+/// 놀이 색 리본 이름표 (양 끝이 V자로 갈라진 띠)
 class _Ribbon extends StatelessWidget {
-  const _Ribbon({required this.text});
+  const _Ribbon({required this.text, required this.color});
   final String text;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _RibbonPainter(),
+    painter: _RibbonPainter(color),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(56, 10, 56, 16),
       child: Text(
         text,
         style: const TextStyle(
           fontSize: TextSizes.heading + 2,
-          color: Colors.white,
+          color: Palette.text,
           height: 1.1,
-          shadows: [Shadow(color: Color(0x55A8405E), offset: Offset(0, 2))],
         ),
       ),
     ),
@@ -609,13 +622,14 @@ class _Ribbon extends StatelessWidget {
 }
 
 class _RibbonPainter extends CustomPainter {
-  const _RibbonPainter();
+  const _RibbonPainter(this.color);
+  final Color color;
 
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height - 6;
     // 뒤쪽 꼬리 (조금 어둡게)
-    const tailColor = Color(0xFFE07C9C);
+    final tailColor = Depth.edgeOf(color);
     for (final left in [true, false]) {
       final x0 = left ? 0.0 : w;
       final d = left ? 1.0 : -1.0;
@@ -633,36 +647,52 @@ class _RibbonPainter extends CustomPainter {
       const Radius.circular(14),
     );
     c.drawRRect(band.shift(const Offset(0, 4)), Paint()..color = tailColor);
-    c.drawRRect(band, Paint()..color = Palette.pink);
+    c.drawRRect(band, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_RibbonPainter old) => old.color != color;
 }
 
-/// 캐릭터 뒤의 햇살 무늬 (멈춰 있는 옅은 노란 빛살)
+/// 캐릭터 뒤의 햇살과 발밑 언덕 (멈춰 있는, 바탕보다 조금 밝은 색종이)
 class SunburstPainter extends CustomPainter {
-  const SunburstPainter();
+  const SunburstPainter(this.color);
+  final Color color;
 
   @override
   void paint(Canvas c, Size s) {
-    final o = Offset(s.width / 2, s.height * .55);
-    final r = s.width * .55;
-    c.drawCircle(o, r * .5, Paint()..color = const Color(0x55FFE08A));
-    final ray = Paint()..color = const Color(0x33FFCF4D);
+    final o = Offset(s.width / 2, s.height * .5);
+    final r = s.longestSide;
+    final ray = paper(Color.lerp(color, Colors.white, .16)!);
     for (var i = 0; i < 12; i++) {
       final a = i * pi / 6;
-      final p = Path()
-        ..moveTo(o.dx, o.dy)
-        ..lineTo(o.dx + cos(a - .13) * r, o.dy + sin(a - .13) * r)
-        ..lineTo(o.dx + cos(a + .13) * r, o.dy + sin(a + .13) * r)
-        ..close();
-      c.drawPath(p, ray);
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx, o.dy)
+          ..lineTo(o.dx + cos(a - .13) * r, o.dy + sin(a - .13) * r)
+          ..lineTo(o.dx + cos(a + .13) * r, o.dy + sin(a + .13) * r)
+          ..close(),
+        ray,
+      );
     }
+    c.drawCircle(
+      o,
+      s.shortestSide * .42,
+      paper(Color.lerp(color, Colors.white, .5)!),
+    );
+    c.drawOval(
+      Rect.fromLTRB(
+        -s.width * .15,
+        s.height * .8,
+        s.width * 1.15,
+        s.height * 1.4,
+      ),
+      paper(Color.lerp(color, Colors.white, .74)!),
+    );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(SunburstPainter old) => old.color != color;
 }
 
 /// 결과 화면의 색종이·별 (정해진 자리, 움직이지 않음).

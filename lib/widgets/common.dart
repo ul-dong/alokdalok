@@ -506,10 +506,18 @@ class CountBadge extends StatelessWidget {
 
 /// 글자 없이 진행을 보여 주는 발자국 표시
 class PawProgress extends StatelessWidget {
-  const PawProgress({super.key, required this.total, required this.done});
+  const PawProgress({
+    super.key,
+    required this.total,
+    required this.done,
+    this.color = Palette.pink,
+  });
 
   final int total;
   final int done;
+
+  /// 지나온 발자국 색 (놀이마다 자기 색)
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -527,7 +535,7 @@ class PawProgress extends StatelessWidget {
               child: AnimatedScale(
                 scale: i == done - 1 ? 1.15 : 1,
                 duration: const Duration(milliseconds: 300),
-                child: PawIcon(size: 30, filled: i < done),
+                child: PawIcon(size: 30, filled: i < done, color: color),
               ),
             ),
         ],
@@ -537,15 +545,21 @@ class PawProgress extends StatelessWidget {
 }
 
 class PawIcon extends StatelessWidget {
-  const PawIcon({super.key, this.size = 30, this.filled = true});
+  const PawIcon({
+    super.key,
+    this.size = 30,
+    this.filled = true,
+    this.color = Palette.pink,
+  });
   final double size;
   final bool filled;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      painter: _PawPainter(filled ? Palette.pink : const Color(0xFFCFDDED)),
+      painter: _PawPainter(filled ? color : const Color(0xFFCFDDED)),
     ),
   );
 }

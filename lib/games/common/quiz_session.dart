@@ -165,6 +165,7 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
     final unlocked = AppScope.of(context).unlockedStage(kind);
     final hasNext = stageId < kind.stageCount && stageId < unlocked;
     return GameFrame(
+      kind: kind,
       done: done,
       total: questionCount,
       cheer: cheer,

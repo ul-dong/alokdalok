@@ -120,6 +120,7 @@ final l10nScreens = <L10nScreen>[
   L10nScreen(
     'result',
     () => GameFrame(
+      kind: GameKind.size,
       done: 5,
       total: 5,
       card: const SizedBox(),

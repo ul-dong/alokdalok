@@ -5,14 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/economy.dart';
-import '../../core/palette.dart';
 import '../../data/stages.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/phrases.dart';
 import '../../services/audio_service.dart';
 import '../../services/game_state.dart';
 import '../../widgets/common.dart';
-import '../../widgets/listen_again_button.dart';
 import '../common/game_frame.dart';
 import '../common/object_art.dart';
 import '../common/quiz_widgets.dart';
@@ -184,6 +182,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
     final hasNext = stage.id < Stages.color.length && stage.id < unlocked;
     final q = round.question;
     return GameFrame(
+      kind: GameKind.color,
       done: done,
       cheer: cheer,
       bubble: bubble,
@@ -196,105 +195,41 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
               context,
             ).pushReplacement(softRoute(ColorGameScreen(stageId: stage.id + 1)))
           : null,
-      card: CreamCard(
-        padding: const EdgeInsets.fromLTRB(16, 10, 12, 14),
-        child: LayoutBuilder(
-          builder: (context, card) => Column(
-            children: [
-              SizedBox(
-                height: max(60.0, quizHeaderHeight(card.maxHeight)),
-                child: Row(
-                  children: [
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      transitionBuilder: (c, a) =>
-                          ScaleTransition(scale: a, child: c),
-                      child: round.showSwatch
-                          ? SayName(
-                              key: ValueKey(q.target.color.id),
-                              name: '${q.target.color.name}!',
-                              child: _Swatch(color: q.target.color.color),
-                            )
-                          : const SizedBox(
-                              key: ValueKey('none'),
-                              width: 0,
-                              height: 56,
-                            ),
-                    ),
-                    if (round.showSwatch) const SizedBox(width: 12),
-                    Expanded(
-                      child: FitBox(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          q.prompt,
-                          style: TextStyle(
-                            fontSize: quizPromptSize(card.maxHeight),
-                            color: Palette.text,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // 큰 노란 "다시 듣기" (62px, 6초마다 통통)
-                    ListenAgainButton(onTap: _ask),
-                  ],
-                ),
+      // 색을 찾는 놀이: 카드와 보기 바탕은 정답 색과 헷갈리지 않게 중립색
+      card: QuizCard(
+        prompt: q.prompt,
+        onReplay: _ask,
+        coinPopAmount: coinPopAmount,
+        coinPopTrigger: coinPopTrigger,
+        hintId: q.target.color.id,
+        hint: round.showSwatch
+            ? SayName(
+                name: '${q.target.color.name}!',
+                child: _Swatch(color: q.target.color.color),
+              )
+            : null,
+        body: QuizGrid(
+          count: q.choices.length,
+          builder: (i, w, h) {
+            final c = q.choices[i];
+            return QuizTile(
+              key: _tileKeys.putIfAbsent(i, GlobalKey.new),
+              width: w,
+              height: h,
+              semanticLabel: Phrases.current.objectLabel(c.kind, c.color),
+              faded: round.wrongPicks.contains(i),
+              glow:
+                  round.highlightAnswer && i == q.answerIndex && !round.solved,
+              wobble: wobbleIndex == i ? wobbleTrigger : 0,
+              enabled: !round.isDisabled(i),
+              onTap: () => _onPick(i),
+              child: ObjectIcon(
+                c.kind,
+                color: c.color.color,
+                size: double.infinity,
               ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: Stack(
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, c) {
-                        final n = q.choices.length;
-                        const gap = 14.0;
-                        // 1~3줄 중 카드가 가장 크게 나오는 배치 (주어진 자리를 다 쓴다)
-                        final g = TileGrid.fit(
-                          n,
-                          c.biggest,
-                          aspect: 1.1,
-                          gap: gap,
-                          maxRows: TileGrid.quizMaxRows,
-                        );
-                        final tile = max(0.0, g.tile);
-                        Widget tileAt(int i) => _ChoiceTile(
-                          key: _tileKeys.putIfAbsent(i, GlobalKey.new),
-                          choice: q.choices[i],
-                          size: tile,
-                          faded: round.wrongPicks.contains(i),
-                          glow:
-                              round.highlightAnswer &&
-                              i == q.answerIndex &&
-                              !round.solved,
-                          wobble: wobbleIndex == i ? wobbleTrigger : 0,
-                          enabled: !round.isDisabled(i),
-                          onTap: () => _onPick(i),
-                        );
-                        return Center(
-                          child: GridRows(
-                            last: n,
-                            cols: g.cols,
-                            cellWidth: tile,
-                            cellHeight: tile * 1.1,
-                            gap: gap,
-                            itemBuilder: tileAt,
-                          ),
-                        );
-                      },
-                    ),
-                    Positioned(
-                      top: 0,
-                      right: 8,
-                      child: CoinPop(
-                        amount: coinPopAmount,
-                        trigger: coinPopTrigger,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -307,90 +242,27 @@ class _Swatch extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 56,
-    height: 56,
-    decoration: BoxDecoration(
-      color: color,
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 4),
-      boxShadow: const [],
-    ),
-    child: Align(
-      alignment: const Alignment(-.4, -.4),
-      child: Container(
-        width: 16,
-        height: 12,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .7),
-          borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(3),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 4),
+      ),
+      child: const Align(
+        alignment: Alignment(-.45, -.45),
+        child: FractionallySizedBox(
+          widthFactor: .28,
+          heightFactor: .2,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color(0xB3FFFFFF),
+              borderRadius: BorderRadius.all(Radius.circular(20)),
+            ),
+          ),
         ),
       ),
     ),
   );
-}
-
-class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({
-    super.key,
-    required this.choice,
-    required this.size,
-    required this.faded,
-    required this.glow,
-    required this.wobble,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final ColorChoice choice;
-  final double size;
-  final bool faded;
-  final bool glow;
-  final int wobble;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      width: size,
-      height: size * 1.1,
-      padding: EdgeInsets.all(size * .08),
-      decoration: BoxDecoration(
-        color: Palette.inset,
-        borderRadius: BorderRadius.circular(size * .2),
-        border: Border.all(
-          color: glow ? Palette.yellow : Palette.inset,
-          width: glow ? 6 : 4,
-        ),
-        boxShadow: [
-          const BoxShadow(color: Palette.panelEdge, offset: Offset(0, 6)),
-          if (glow) const BoxShadow(color: Color(0x88FFD45C), spreadRadius: 5),
-        ],
-      ),
-      child: ObjectIcon(
-        choice.kind,
-        color: choice.color.color,
-        size: size * .84,
-        faded: faded,
-      ),
-    );
-    return Pressable(
-      onTap: onTap,
-      enabled: enabled,
-      sound: null,
-      semanticLabel: Phrases.current.objectLabel(choice.kind, choice.color),
-      child: TweenAnimationBuilder<double>(
-        key: ValueKey(wobble),
-        tween: Tween(begin: wobble == 0 ? 1 : 0, end: 1),
-        duration: const Duration(milliseconds: 500),
-        builder: (_, t, child) => Transform.rotate(
-          angle: sin(t * pi * 4) * (1 - t) * .12,
-          child: child,
-        ),
-        child: card,
-      ),
-    );
-  }
 }
