@@ -7,7 +7,7 @@
 'use strict';
 
 // tool/web_offline_list.py 가 빌드 번호로 바꿔 넣는다. 그대로면(flutter run 등) 아무것도 담거나 가로채지 않는다.
-const BUILD = '9e7c1c2a5c4e';
+const BUILD = 'b3b41cb2cbe6';
 const READY = !BUILD.startsWith('__');
 
 const PREFIX = 'alokdalok-';
