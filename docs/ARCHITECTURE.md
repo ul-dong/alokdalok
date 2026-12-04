@@ -190,11 +190,12 @@
 ## 4. 웹 오프라인
 
 - Flutter 기본 서비스 워커(`flutter_service_worker.js`)는 지금 스스로 등록을 지우는 빈 껍데기라서, 직접 만든 `web/offline_sw.js`를 `web/flutter_bootstrap.js`에서 등록한다.
-- `tool/build_web.sh`가 `flutter build web --release --base-href /alokdalok/ --no-web-resources-cdn` 뒤에 Python 스크립트로 빌드 폴더를 훑어 미리 담을 파일 목록 `offline_files.json`을 만든다. 파일 이름과 내용의 SHA-256 앞 12자리를 버전으로 쓰고, 그 버전을 `offline_sw.js` 끝에 붙여서 새 빌드가 나오면 서비스 워커가 다시 설치되게 한다. 쓰지 않는 엔진 파일(skwasm 등)은 목록에서 뺀다.
-- 서비스 워커는 설치 때 목록의 파일(앱, CanvasKit, 글꼴, 소리, 녹음, MediaPipe)을 8개씩 나눠 미리 담는다. 그 뒤로 파일은 캐시 먼저, 페이지(`index.html`)는 네트워크 먼저 시도하고 연결이 없으면 담아 둔 것을 연다.
+- `tool/build_web.sh`가 `flutter build web --release --base-href /alokdalok/ --no-web-resources-cdn` 뒤에 `tool/web_offline_list.py`로 빌드 폴더를 훑어 미리 담을 파일 목록 `offline_files.json`을 만든다. `files`(이름 배열, 예전 서비스 워커도 읽는다)와 같은 순서의 `sha256` 배열이 들어 있다. 이름과 해시를 모두 합친 SHA-256 앞 12자리가 빌드 번호이고, `offline_sw.js`의 `BUILD`에 넣는다. 쓰지 않는 엔진 파일(skwasm 등)은 목록에서 뺀다.
+- **설치(바뀐 것만 받기):** 8개씩 나눠, 기기에 있는 `alokdalok-*` 캐시의 파일 내용을 해시해 같으면 새 캐시로 복사하고, 다르거나 없는 것만 받는다. 받은 파일도 해시가 맞아야 담는다. 목록의 번호나 파일 내용이 안 맞으면(배포 중간) 설치가 실패하고 다음에 열 때 다시 한다. 끊긴 설치는 이미 담은 것을 두고 이어서 받는다.
+- **버전이 섞이지 않게:** 워커는 자기 캐시(`alokdalok-<번호>`)만 쓰고, `index.html`도 네트워크가 아니라 담아 둔 것을 먼저 쓴다(새 `index.html` + 옛 `main.dart.js` 방지). 새 버전은 다 받은 뒤 다음에 여는 화면(새로고침 포함)부터 쓴다. 그때 이미 열려 있던 화면과 그 화면이 띄운 Web Worker는 `offline_pins` 기록으로 예전 캐시에 묶여 있고, 닫히면 예전 캐시를 치운다. 앱이 스스로 새로고침하는 일은 없다.
 - `--no-web-resources-cdn`과 MediaPipe 내장으로 실행 파일과 인식 모델을 외부 CDN에서 받지 않는다. 설치(미리 담기)가 끝난 뒤에는 인터넷 없이 열린다. 예외로, 내장 글꼴에 없는 글자가 나오면 Flutter가 구글 글꼴을 받으려 할 수 있다.
 - 음성 폴더를 언어별로 옮긴 뒤에도, 업데이트 중 떠 있는 예전 앱이 찾는 옛 경로를 서비스 워커가 한국어 폴더로 돌려준다.
-- 그냥 `flutter build web`만 하면 오프라인 목록이 빠진다. 반드시 `tool/build_web.sh`로 빌드한다.
+- 그냥 `flutter build web`만 하면 오프라인 목록과 빌드 번호가 빠져 서비스 워커가 아무 일도 하지 않는다. 반드시 `tool/build_web.sh`로 빌드한다.
 
 ## 5. 단일 코드베이스의 플랫폼 분기
 
