@@ -1,7 +1,7 @@
 # 사양 대비 코드 차이 (GAP REPORT)
 
 - 기준 사양: `docs/MASTER_PROMPT.md` (2026-10-21, iOS 정식 포함)
-- 기준 코드: `integrate` 브랜치 (2026-10-22, 트랙 A~E 합친 뒤 통합 마무리). 처음 기준선은 2026-10-21 05:04 스냅샷(첫 커밋 `기준선`)
+- 기준 코드: 커밋 b7d9f24 (2026-12-04 문서 점검). 처음 기준선은 2026-10-21 05:04 스냅샷(첫 커밋 `기준선`)
 - 기준선 이후 GitHub 웹 빌드에만 있던 기능(놀이터 화면, 모양·크기·짝 놀이, 부모 확인, 놀이 시간·눈 쉬기, ALOK1- 백업, 버튼 이름 읽기, 기차·열기구 + 저장 옮기기, 탈것 방향, 꾹 눌러 나가기)은 트랙 A~D에서 모두 다시 만들었다.
 - 표기: **있음** / **부분** / **없음**
 
@@ -17,6 +17,7 @@
 | 렉·터치 점검 (2026-11-14, perf) | `flutter test` **540개 전부 통과**, `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **225개 통과** (`settings_perf_diag_*` 렉·터치 진단 칸). 홈 1초 다시 그리기 2880 → 172 (`test/perf_test.dart`), 웹 얼굴 인식은 Web Worker(`web/eye_worker.js`), 웹 녹음 조각은 최근 48개만 풀어 둠 |
 | 부모님 카메라 안내 (2026-11-15, consent) | `flutter test` **786개 전부 통과** (`test/camera_notice_test.dart` 22개 추가), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **430개 통과** (`shots/camera_notice_<ko·en>_<ask·later·denied·settings>_<568·844·1280>.png`, `l10n_<ko·en>_camera_notice*`). `flutter build apk --debug`, `flutter build ios --simulator` 성공 |
 | 1회 해금 골격 (2026-11-15, monet) | `flutter test` **845개 전부 통과** (`test/billing_test.dart` 59개 추가, 플래그 꺼짐에서 기존 786개는 저장 버전 숫자 3곳·부모 화면 허용 목록 1곳만 고침), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **466개 통과** (`shots/billing_<stage·shop·unlock_*·settings_*>_*.png`). release AAB 매니페스트: INTERNET·AD_ID 없음, BILLING 추가 |
+| 문서 점검 (2026-12-04, docs1) | 코드 변경 없음. `flutter test` **845개 전부 통과**, `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **466개 통과**. README와 코드의 차이는 17장 |
 | 점검 수정 (2026-10-22, release2) | `flutter test` **395개 전부 통과**, `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **187개 통과**. 문장 목록 577 = manifest 577 = mp3 577 (14장) |
 | 기준선 `flutter test` (test/) | **120개 전부 통과** (소스상 `test`/`testWidgets` 72곳: state 33·widget 19·logic 14·eye_guard 6, 화면 크기 반복 포함 실행 120건). 사양 목표 142 |
 | 기준선 `flutter test test_preview` | 그대로 돌리면 9 통과 / 32 실패 (골든 비교: `shots/` 없음 + 저장된 PNG 픽셀 차이). 미리보기 생성기이므로 `--update-goldens`로 돌리면 **41개 전부 통과** |
@@ -126,7 +127,7 @@
 
 | 사양 | 상태 | 메모 |
 |---|---|---|
-| 기기 안에만 저장, 버전 번호 + 마이그레이션 | 있음 | `services/save_data.dart` **v9** (v6→v7: 홈 또 하기용 `lastGame`·`lastStage`, 예전 저장값은 기록 없음. v7→v8: 언어. v8→v9: `cameraNoticeSeen`·`cameraPermission`, 예전 저장값은 이미 권한 창을 봤으므로 안내 본 것으로·권한 'unknown'. 이 두 값은 기기마다 달라 백업에 넣지 않고, 복구할 때 이 기기의 눈 지킴이 켜짐도 그대로 둔다). `migrate()` = 버전 단계 목록 `SaveData.steps`(n→n+1) + 매번 도는 멱등 정리 단계 `SaveData.repairs`(트랙 D 탈것 정리 자리). `services/storage_service.dart` (직전 값 백업 키) |
+| 기기 안에만 저장, 버전 번호 + 마이그레이션 | 있음 | `services/save_data.dart` **v10** (v9→v10: 1회 해금 `unlocked`·`keepStages`, 16장. v6→v7: 홈 또 하기용 `lastGame`·`lastStage`, 예전 저장값은 기록 없음. v7→v8: 언어. v8→v9: `cameraNoticeSeen`·`cameraPermission`, 예전 저장값은 이미 권한 창을 봤으므로 안내 본 것으로·권한 'unknown'. 이 두 값은 기기마다 달라 백업에 넣지 않고, 복구할 때 이 기기의 눈 지킴이 켜짐도 그대로 둔다). `migrate()` = 버전 단계 목록 `SaveData.steps`(n→n+1) + 매번 도는 멱등 정리 단계 `SaveData.repairs`(트랙 D 탈것 정리 자리). `services/storage_service.dart` (직전 값 백업 키) |
 | 없어진 탈것 스티커를 새 탈것으로 옮김 | 있음 | v3→v4 색깔별 탈것 통합 + `SaveData.repairs`의 자전거·킥보드 → 기차·열기구 (5장) |
 | 'ALOK1-' 백업 문자열 복사/붙여 넣기 복구 | 있음 | `services/backup_code.dart`: `ALOK1-<base64url JSON>-<FNV-1a 체크섬>`, 버전 검사(새 버전 거절·예전 버전 마이그레이션), 띄어쓰기 무시, 잘못된 글자는 이유와 함께 거절. 카메라 보정·오늘 논 시간은 빼고 백업 |
 
@@ -134,7 +135,7 @@
 
 | # | 사양 | 상태 | 메모 |
 |---|---|---|---|
-| 1 | 목소리 먼저: 모든 문제·칭찬·안내 음성 | 있음 | `services/audio_service.dart`, `voice_lines.dart`, 녹음 1039개 = 문장 목록 1039 = manifest 1039 (놀이 문제 통문장 464개 포함, 2026-11-15 만화 캐릭터 느낌 목소리(약 310Hz, 서울 말투 억양)로 1044개 전부 다시 녹음, 같은 날 튐·깨짐 고친 설정(옥타브 오류 보정, 무성음 보호, 질문 천천히, 64kbps)으로 한 번 더. 2026-11-16 WORLD 재합성·클릭 고치기·숫자 높이 맞추기·한국어 조금 빠르게로 다시 녹음. 놀이터 인사말은 "뭘 하고 놀까요?" 한 문장) |
+| 1 | 목소리 먼저: 모든 문제·칭찬·안내 음성 | 있음 | `services/audio_service.dart`, `voice_lines.dart`, 녹음 1044개 = 문장 목록 1044 = manifest 1044 (놀이 문제 통문장 464개 포함, 2026-11-15 만화 캐릭터 느낌 목소리(약 310Hz, 서울 말투 억양)로 1044개 전부 다시 녹음, 같은 날 튐·깨짐 고친 설정(옥타브 오류 보정, 무성음 보호, 질문 천천히, 64kbps)으로 한 번 더. 2026-11-16 WORLD 재합성·클릭 고치기·숫자 높이 맞추기·한국어 조금 빠르게로 다시 녹음. 놀이터 인사말은 "뭘 하고 놀까요?" 한 문장) |
 | 1 | 물건·탈것·옷 누르면 이름 말하기 | 있음 | `Pressable(speak:)` / `RoundIconButton(speakLabel:)`: 홈 버튼·놀이터 기구·옷·탈것. 놀이 화면은 `SayName`(widgets/common.dart): 숫자 놀이 세는 물건("사과!", 섞인 물건은 "빨간 사과!"), 모양·크기·짝 견본 그림, 색깔 견본. 보기 칸에는 붙이지 않아 답 고르기와 겹치지 않고, 같이 세는 중에는 말하지 않는다 |
 | 1 | 큰 노란 "다시 듣기" 62px, 6초마다 통통 | 있음 | 공용 위젯 `widgets/listen_again_button.dart`(공용 20fps 시계, 튈 때만 구독). 모양·크기·짝의 `ReplayButton`(`games/common/quiz_widgets.dart`)과 숫자·색깔 화면 모두 이 위젯 하나를 쓴다 |
 | 2 | 놀이를 기구 그림으로 고르기, 단계 카드에 문제 그림 | 있음 | 놀이터 기구(트랙 A), 단계 카드 그림 |
@@ -156,7 +157,7 @@
 | Jua 글꼴 내장 | 있음 | `assets/fonts/Jua-Regular.ttf` + OFL |
 | 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1044개 + `assets/voice/en` 976개 + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
 | 음악: 홈·상점·계절별 | 있음 | home·shop·계절 4곡 (`assets/audio/music/`, `tool/generate_music.py`) |
-| 효과음 7종 직접 합성 | 있음 | `tool/generate_sfx.py`, `assets/audio/sfx/` |
+| 효과음 7종 직접 합성 | 있음 | `tool/generate_sfx.py`, `assets/audio/sfx/` 8개 (사양 7종 + `poke`) |
 
 ## 11. 빌드·배포·테스트
 
@@ -167,7 +168,7 @@
 | Google Play 출시 준비 (AAB·targetSdk 36·권한·개인정보처리방침·스크린샷) | 있음 (2026-11-15) | `tool/build_android.sh`(AAB, 출시 키 없으면 멈춤, `--debug-signed`는 점검용), `build.gradle.kts` compileSdk·targetSdk 36·minSdk 24 고정, ABI에 x86_64 추가(크롬북), 매니페스트에서 INTERNET·RECORD_AUDIO·저장소·AD_ID 제거 + `camera.any` 선택 + `allowBackup=false` + Android 16 큰 화면 가로 유지 속성, `web/privacy.html`, `tool/store_shots.sh`(→ `tool/out/store_shots/`), `test_preview/insets_preview_test.dart`, `test/release_test.dart`. 콘솔 입력값·남은 일은 `docs/RELEASE.md`. 2026-11-15: 데이터 안전성 B안(ML Kit 진단 정보 신고) 확정, 개인정보처리방침에 ML Kit 진단 정보 문장, 문의 연락처는 앱 전용 이메일 자리표시 `[앱 전용 문의 이메일 — 출시 전 입력]` |
 | ML Kit Play 서비스 버전(용량 줄이기) | 있음 | `com.google.mlkit:face-detection` 제외 → `play-services-mlkit-face-detection:17.1.0`, 매니페스트 `com.google.mlkit.vision.DEPENDENCIES=face`. APK 89.6MB → 42.0MB. 2026-10-22 arm 전용 release APK(debug 키 서명) **43.3MB** 빌드 성공 (armeabi-v7a, arm64-v8a) |
 | 음성 `gen_voice.command` | 있음 | `tool/gen_voice.command` (목록 내보내기 → 없는 문장만 `assets/voice`에 녹음, manifest 합치기). 2026-10-22 `~/alokdev/melo-venv`로 135문장 녹음(69초) |
-| 테스트 142개 | 있음 | 482개 (2026-11-13 발열 2단계 기준, 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
+| 테스트 142개 | 있음 | 845개 (2026-12-04 실행, 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
 
 ## 12. iOS 준비 상태
 
@@ -248,7 +249,7 @@
 | 음성 언어별 폴더 | 있음 | `assets/voice/ko/` (git mv, 파일 이름 v0001… 그대로), `assets/voice/en/`도 같은 구조(976개). 웹 서비스 워커는 예전 앱이 찾는 옛 경로를 ko로 돌려준다 |
 | 녹음 없는 언어·문장 → 기기 음성 | 있음 | `DeviceAudio.route`/`loadVoicePack`. 영어도 녹음 조각, 녹음 없는 문장만 en-US TTS. `test/voice_locale_test.dart` |
 | 영어 음성 녹음 | 있음 (2026-11-15) | `tool/gen_voice.command en`으로 976문장 = manifest 976 = mp3 976. MeloTTS EN-US + 만화 캐릭터 느낌 억양(약 370Hz, 튐·깨짐 고친 설정, 질문 3.2음절/초 이하, `tool/voice/child_voice.py` `VOICES["EN"]`). 실제 manifest로 놀이·화면 말이 모두 녹음 조각으로 나오는지 `test/voice_locale_test.dart`에서 확인 |
-| 영어 화면 넘침 | 있음 | `test/l10n_en_layout_test.dart` (568×320·844×390·1280×800, 화면 26종 × 한국어·영어), 미리보기 `test_preview/l10n_preview_test.dart` → `shots/l10n_<언어>_<화면>_<폭>.png` |
+| 영어 화면 넘침 | 있음 | `test/l10n_en_layout_test.dart` (568×320·844×390·1280×800, 화면 28종 × 한국어·영어), 미리보기 `test_preview/l10n_preview_test.dart` → `shots/l10n_<언어>_<화면>_<폭>.png` |
 | 글꼴 | 있음 | Jua에 기본 라틴 글자가 있고 영어 화면 그림에서 깨짐·폭 넘침 없음 → 글꼴 추가 안 함 |
 | 한국어로 남는 곳 | 허용 | `test/l10n_hangul_test.dart` 허용 목록: 한국어 원본 이름 자료(아이템·친구·탈것), 닉네임 비속어 거르기, 개발 진단 칸(`settings_diagnostics.dart`) |
 
@@ -268,3 +269,14 @@
 | 잠긴 단계: 자물쇠만, 누르면 부모 확인 | 있음 (플래그 켜졌을 때만) | `stage_picker.dart` `_tap`, 자물쇠는 공용 `widgets/big_lock.dart`. 상점 잠긴 옷·탈것은 가격 대신 자물쇠, 입어 보기 없음 |
 | 기존 사용자 보호 (산 것 계속 사용, 결제가 처음 켜질 때 열린 단계 유지) | 있음 | 저장 v10 `keepStages`(백업 포함), `unlocked`(백업 제외, 스토어 복원) |
 | 실기기 결제 확인 | 없음 | 상품 등록 뒤 내부 테스트 트랙에서 (`MONETIZATION.md` 10절) |
+
+## 17. README와 코드의 차이 (2026-12-04, docs1)
+
+| README 내용 | 실제 코드 | 처리 |
+|---|---|---|
+| 내 가방 화면 (`screens/bag_screen.dart`) | **앱에서 들어갈 길이 없음.** lib에서 부르는 곳이 없고 테스트만 연다. 옷 입기·탈것 타기는 내 캐릭터 화면에 있다 | 파일을 지울지는 사용자 결정 (13장) |
+| 연령 모드·프로필로 확장 | **없음.** 한 기기에 아이 한 명의 기록만 저장한다 | README에 아직 없다고 적음 |
+| iOS 앱 아이콘 | **없음.** Flutter 기본 그림 그대로 | 남은 일 (12장) |
+| 저장 버전 5, 화면 크기 5가지(320×568부터), 조각으로 수천 문장, 갈색 외곽선, 홈 큰 버튼 3개 | 저장 버전 10, 메인 화면 검사는 가로 6가지, 놀이 문장은 대부분 통문장 녹음, 외곽선 없는 그림체, 홈은 또 하기 + 버튼 3개 | README를 코드에 맞게 고침 |
+
+실기기에서 확인하지 않은 것: INTERNET 권한을 뺀 release 빌드의 눈 지킴이, 눈 지킴이 발열, 실제 결제(플래그 꺼짐).

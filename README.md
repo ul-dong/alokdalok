@@ -3,7 +3,14 @@
 만 3세 전후 유아용 숫자·색깔·모양·크기·짝 맞추기 학습 놀이 (Flutter + Flame, iOS / Android / Web 단일 코드베이스).
 
 글을 읽지 못해도 그림·음성만으로 놀 수 있고, 틀려도 혼나지 않는 편안한 놀이를 목표로 합니다.
-회원가입·서버·광고·추적·현금 결제·확률형 뽑기가 없습니다.
+
+## 기술 하이라이트
+
+- **광고·추적·회원가입·서버·현금 결제 뽑기 없음.** 놀이 기록은 기기 안에만 저장합니다.
+- **이미지 에셋 0장.** 캐릭터 24종, 옷 71개, 탈것 7종을 모두 `CustomPainter`로 그립니다.
+- **온디바이스 눈 지킴이.** 앞카메라로 화면 거리와 고개 각도를 재고, 영상은 저장하거나 보내지 않습니다.
+- **오프라인 동작 + 녹음 음성 2,020개**(한국어 1,044 · 영어 976). Android · iOS · 웹이 한 코드베이스입니다.
+- **자동 테스트 845개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
 
 ## 실행
 
@@ -64,7 +71,7 @@ flutter test
 
 - `test/logic_test.dart` 숫자·색깔 문제 생성과 정답/오답 판정, 힌트, 닉네임 검증
 - `test/state_test.dart` 코인 보상, 오답 시 차감 없음, 구매·보유·장착/해제, 설정, 재실행 후 유지, 손상 데이터 복구, 마이그레이션
-- `test/widget_test.dart` 5가지 화면 크기(320×568 ~ 1280×800)에서 넘침 없음, 첫 실행 닉네임 흐름, 숫자 놀이 한 판 전체, 색깔 놀이, 상점 구매 확인
+- `test/widget_test.dart` 가로 화면 6가지(568×320 ~ 1366×768)에서 넘침 없음, 첫 실행 닉네임 흐름, 숫자 놀이 한 판 전체, 색깔 놀이, 상점 구매 확인
 - `test/flutter_test_config.dart` 테스트에서도 실제 Jua 폰트를 불러와 글자 폭을 실제와 같게 검사
 
 ## 구조
@@ -80,7 +87,7 @@ lib/
   data/stages.dart             숫자 8단계(4단계부터 섞어 놓고 한 가지만 세기)·색깔·모양·크기·짝 맞추기 각 5단계
   data/game_objects.dart       사물 종류, 색 이름, 조사(이/가, 을/를), 셈 단위(개/마리)
   character/zodiac.dart        12지신 동물과 색
-  character/animal_painter.dart 자체 제작 납작한 꼬마 동물 그림 (굵은 갈색 외곽선, 레이어 순서 고정)
+  character/animal_painter.dart 자체 제작 동물 그림 (레이어 순서 고정)
   character/item_art.dart      옷 그림 (style별 모양 + colors로 색)
   vehicle/                     탈것 그림, 스티커 그림, 스티커 놀이 화면(garage_screen), 탄 모습(ride_view)
   games/common/journey_trail.dart 골인 지점까지 가는 길 (맞힐 때마다 앞으로, 끝에서 "골인!")
@@ -90,7 +97,7 @@ lib/
   games/color_game/            색깔 놀이 로직(color_round) + 화면
   games/shape_game/, size_game/, match_game/  모양·크기·짝 맞추기 (로직 + 화면, 공용 QuizCard·QuizGrid)
   shop/                        꾸미기 상점 (옷 테마 탭 + 탈것 탭)
-  screens/                     홈(큰 버튼 3개), 놀이터, 단계 고르기(골인 길), 내 캐릭터, 설정, 친구 고르기, 이름 (내 가방 bag_screen은 홈에서 빠져 지금은 쓰지 않음)
+  screens/                     홈(또 하기 + 놀이터·내 캐릭터·상점), 놀이터, 단계 고르기(골인 길), 내 캐릭터, 설정, 친구 고르기, 이름 (내 가방 bag_screen은 홈에서 빠져 지금은 쓰지 않음)
   services/                    저장(버전·백업·복구), 음성/효과음, 앱 상태
 assets/
   fonts/Jua-Regular.ttf        SIL OFL 1.1 (assets/licenses/Jua-OFL.txt, 앱 '오픈소스 라이선스'에 표시)
@@ -112,7 +119,7 @@ assets/
 ## 음성 안내
 
 - 기본은 **녹음 목소리**입니다. 무료 오픈소스 음성 모델 MeloTTS(MIT 라이선스, 한국어·영어 모델)로 만든
-  문장 조각(`assets/voice/ko/*.mp3` 1044개, `assets/voice/en/*.mp3` 976개)을 이어 붙여 말합니다. 녹음은 언어별 폴더
+  문장과 조각(`assets/voice/ko/*.mp3` 1044개, `assets/voice/en/*.mp3` 976개)으로 말합니다. 녹음은 언어별 폴더
   (`assets/voice/<언어>/` + `manifest.json`)에 두고, 녹음이 없는 언어·문장은 그 언어 기기 음성으로 읽습니다.
   - 목소리: 밝은 만화 캐릭터 느낌(한국어 약 310Hz, 영어 약 370Hz). 높이만 올리면 무섭게 들려서
     포먼트는 1.03~1.06만 올리고 억양으로 생동감을 낸다. 튐·전자음 깨짐을 막으려고 피치 옥타브 오류 보정,
@@ -120,7 +127,7 @@ assets/
     다시 합성은 PSOLA 대신 WORLD(pyworld)로 해서 펄스 어긋남·클릭을 줄였고, 모음 안 클릭 고치기·DC 제거를 한다.
     숫자 세기 조각은 모두 같은 높이. 말 속도는 한국어 약 3.7(질문 약 3.3), 영어 약 3.2(질문 약 2.2)음절/초. mp3 64kbps.
     설정은 `tool/voice/child_voice.py`의 `VOICES` 한곳(MeloTTS 속도·sdp_ratio·씨앗 포함, 같은 문장은 늘 같은 녹음).
-  - "빨간 풍선이 / 세 개! / 정말 잘했어요!" 처럼 조각으로 나눠 녹음해서 수천 가지 문장을 만듭니다.
+  - 놀이 문장은 대부분 통째로 녹음하고, 숫자 세기("하나, 둘, 셋")처럼 일부만 조각을 이어 붙입니다.
   - 조각 목록은 언어별로 `lib/l10n/ko/voice_lines_ko.dart`, `lib/l10n/en/voice_lines_en.dart`
     (`lib/services/voice_lines.dart`의 `VoiceLines.forLocale`). 문장을 바꾸면 목록도 맞춰야 합니다
     (`test/state_test.dart`의 '녹음 음성 팩' 테스트가 빠진 조각을 알려 줍니다).
@@ -160,6 +167,6 @@ assets/
 
 ## 저장 데이터
 
-`SharedPreferences` 키 `alokdalok_save`에 JSON 하나 (현재 `version: 5`)와 직전 값 백업 `alokdalok_save_backup`.
+`SharedPreferences` 키 `alokdalok_save`에 JSON 하나 (현재 `version: 10`)와 직전 값 백업 `alokdalok_save_backup`.
 Android/iOS는 앱 내부 저장소, Web은 브라우저 localStorage. 손상·누락 시 항목별 기본값으로 복구하고,
-`SaveData.migrate()`에 버전별 변환을 추가해 연령 모드·프로필 기능으로 확장합니다.
+`SaveData.migrate()`에 버전별 변환을 추가합니다. (연령 모드·프로필 기능은 아직 없습니다.)
