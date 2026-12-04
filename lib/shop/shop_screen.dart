@@ -50,12 +50,24 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
 
   void _select(Item item) {
     setState(() => selected = item);
-    AppScope.read(context).audio.say(item.name);
+    final state = AppScope.read(context);
+    final free = state.owns(item.id) || state.itemLocked(item.id);
+    _sayName(item.name, free ? 0 : item.price);
   }
 
   void _selectVehicle(Vehicle v) {
     setState(() => selectedVehicle = v);
-    AppScope.read(context).audio.say(v.name);
+    final state = AppScope.read(context);
+    final free = state.ownsVehicle(v.id) || state.vehicleLocked(v.id);
+    _sayName(v.name, free ? 0 : v.price);
+  }
+
+  /// 고른 물건 이름. 코인이 모자라면 놀이로 모으자고 이어 말한다 (값을 못 읽어도 알 수 있게).
+  void _sayName(String name, int price) {
+    final state = AppScope.read(context);
+    state.audio.say(
+      state.coins < price ? L10n.current.shop_saveUpSay(name) : name,
+    );
   }
 
   Future<bool> _confirm(String name, int price, Widget preview) async {

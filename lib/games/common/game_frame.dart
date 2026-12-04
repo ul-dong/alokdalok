@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -340,6 +341,24 @@ class _ResultOverlayState extends State<_ResultOverlay> {
     Future.delayed(const Duration(milliseconds: 250), () {
       if (mounted) setState(() => _cheer++);
     });
+    _invite = Timer(inviteAfter, () {
+      // 덮개(눈 지킴이·쉬기)가 가리고 있으면 말하지 않는다
+      if (!TickerMode.valuesOf(context).enabled) return;
+      final l = L10n.current;
+      AppScope.read(context).audio
+          .say(widget.onNext == null ? l.game_oneMore : l.game_nextAskSay);
+    });
+  }
+
+  /// 글자를 못 읽는 아이에게 다음에 누를 버튼을 한 번 말로 알려 준다.
+  /// 칭찬을 다 듣고도 가만히 있을 때만.
+  Timer? _invite;
+  static const inviteAfter = Duration(seconds: 6);
+
+  @override
+  void dispose() {
+    _invite?.cancel();
+    super.dispose();
   }
 
   /// 오른쪽 내용(리본·별·코인·버튼)을 그리는 기준 크기. 칸에 맞춰 통째로 줄이거나 키운다.

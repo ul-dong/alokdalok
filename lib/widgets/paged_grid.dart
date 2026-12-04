@@ -78,7 +78,7 @@ class TileGrid {
   String toString() => 'TileGrid($rows x $cols, $tile)';
 }
 
-/// 칸 [first]~[last]-1을 [cols]칸씩 줄지어 놓는다 (칸 크기 고정, 사이 [gap]).
+/// 칸 [first]~[last]-1을 [cols]칸씩 줄지어 놓는다 (칸 크기 고정, 사이 [gap], 덜 찬 줄은 가운데).
 /// 앱의 모든 격자([PagedGrid], 놀이 보기 `QuizGrid`)가 이 배치 하나를 쓴다.
 class GridRows extends StatelessWidget {
   const GridRows({
@@ -90,11 +90,7 @@ class GridRows extends StatelessWidget {
     required this.cellHeight,
     required this.gap,
     required this.itemBuilder,
-    this.justify = false,
   });
-
-  /// 마지막 줄이 덜 차면 칸을 넓혀 윗줄과 양 끝을 맞춘다
-  final bool justify;
 
   final int first;
   final int last;
@@ -103,11 +99,6 @@ class GridRows extends StatelessWidget {
   final double cellHeight;
   final double gap;
   final Widget Function(int index) itemBuilder;
-
-  double _rowCell(int row) {
-    final n = min(cols, last - first - row * cols);
-    return (cols * cellWidth + gap * (cols - 1) - gap * (n - 1)) / n;
-  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -126,7 +117,7 @@ class GridRows extends StatelessWidget {
               ) ...[
                 if (i > first + r * cols) SizedBox(width: gap),
                 SizedBox(
-                  width: justify ? _rowCell(r) : cellWidth,
+                  width: cellWidth,
                   height: cellHeight,
                   child: itemBuilder(i),
                 ),
@@ -155,11 +146,11 @@ class PagedGrid extends StatefulWidget {
     this.arrowSize = 64,
     this.arrowBuilder,
     this.cellAspect,
-    this.justify = false,
+    this.balanced = false,
   });
 
-  /// 줄마다 양 끝을 맞춘다 (칸 수가 한 개 넘게 차이 나는 줄 나누기는 쓰지 않는다)
-  final bool justify;
+  /// 줄마다 칸 수가 한 개까지만 차이 나게 나눈다 (4+1처럼 한 칸만 남는 배치를 쓰지 않는다)
+  final bool balanced;
 
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
@@ -192,7 +183,7 @@ class PagedGrid extends StatefulWidget {
     double gap = 10,
     double arrowSize = 64,
     double? cellAspect,
-    bool justify = false,
+    bool balanced = false,
   }) {
     final n = max(1, count);
     // 칸 모양 고정: 넓은 쪽을 줄여 비율을 맞춘다
@@ -216,7 +207,7 @@ class PagedGrid extends StatefulWidget {
       for (var r = 1; r <= rowsMax; r++) {
         final c = (n / r).ceil();
         if (c > colsMax) continue;
-        if (justify && !_evenRows(n, r, c)) continue;
+        if (balanced && !_evenRows(n, r, c)) continue;
         final (w, h) = shape(
           cell(area.width, c, maxCellWidth),
           cell(area.height, r, maxCellHeight),
@@ -279,7 +270,7 @@ class _PagedGridState extends State<PagedGrid> {
         gap: widget.gap,
         arrowSize: widget.arrowSize,
         cellAspect: widget.cellAspect,
-        justify: widget.justify,
+        balanced: widget.balanced,
       );
       final pages = plan.pagesFor(widget.itemCount);
       final int page = min(
@@ -297,7 +288,6 @@ class _PagedGridState extends State<PagedGrid> {
         cellWidth: plan.cellWidth,
         cellHeight: plan.cellHeight,
         gap: widget.gap,
-        justify: widget.justify && !plan.paged,
         itemBuilder: (i) => widget.itemBuilder(context, i),
       );
 

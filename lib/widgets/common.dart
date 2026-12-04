@@ -9,6 +9,7 @@ import '../core/slow_clock.dart';
 import '../l10n/l10n.dart';
 import '../services/audio_service.dart';
 import '../services/game_state.dart';
+import 'button_voice.dart';
 
 /// 앱 어디서나 GameState를 꺼내 쓰기 위한 범위 위젯
 class AppScope extends InheritedNotifier<GameState> {
@@ -66,6 +67,7 @@ class Pressable extends StatefulWidget {
   static const slop = 36.0;
 
   /// 길게 누르기 ([LongPress.sayName]). 효과음 없이 이것만 부른다.
+  /// 없으면 [ButtonVoice]에 있는 버튼 이름을 말한다.
   final VoidCallback? onLongPress;
   final Sfx? sound;
   final String? semanticLabel;
@@ -125,7 +127,11 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     final button = _button(context);
-    final long = widget.onLongPress;
+    // 글자를 못 읽는 아이: 꾹 누르면 버튼 이름을 말해 준다
+    final name = ButtonVoice.of(widget.semanticLabel);
+    final long =
+        widget.onLongPress ??
+        (name == null ? null : () => AppScope.read(context).audio.say(name));
     if (long == null || !widget.enabled) return button;
     // 길게 누르기가 이기면 짧은 누르기는 취소된다 (onTapCancel → 눌림 풀림)
     return RawGestureDetector(

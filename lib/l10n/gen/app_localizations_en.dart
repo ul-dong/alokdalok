@@ -559,6 +559,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String shop_buyAskSay(Object name) {
+    return '$name! Shall we buy it?';
+  }
+
+  @override
+  String shop_saveUpSay(Object name) {
+    return '$name! Let\'s play and collect them!';
+  }
+
+  @override
   String get shop_pickItem => 'Tap what you want to try on';
 
   @override
@@ -638,6 +648,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String game_stageOpened(Object n) {
     return 'Step $n is open!';
   }
+
+  @override
+  String get game_nextAskSay => 'Shall we go to the next step?';
 
   @override
   String get game_nextStage => 'Next step';

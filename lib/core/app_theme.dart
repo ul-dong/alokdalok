@@ -3,6 +3,15 @@ import 'package:flutter/material.dart';
 import '../widgets/screen_fit.dart';
 import 'palette.dart';
 
+/// 주아체에 없는 글자(₩ 등 돈 단위)만 대신 그릴 시스템 글꼴
+const currencyFonts = [
+  'Roboto',
+  'Apple SD Gothic Neo',
+  'Noto Sans KR',
+  'Malgun Gothic',
+  'sans-serif',
+];
+
 /// 앱 전체 테마. 앱과 미리보기·테스트가 같은 모습이 되도록 한 곳에서 만든다.
 ThemeData buildAppTheme() => ThemeData(
   useMaterial3: true,

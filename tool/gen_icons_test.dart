@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// 앱 아이콘 PNG 생성기 (AppIconPainter → PNG). 저장소 루트에서:
 ///   flutter test tool/gen_icons_test.dart
 /// test_preview 와 같은 방식(RepaintBoundary → toImage → PNG)으로 그린다.
-/// 결과: web/ 아이콘, android mipmap-*, tool/out/ (스토어 아이콘·확인 그림, git 제외)
+/// 결과: web/ 아이콘, android mipmap-*, ios AppIcon, tool/out/ (스토어 아이콘·확인 그림, git 제외)
 void main() {
   const res = 'android/app/src/main/res';
   const densities = {
@@ -44,6 +44,30 @@ void main() {
 
   testWidgets('play store icon (no alpha)', (t) async {
     await _icon(t, 'tool/out/store_icon.png', 512, opaque: true);
+  });
+
+  // iOS: 투명이 없어야 한다 (App Store 규칙). 이것만 만들려면 --plain-name 'ios app icon'
+  testWidgets('ios app icon (no alpha)', (t) async {
+    const dir = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+    for (final (pt, scales) in const [
+      (20.0, [1, 2, 3]),
+      (29.0, [1, 2, 3]),
+      (40.0, [1, 2, 3]),
+      (60.0, [2, 3]),
+      (76.0, [1, 2]),
+      (83.5, [2]),
+      (1024.0, [1]),
+    ]) {
+      final name = pt == pt.roundToDouble() ? '${pt.round()}' : '$pt';
+      for (final k in scales) {
+        await _icon(
+          t,
+          '$dir/Icon-App-${name}x$name@${k}x.png',
+          (pt * k).round(),
+          opaque: true,
+        );
+      }
+    }
   });
 
   // 확인 그림: 108dp 캔버스(432px)에 72dp 보이는 칸과 66dp 안전 원을 겹친 것,

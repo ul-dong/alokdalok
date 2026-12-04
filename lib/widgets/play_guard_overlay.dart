@@ -477,15 +477,7 @@ class WindowViewPainter extends CustomPainter {
     c.clipRRect(RRect.fromRectAndRadius(inner, Radius.circular(w * .03)));
 
     // 하늘
-    c.drawRect(
-      inner,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Palette.skyTop, Color(0xFFF4FAFE)],
-        ).createShader(inner),
-    );
+    c.drawRect(inner, Paint()..color = Palette.skyTop);
 
     // 해
     c.drawCircle(

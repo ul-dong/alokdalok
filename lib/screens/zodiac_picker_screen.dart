@@ -152,7 +152,7 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
                 children: [
                   // 12지신 / 공룡 탭
                   SizedBox(
-                    height: 52,
+                    height: 60,
                     child: Row(
                       children: [
                         for (final (g, label) in [
@@ -162,7 +162,7 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
                           if (g == FriendGroup.dino) const SizedBox(width: 8),
                           Expanded(
                             child: PillButton(
-                              height: 52,
+                              height: 60,
                               color: group == g ? Palette.pink : Palette.inset,
                               edge: group == g
                                   ? const Color(0xFFD9799A)
@@ -170,14 +170,22 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
                               semanticLabel: label,
                               onTap: () => setState(() => group = g),
                               child: FitBox(
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: TextSizes.title,
-                                    color: group == g
-                                        ? Colors.white
-                                        : Palette.text,
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // 글자를 못 읽어도 알 수 있게 대표 얼굴을 함께
+                                    FriendFace(ZodiacInfo.of(g).first),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      label,
+                                      style: TextStyle(
+                                        fontSize: TextSizes.title,
+                                        color: group == g
+                                            ? Colors.white
+                                            : Palette.text,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -225,7 +233,7 @@ class FriendPager extends StatefulWidget {
   static const perPage = cols * rows;
 
   /// 양옆 화살표 크기 (손가락이 닿기 쉬운 세로로 긴 단추)
-  static const arrowSize = Size(52, 88);
+  static const arrowSize = Size(56, 88);
 
   @override
   State<FriendPager> createState() => _FriendPagerState();
@@ -409,6 +417,47 @@ class _NamePlate extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// 탭에 붙이는 작은 친구 얼굴
+class FriendFace extends StatelessWidget {
+  const FriendFace(this.zodiac, {super.key, this.size = 38});
+  final Zodiac zodiac;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    const face = ZodiacTile.face;
+    final k = size / face.height;
+    return SizedBox(
+      width: face.width * k,
+      height: size,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * .3),
+        child: CustomPaint(painter: _FacePainter(zodiac, k)),
+      ),
+    );
+  }
+}
+
+class _FacePainter extends CustomPainter {
+  const _FacePainter(this.zodiac, this.scale);
+  final Zodiac zodiac;
+  final double scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(scale);
+    canvas.translate(-ZodiacTile.face.left, -ZodiacTile.face.top);
+    AnimalPainter(
+      zodiac: zodiac,
+      items: const {},
+    ).paint(canvas, AnimalPainter.design);
+  }
+
+  @override
+  bool shouldRepaint(_FacePainter old) =>
+      old.zodiac != zodiac || old.scale != scale;
 }
 
 /// 동물 한 칸: 이름 글씨 없이 얼굴을 크게 (이름은 누르면 말해 주고 왼쪽 이름표에 크게 쓴다)

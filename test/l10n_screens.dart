@@ -173,7 +173,7 @@ final l10nScreens = <L10nScreen>[
   L10nScreen(
     'gate',
     () => Scaffold(
-      backgroundColor: const Color(0x99402A1C),
+      backgroundColor: const Color(0x9933305A),
       body: ParentalGate(onResult: (_) {}, random: Random(1)),
     ),
   ),

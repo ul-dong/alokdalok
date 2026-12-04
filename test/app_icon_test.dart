@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -60,6 +61,24 @@ void main() {
     }
     expect(maxR, greaterThan(safe * .6)); // 너무 작지도 않게
     expect(maxR, lessThanOrEqualTo(safe));
+  });
+
+  test('iOS 아이콘은 크기가 맞고 투명이 없다', () {
+    const dir = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+    final images =
+        (jsonDecode(File('$dir/Contents.json').readAsStringSync())
+                as Map)['images']
+            as List;
+    for (final i in images.cast<Map>()) {
+      final png = File('$dir/${i['filename']}').readAsBytesSync();
+      int u32(int o) =>
+          png[o] << 24 | png[o + 1] << 16 | png[o + 2] << 8 | png[o + 3];
+      final pt = double.parse((i['size'] as String).split('x').first);
+      final k = int.parse((i['scale'] as String).replaceAll('x', ''));
+      expect(u32(16), (pt * k).round(), reason: '${i['filename']}');
+      expect(u32(20), (pt * k).round(), reason: '${i['filename']}');
+      expect(png[25], 2, reason: '${i['filename']}: 알파 없는 RGB');
+    }
   });
 
   test('앱 이름·패키지명이 한 가지로 맞춰져 있다', () {

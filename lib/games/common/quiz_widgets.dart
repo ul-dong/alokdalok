@@ -16,7 +16,7 @@ double quizPromptSize(double cardHeight) =>
 
 /// 문제 줄(다시 듣기 + 힌트 + 문제 글) 높이: 큰 화면에서는 힌트 그림이 잘 보이게 조금 높다
 double quizHeaderHeight(double cardHeight) =>
-    (cardHeight * .18).clamp(68.0, 108.0).toDouble();
+    (cardHeight * .22).clamp(68.0, 132.0).toDouble();
 
 /// 다섯 놀이가 함께 쓰는 문제 카드.
 /// 위 줄: 왼쪽에 큰 노란 "다시 듣기", 그 옆에 그림 힌트(나올 때만)와 문제 글(부모님용).
@@ -95,8 +95,8 @@ class QuizCard extends StatelessWidget {
                             key: ValueKey(hintId ?? 'hint'),
                             padding: const EdgeInsets.only(right: Gaps.md),
                             child: SizedBox(
-                              width: (header - 10) * hintAspect,
-                              height: header - 10,
+                              width: (header - 6) * hintAspect,
+                              height: header - 6,
                               child: hint,
                             ),
                           ),
@@ -162,7 +162,7 @@ class QuizHintBox extends StatelessWidget {
   }
 
   Widget _box() => Container(
-    padding: const EdgeInsets.all(6),
+    padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
       color: const Color(0xFFFFF4D6),
       borderRadius: BorderRadius.circular(18),

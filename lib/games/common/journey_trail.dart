@@ -38,13 +38,15 @@ class JourneyTrail extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final w = c.maxWidth, h = c.maxHeight;
-        final riderH = h * .92;
+        // 낮은 화면에서는 길 칸 위(문제 카드 아래 여백)까지 조금 올라와 크게 선다
+        final riderH = h * .92 + max(0.0, 100 - h) * .3;
         final riderW = riding ? riderH * 1.5 : riderH / 1.2;
         final goalW = h * .9;
         final startX = riderW / 2 + 4;
         final goalX = w - goalW / 2 - 6;
         double xFor(int i) => startX + (goalX - startX) * (i / max(1, total));
         final arrived = done >= total;
+        final bubbleH = (h * .56).clamp(28.0, 52.0).toDouble();
 
         return Stack(
           clipBehavior: Clip.none,
@@ -104,16 +106,20 @@ class JourneyTrail extends StatelessWidget {
                 cheer: cheer,
                 equipped: state.equipped,
               ),
-            // 말풍선
+            // 말풍선: 깃발 천을 가리지 않게 길 위에. 골인 쪽에서는 친구 왼쪽에.
             if (bubble != null)
-              Positioned(
-                left: (xFor(min(done, total)) + riderW / 2 - 4).clamp(
-                  0.0,
-                  max(0.0, w - 200),
+              if (xFor(min(done, total)) < w * .7)
+                Positioned(
+                  left: xFor(min(done, total)) + riderW / 2 + 2,
+                  bottom: h * .02,
+                  child: _Bubble(text: bubble!, height: bubbleH),
+                )
+              else
+                Positioned(
+                  right: w - min(xFor(done), goalX) + riderW / 2 + 2,
+                  bottom: h * .02,
+                  child: _Bubble(text: bubble!, height: bubbleH, left: true),
                 ),
-                top: 0,
-                child: _Bubble(text: bubble!),
-              ),
             if (arrived)
               Positioned(
                 left: goalX - goalW / 2,
@@ -248,8 +254,12 @@ class JourneyWalkerState extends State<JourneyWalker> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text});
+  const _Bubble({required this.text, required this.height, this.left = false});
   final String text;
+  final double height;
+
+  /// 친구 왼쪽에 놓인 말풍선 (꼬리가 오른쪽 아래)
+  final bool left;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -259,23 +269,30 @@ class _Bubble extends StatelessWidget {
     curve: Curves.easeOutBack,
     builder: (_, s, child) => Transform.scale(
       scale: s,
-      alignment: Alignment.bottomLeft,
+      alignment: left ? Alignment.bottomRight : Alignment.bottomLeft,
       child: child,
     ),
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: const BoxDecoration(
+      height: height,
+      padding: EdgeInsets.symmetric(horizontal: height * .36),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(18),
-          topRight: Radius.circular(18),
-          bottomRight: Radius.circular(18),
-          bottomLeft: Radius.circular(4),
+          topLeft: Radius.circular(height * .4),
+          topRight: Radius.circular(height * .4),
+          bottomRight: Radius.circular(left ? 4 : height * .4),
+          bottomLeft: Radius.circular(left ? height * .4 : 4),
         ),
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: TextSizes.button, color: Palette.text),
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: height * .54,
+          color: Palette.text,
+          height: 1,
+        ),
       ),
     ),
   );

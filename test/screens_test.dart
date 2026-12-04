@@ -933,14 +933,19 @@ void main() {
             expect(rect.height, greaterThanOrEqualTo(72));
             expect(rect.height, closeTo(rects.first.height, 1));
           }
-          // 줄마다 왼쪽 끝과 오른쪽 끝이 같다 (3+2로 들쭉날쭉하지 않게)
+          // 모든 칸의 너비가 같고, 줄마다 가운데가 같다 (3+2면 아랫줄은 가운데로)
+          for (final rect in rects) {
+            expect(rect.width, closeTo(rects.first.width, 1));
+          }
           final rows = <int, List<Rect>>{};
           for (final rect in rects) {
             rows.putIfAbsent(rect.top.round(), () => []).add(rect);
           }
+          final firstRow = rows.values.first;
+          final middle = (firstRow.first.left + firstRow.last.right) / 2;
           for (final row in rows.values) {
-            expect(row.first.left, closeTo(rects.first.left, 1));
-            expect(row.last.right, closeTo(rows.values.first.last.right, 1));
+            expect((row.first.left + row.last.right) / 2, closeTo(middle, 1));
+            expect(firstRow.length - row.length, inInclusiveRange(0, 1));
           }
           // 옷 그림은 늘 정사각형이고 칸 안에 잘리지 않고 들어간다
           for (final e in tiles.evaluate()) {
@@ -966,7 +971,7 @@ void main() {
             maxCellHeight: GoodsShelf.maxHeight,
             arrowSize: GoodsShelf.arrowSize,
             gap: GoodsShelf.gap,
-            justify: true,
+            balanced: true,
           );
           expect(plan.paged, isFalse, reason: '$page $plan');
           await t.pumpWidget(const SizedBox());

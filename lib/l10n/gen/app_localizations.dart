@@ -1076,6 +1076,18 @@ abstract class AppLocalizations {
   /// **'{name}, 정말 멋져요!'**
   String shop_boughtSay(Object name);
 
+  /// [음성] 사기 확인 창이 뜰 때 말한다
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}, 살까요?'**
+  String shop_buyAskSay(Object name);
+
+  /// [음성] 코인이 모자란 물건을 골랐을 때 말한다
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}, 놀이하면서 모아 볼까요?'**
+  String shop_saveUpSay(Object name);
+
   /// No description provided for @shop_pickItem.
   ///
   /// In ko, this message translates to:
@@ -1213,6 +1225,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{n}단계가 열렸어요!'**
   String game_stageOpened(Object n);
+
+  /// [음성] 결과 화면에서 아이가 가만히 있으면 한 번 말한다
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 단계로 가 볼까요?'**
+  String get game_nextAskSay;
 
   /// No description provided for @game_nextStage.
   ///

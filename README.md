@@ -9,8 +9,8 @@
 - **광고·추적·회원가입·서버·현금 결제 뽑기 없음.** 놀이 기록은 기기 안에만 저장합니다.
 - **이미지 에셋 0장.** 캐릭터 24종, 옷 71개, 탈것 7종을 모두 `CustomPainter`로 그립니다.
 - **온디바이스 눈 지킴이.** 앞카메라로 화면 거리와 고개 각도를 재고, 영상은 저장하거나 보내지 않습니다.
-- **오프라인 동작 + 녹음 음성 2,020개**(한국어 1,044 · 영어 976). Android · iOS · 웹이 한 코드베이스입니다.
-- **자동 테스트 889개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
+- **오프라인 동작 + 녹음 음성 2,059개**(한국어 1,063 · 영어 996). Android · iOS · 웹이 한 코드베이스입니다.
+- **자동 테스트 908개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
 
 ## 실행
 
@@ -60,7 +60,7 @@ flutter test tool/gen_icons_test.dart
 
 어댑티브 아이콘(`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`)의 배경은 그라데이션 없이
 단색 `#BFE3FA`(`values/ic_launcher_background.xml`)로 둔다. 런처가 패럴랙스로 움직이기 때문이다.
-iOS 앱 아이콘(`ios/Runner/Assets.xcassets/AppIcon.appiconset`)은 아직 Flutter 기본 그림이다.
+iOS 앱 아이콘(`ios/Runner/Assets.xcassets/AppIcon.appiconset`)도 같은 풍선 그림이다 (투명 없음. `flutter test tool/gen_icons_test.dart --plain-name 'ios app icon'`).
 
 ## 테스트
 
@@ -119,7 +119,7 @@ assets/
 ## 음성 안내
 
 - 기본은 **녹음 목소리**입니다. 무료 오픈소스 음성 모델 MeloTTS(MIT 라이선스, 한국어·영어 모델)로 만든
-  문장과 조각(`assets/voice/ko/*.mp3` 1044개, `assets/voice/en/*.mp3` 976개)으로 말합니다. 녹음은 언어별 폴더
+  문장과 조각(`assets/voice/ko/*.mp3` 1063개, `assets/voice/en/*.mp3` 996개)으로 말합니다. 녹음은 언어별 폴더
   (`assets/voice/<언어>/` + `manifest.json`)에 두고, 녹음이 없는 언어·문장은 그 언어 기기 음성으로 읽습니다.
   - 목소리: 밝은 만화 캐릭터 느낌(한국어 약 310Hz, 영어 약 370Hz). 높이만 올리면 무섭게 들려서
     포먼트는 1.03~1.06만 올리고 억양으로 생동감을 낸다. 튐·전자음 깨짐을 막으려고 피치 옥타브 오류 보정,

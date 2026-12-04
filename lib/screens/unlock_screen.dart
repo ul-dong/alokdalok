@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_theme.dart';
 import '../core/palette.dart';
 import '../l10n/l10n.dart';
 import '../services/entitlement.dart';
@@ -289,7 +290,11 @@ class _UnlockScreenState extends State<UnlockScreen> {
     child: FitBox(
       child: Text(
         label,
-        style: const TextStyle(fontSize: TextSizes.button, color: Palette.text),
+        style: const TextStyle(
+          fontSize: TextSizes.button,
+          color: Palette.text,
+          fontFamilyFallback: currencyFonts,
+        ),
       ),
     ),
   );

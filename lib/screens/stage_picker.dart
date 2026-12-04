@@ -10,6 +10,7 @@ import '../games/common/object_art.dart';
 import '../games/common/scene_game.dart';
 import '../games/game_entry.dart';
 import '../l10n/l10n.dart';
+import '../l10n/phrases.dart';
 import '../services/game_state.dart';
 import '../widgets/big_lock.dart';
 import '../widgets/common.dart';
@@ -219,6 +220,10 @@ class _StageCard extends StatelessWidget {
     final face = open ? SeasonIcon.tintOf(season) : const Color(0xFFE6EEF8);
     return Pressable(
       onTap: onTap,
+      // 꾹 누르면 몇 번째인지 ("하나", "둘")
+      onLongPress: () =>
+          AppScope.read(context).audio
+              .say(open ? Phrases.current.count(id) : StagePicker.lockedLine),
       semanticLabel: open
           ? context.l10n.stage_card(id)
           : context.l10n.stage_cardLocked(id),

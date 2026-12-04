@@ -354,6 +354,20 @@
       "name": {}
     }
   },
+  "shop_buyAskSay": "{name}, 살까요?",
+  "@shop_buyAskSay": {
+    "description": "[음성] 사기 확인 창이 뜰 때 말한다",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "shop_saveUpSay": "{name}, 놀이하면서 모아 볼까요?",
+  "@shop_saveUpSay": {
+    "description": "[음성] 코인이 모자란 물건을 골랐을 때 말한다",
+    "placeholders": {
+      "name": {}
+    }
+  },
   "shop_pickItem": "입어 보고 싶은 걸 눌러요",
   "shop_takeOff": "벗기",
   "shop_putOn": "입기",
@@ -411,6 +425,10 @@
     "placeholders": {
       "n": {}
     }
+  },
+  "game_nextAskSay": "다음 단계로 가 볼까요?",
+  "@game_nextAskSay": {
+    "description": "[음성] 결과 화면에서 아이가 가만히 있으면 한 번 말한다"
   },
   "game_nextStage": "다음 단계",
   "game_goal": "골인!",

@@ -734,11 +734,13 @@ class ItemArt {
               _metal,
               width: 3.5,
             );
-            c.drawLine(
-              Offset(x - 7, 182),
-              Offset(x + 7, 182),
-              _line(_col(item, 1), 4),
-            );
+            for (final y in [172.0, 184.0]) {
+              c.drawLine(
+                Offset(x - 7, y),
+                Offset(x + 7, y),
+                _line(_col(item, 1), 4),
+              );
+            }
           }
         }
       case 'backpack':
@@ -796,11 +798,27 @@ class ItemArt {
           _line(Color.lerp(_col(item, 0), Colors.black, .25)!, 6),
         );
       case 'firetank':
-        final hose = Path()
-          ..moveTo(146, 134)
-          ..quadraticBezierTo(150, 112, 124, 150)
-          ..quadraticBezierTo(110, 168, 116, 180);
-        c.drawPath(hose, _line(const Color(0xFF7A7A80), 6.5));
+        // 두 통을 잇는 어깨끈과 공기 눈금 (빨간 통에 호스면 소화기로 보인다)
+        c.drawLine(
+          const Offset(66, 160),
+          const Offset(134, 160),
+          _line(_col(item, 1), 7),
+        );
+        c.drawCircle(
+          const Offset(100, 160),
+          11,
+          Paint()..color = _col(item, 1),
+        );
+        c.drawCircle(
+          const Offset(100, 160),
+          7.5,
+          Paint()..color = Colors.white,
+        );
+        c.drawLine(
+          const Offset(100, 160),
+          const Offset(103.5, 156),
+          _line(const Color(0xFFE8433A), 2.5),
+        );
       case 'veggiebasket':
         final strap = _line(Color.lerp(_col(item, 0), Colors.black, .3)!, 6);
         c.drawLine(const Offset(78, 144), const Offset(82, 196), strap);

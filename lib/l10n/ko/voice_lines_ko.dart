@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show Locale;
+
 import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
 import '../../data/game_objects.dart';
@@ -5,6 +7,8 @@ import '../../data/item_catalog.dart';
 import '../../data/stages.dart';
 import '../../data/vehicles.dart';
 import '../../services/game_state.dart';
+import '../../widgets/button_voice.dart';
+import '../gen/app_localizations.dart';
 import '../phrases.dart';
 import 'korean_numbers.dart';
 import 'korean_phrases.dart';
@@ -173,6 +177,14 @@ class KoVoiceLines {
     // 놀이에서 실제로 나오는 문장은 한 문장씩 통째로 녹음한다.
     // (VoicePack.plan은 가장 긴 녹음부터 맞추므로 통문장이 있으면 그것을 쓴다)
     out.addAll(sentences());
+
+    // 글자를 못 읽는 아이를 위한 버튼 이름과 짧은 물음 (2026-12)
+    final l = lookupAppLocalizations(const Locale('ko'));
+    out
+      ..addAll(ButtonVoice.names(l))
+      ..add('살까요?')
+      ..add(l.game_nextAskSay)
+      ..add(l.game_oneMore);
     return out.toList();
   }
 

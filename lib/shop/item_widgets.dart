@@ -39,6 +39,12 @@ class ThemeTabs extends StatelessWidget {
           final on = t == selected;
           return Pressable(
             onTap: () => onSelect(t),
+            // 꾹 누르면 그 테마의 대표 물건 이름 ("로봇 헬멧")
+            onLongPress: t == null
+                ? null
+                : () =>
+                      AppScope.read(context).audio
+                          .say(ItemCatalog.byId(t.sampleId)!.name),
             semanticLabel: t?.label ?? context.l10n.shop_vehicles,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
@@ -265,7 +271,7 @@ class GoodsShelf extends StatelessWidget {
     arrowSize: arrowSize,
     arrowBuilder: FlatPageArrow.new,
     gap: gap,
-    justify: true,
+    balanced: true,
     itemBuilder: itemBuilder,
   );
 }
@@ -372,6 +378,7 @@ Future<bool> confirmBuy(
   Widget preview, {
   bool flat = false,
 }) async {
+  AppScope.read(context).audio.say(L10n.current.shop_buyAskSay(name));
   final ok = await showDialog<bool>(
     context: context,
     barrierDismissible: true,

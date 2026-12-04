@@ -230,7 +230,7 @@ class ItemCatalog {
       name: '공기통',
       price: 35,
       style: 'firetank',
-      colors: [Color(0xFFE8433A), Color(0xFFFFE14D)],
+      colors: [Color(0xFFFFC93C), Color(0xFF4A4A5C)],
       theme: OutfitTheme.fire,
     ),
 

@@ -72,6 +72,9 @@ class _NicknameScreenState extends State<NicknameScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    // 작은 휴대폰: 이름 칸 글자와 부모님 안내가 잘리지 않게 여백을 줄인다
+    final small = MediaQuery.sizeOf(context).height < 360;
+    final gap = small ? 6.0 : 12.0;
     return LandscapePage(
       background: const SceneBackground(groundLevel: .8),
       child: Row(
@@ -110,7 +113,9 @@ class _NicknameScreenState extends State<NicknameScreen> {
           Expanded(
             flex: 6,
             child: CreamCard(
-              padding: const EdgeInsets.all(16),
+              padding: small
+                  ? const EdgeInsets.fromLTRB(12, 8, 12, 8)
+                  : const EdgeInsets.all(16),
               child: SingleChildScrollView(
                 child: Column(
                   children: [
@@ -118,7 +123,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
                       context.l10n.nickname_title,
                       style: const TextStyle(fontSize: 26, color: Palette.text),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: gap),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -142,6 +147,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
                             onSubmitted: (_) => _save(),
                             decoration: InputDecoration(
                               hintText: context.l10n.nickname_field,
+                              hintStyle: TextStyle(fontSize: small ? 18 : 26),
                               errorText: _error,
                               errorStyle: const TextStyle(
                                 fontSize: TextSizes.small,
@@ -149,9 +155,9 @@ class _NicknameScreenState extends State<NicknameScreen> {
                               counterText: '',
                               filled: true,
                               fillColor: Palette.inset,
-                              contentPadding: const EdgeInsets.symmetric(
+                              contentPadding: EdgeInsets.symmetric(
                                 vertical: 16,
-                                horizontal: 16,
+                                horizontal: small ? 6 : 16,
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(Radii.lg),
@@ -166,6 +172,9 @@ class _NicknameScreenState extends State<NicknameScreen> {
                           color: Palette.pink,
                           edge: const Color(0xFFD9799A),
                           sound: null,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: small ? 14 : 24,
+                          ),
                           onTap: _save,
                           semanticLabel: context.l10n.nickname_ok,
                           child: Row(
@@ -189,7 +198,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: gap - 2),
                     Text(
                       context.l10n.nickname_randomHint,
                       textAlign: TextAlign.center,
@@ -198,7 +207,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
                         color: Palette.textSoft,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: gap),
                     const _ParentNotice(),
                   ],
                 ),
@@ -236,7 +245,7 @@ class _ParentNotice extends StatelessWidget {
             style: const TextStyle(
               fontSize: TextSizes.caption,
               color: Palette.textSoft,
-              height: 1.35,
+              height: 1.25,
             ),
           ),
         ),

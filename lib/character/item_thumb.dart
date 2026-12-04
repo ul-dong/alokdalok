@@ -38,7 +38,7 @@ class ItemThumb extends StatelessWidget {
     'helmet_fire': Rect.fromLTRB(15, 15, 185, 79),
     'suit_fire': Rect.fromLTRB(55, 134, 145, 224),
     'boots_fire': Rect.fromLTRB(72, 196, 128, 230),
-    'tank_fire': Rect.fromLTRB(44, 122, 156, 200),
+    'tank_fire': Rect.fromLTRB(44, 139, 156, 200),
     'cap_police': Rect.fromLTRB(40, 27, 160, 70),
     'suit_police': Rect.fromLTRB(55, 134, 145, 224),
     'shoes_police': Rect.fromLTRB(73, 212, 127, 230),

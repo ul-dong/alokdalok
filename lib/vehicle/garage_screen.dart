@@ -159,7 +159,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                                 Expanded(child: _vehicleView(v)),
                                 const SizedBox(height: 6),
                                 SizedBox(
-                                  height: 56,
+                                  height: 64,
                                   child: _bottomBar(state, v),
                                 ),
                               ],
@@ -278,6 +278,10 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
     final riding = state.ride == v.id;
     final short =
         painting && wanted != null && state.coins < Vehicles.paintPrice;
+    // 좁은 휴대폰에서는 안내가 아래 줄을 다 쓴다 (다른 색이나 탭을 누르면 버튼이 돌아온다)
+    if (short && MediaQuery.sizeOf(context).width < 700) {
+      return _NeedCoins(coins: state.coins, price: Vehicles.paintPrice);
+    }
     return Row(
       children: [
         Expanded(
@@ -297,7 +301,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                   ),
                 )
               : PillButton(
-                  height: 52,
+                  height: 60,
                   glow: eraser,
                   onTap: () => setState(() => eraser = !eraser),
                   semanticLabel: context.l10n.garage_eraser,
@@ -328,7 +332,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
         Expanded(
           flex: short ? 2 : 1,
           child: PillButton(
-            height: 52,
+            height: 60,
             // 지금 고른 탈것에 안 타고 있으면 노랗게 반짝이며 "탑승"을 눌러 보라고 알려 준다
             color: riding ? Palette.mint : Palette.yellow,
             edge: riding ? const Color(0xFF6DB894) : Palette.coinDeep,
@@ -363,7 +367,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
   static Size _inner(BoxConstraints c) =>
       Size(c.maxWidth - 12, max(0.0, c.maxHeight - _tabsH - 12));
 
-  static const _tabsH = 54.0;
+  static const _tabsH = 66.0;
   static const _gap = 6.0;
 
   /// 터치 칸 최소 크기 (사양: 60~72px 이상)
@@ -433,7 +437,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 6, bottom: 6),
                     child: PillButton(
-                      height: 48,
+                      height: 60,
                       color: on ? Palette.pink : Colors.white,
                       edge: on ? const Color(0xFFD9718F) : Palette.panelEdge,
                       semanticLabel: label,
@@ -455,6 +459,17 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                                   width: 2,
                                 ),
                               ),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          // 글자를 몰라도 알 수 있게 그림을 함께
+                          if (label != context.l10n.garage_paints) ...[
+                            Icon(
+                              label == context.l10n.garage_paint
+                                  ? Icons.format_paint_rounded
+                                  : Icons.star_rounded,
+                              size: 22,
+                              color: on ? Colors.white : Palette.text,
                             ),
                             const SizedBox(width: 4),
                           ],
@@ -728,14 +743,23 @@ class _NeedCoins extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 좁으면 한 줄로 깨알같이 줄이지 않고 두 줄로 쓴다
               Flexible(
-                child: FitBox(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    context.l10n.shop_needCoins(coins, price),
-                    style: const TextStyle(
-                      fontSize: TextSizes.small,
-                      color: Palette.textSoft,
+                child: LayoutBuilder(
+                  builder: (context, c) => FitBox(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: max(120, c.maxWidth),
+                      ),
+                      child: Text(
+                        context.l10n.shop_needCoins(coins, price),
+                        style: const TextStyle(
+                          fontSize: TextSizes.small,
+                          color: Palette.textSoft,
+                          height: 1.1,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -800,14 +824,7 @@ class _PaintChip extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: Palette.panelEdge, width: 3),
-              gradient: RadialGradient(
-                center: const Alignment(-.35, -.4),
-                radius: .9,
-                colors: [
-                  Color.lerp(paint.body, Colors.white, .55)!,
-                  paint.body,
-                ],
-              ),
+              color: paint.body,
             ),
           ),
           if (!usable)

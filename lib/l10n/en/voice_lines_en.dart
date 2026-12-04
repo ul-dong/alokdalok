@@ -6,6 +6,7 @@ import '../../data/item_catalog.dart';
 import '../../data/stages.dart';
 import '../../data/vehicles.dart';
 import '../../services/game_state.dart';
+import '../../widgets/button_voice.dart';
 import '../gen/app_localizations.dart';
 import '../phrases.dart';
 
@@ -146,6 +147,14 @@ class EnVoiceLines {
     out.addAll(p.randomNames);
 
     out.addAll(sentences());
+
+    // 글자를 못 읽는 아이를 위한 버튼 이름과 짧은 물음 (2026-12)
+    out
+      ..addAll(ButtonVoice.names(_l))
+      ..add(tail(_l.shop_buyAskSay))
+      ..add(tail(_l.shop_saveUpSay))
+      ..add(_l.game_nextAskSay)
+      ..add(_l.game_oneMore);
     return out.toList();
   }
 
