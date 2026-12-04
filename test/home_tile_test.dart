@@ -13,7 +13,7 @@ void main() {
 
   for (final size in const [Size(568, 320), Size(844, 390)]) {
     for (final code in ['ko', 'en']) {
-      for (final kind in [null, ...GameKind.values]) {
+      for (final kind in [null, ...GameKind.playable(code)]) {
         testWidgets('$code ${kind?.name ?? '놀이터 가기'} ${size.width}', (t) async {
           t.view.physicalSize = size;
           t.view.devicePixelRatio = 1;

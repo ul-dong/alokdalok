@@ -8,6 +8,7 @@ import '../services/game_state.dart';
 import '../widgets/common.dart';
 import 'playground_art.dart';
 import 'stage_picker.dart';
+import '../widgets/paged_grid.dart' show PageArrow;
 import '../widgets/poke_character.dart';
 
 /// 놀이터: 목록 대신 놀이터 그림에서 놀이 내용물 그림을 눌러 놀이를 고른다.
@@ -17,14 +18,17 @@ import '../widgets/poke_character.dart';
 class PlaygroundScreen extends StatefulWidget {
   const PlaygroundScreen({super.key});
 
-  /// 놀이터에 놓는 순서 (왼쪽부터)
-  static const order = [
-    GameKind.number,
-    GameKind.color,
-    GameKind.shape,
-    GameKind.size,
-    GameKind.match,
-  ];
+  /// 첫 쪽에 놓는 놀이 수. 나머지는 큰 화살표로 넘긴 다음 쪽에 있다.
+  static const firstPage = 5;
+
+  /// 놀이터 쪽마다 놓는 놀이 (왼쪽부터, 지금 언어에서 놀 수 있는 것만)
+  static List<List<GameKind>> get pages {
+    final all = GameKind.playable(L10n.code);
+    return [
+      all.take(firstPage).toList(),
+      if (all.length > firstPage) all.skip(firstPage).toList(),
+    ];
+  }
 
   /// 세로가 넉넉한 화면(태블릿)은 놀이를 두 줄(위 3개, 아래 2개)로 크게 놓는다
   static bool twoRows(Size s) => s.height >= 600 && s.height > s.width * .52;
@@ -50,6 +54,25 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
     });
   }
 
+  int _page = 0;
+
+  /// 쪽 넘기는 큰 화살표. 놀이 그림 자리를 줄이지 않게 빈 하늘에 놓는다
+  /// (다음 쪽은 오른쪽, 앞 쪽은 왼쪽 캐릭터 위. 두 줄 화면은 덜 찬 아랫줄 옆).
+  Widget _arrow({required bool forward, bool bottom = false}) => Positioned(
+    top: bottom ? null : 0,
+    bottom: bottom ? 24 : null,
+    left: forward ? null : 0,
+    right: forward ? 0 : null,
+    child: PageArrow(
+      forward: forward,
+      size: bottom ? 88 : 62,
+      speak: forward
+          ? context.l10n.playground_moreSay
+          : context.l10n.playground_firstSay,
+      onTap: () => setState(() => _page += forward ? 1 : -1),
+    ),
+  );
+
   void _open(GameKind kind) {
     final state = AppScope.read(context);
     state.audio.say(kind.invite);
@@ -72,11 +95,27 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
     ),
   );
 
+  /// 두 줄로 놓는 화면의 한 줄 (칸 크기는 늘 세 개가 들어가는 크기, 덜 차면 가운데로)
+  Widget _row(Iterable<GameKind> kinds, GameState state) {
+    final side = (3 - kinds.length) * 3;
+    return Expanded(
+      child: Row(
+        children: [
+          if (side > 0) Spacer(flex: side),
+          for (final kind in kinds) _ride(kind, state),
+          if (side > 0) Spacer(flex: side),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final twoRows = PlaygroundScreen.twoRows(MediaQuery.sizeOf(context));
-    const order = PlaygroundScreen.order;
+    final pages = PlaygroundScreen.pages;
+    final order = pages[_page];
+    final top = (order.length + 1) ~/ 2;
     return LandscapePage(
       background: LayoutBuilder(
         builder: (context, c) => CustomPaint(
@@ -127,7 +166,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
                   50.0,
                   twoRows ? 250.0 : 210.0,
                 );
-                return Row(
+                final rides = Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     // 내 캐릭터가 놀이터 입구에 서 있다
@@ -148,30 +187,22 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
                         flex: 13,
                         child: Column(
                           children: [
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  for (final kind in order.take(3))
-                                    _ride(kind, state),
-                                ],
-                              ),
-                            ),
+                            _row(order.take(top), state),
                             const SizedBox(height: Gaps.md),
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  const Spacer(flex: 3),
-                                  for (final kind in order.skip(3))
-                                    _ride(kind, state),
-                                  const Spacer(flex: 3),
-                                ],
-                              ),
-                            ),
+                            _row(order.skip(top), state),
                           ],
                         ),
                       )
                     else
                       for (final kind in order) _ride(kind, state),
+                  ],
+                );
+                return Stack(
+                  children: [
+                    Positioned.fill(child: rides),
+                    if (_page > 0) _arrow(forward: false),
+                    if (_page < pages.length - 1)
+                      _arrow(forward: true, bottom: twoRows),
                   ],
                 );
               },

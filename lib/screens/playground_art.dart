@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/palette.dart';
 import '../core/paper.dart';
+import '../l10n/ko/hangul_letters.dart';
 import '../services/game_state.dart';
 
 /// 놀이터 그림 (모두 직접 그린 오리지널 색종이 그림).
@@ -122,6 +123,8 @@ class PlayItemPainter extends CustomPainter {
         _balls(c);
       case GameKind.match:
         _socks(c);
+      case GameKind.hangul:
+        _letters(c);
     }
     c.restore();
   }
@@ -264,6 +267,20 @@ class PlayItemPainter extends CustomPainter {
     }
   }
 
+  /// 한글: 가·나·다가 적힌 쌓기 나무
+  void _letters(Canvas c) {
+    const colors = [_red, _blue, _green];
+    const at = [Offset(28, 7), Offset(2, 53), Offset(53, 53)];
+    for (final (i, l) in HangulLetter.sampler.indexed) {
+      cutPaper(
+        c,
+        _rr(at[i].dx, at[i].dy, at[i].dx + 45, at[i].dy + 45, 8),
+        colors[i],
+      );
+      _digit(c, l.text, at[i] + const Offset(21.5, 25.5), 33);
+    }
+  }
+
   static void _sock(Canvas c) {
     final sock = Path()
       ..moveTo(0, 2)
@@ -351,6 +368,17 @@ class GameBadgePainter extends CustomPainter {
             paper(PlayItemPainter._purple),
           );
         }
+      case GameKind.hangul:
+        c.drawPath(
+          PlayItemPainter._rr(8, 8, 32, 32, 5),
+          paper(PlayItemPainter._blue),
+        );
+        PlayItemPainter._digit(
+          c,
+          HangulLetter.ga.text,
+          const Offset(20, 22),
+          19,
+        );
     }
     c.restore();
   }

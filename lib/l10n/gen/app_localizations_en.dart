@@ -367,6 +367,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playground_greetingSay => 'What shall we play?';
 
   @override
+  String get playground_moreSay => 'Here are more games!';
+
+  @override
+  String get playground_firstSay => 'Let\'s look at the first games!';
+
+  @override
   String get playground_title => 'Playground';
 
   @override

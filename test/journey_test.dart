@@ -1,5 +1,5 @@
 // 앱 전체를 아이와 부모님처럼 눌러서 끝까지 도는 점검.
-// 첫 실행 → 친구·이름 → 홈 → 다섯 놀이의 모든 단계(정답·오답) → 결과 → 상점·내 캐릭터 → 탈것 꾸미기
+// 첫 실행 → 친구·이름 → 홈 → 모든 놀이의 모든 단계(정답·오답) → 결과 → 상점·내 캐릭터 → 탈것 꾸미기
 // → 설정(부모 확인, 백업·복원) → 다시 켜기. 예외·넘침·눌리지 않는 버튼·나갈 수 없는 화면이 있으면 실패한다.
 import 'package:alokdalok/app.dart';
 import 'package:alokdalok/data/item_catalog.dart';
@@ -188,8 +188,11 @@ class Journey {
   Future<void> playAll() async {
     await press(l.home_playground);
     here<PlaygroundScreen>();
-    for (final kind in GameKind.values) {
+    for (final kind in GameKind.playable(code)) {
       at = '${kind.name} 단계 고르기';
+      if (button(kind.title).evaluate().isEmpty) {
+        await press(l.common_nextPage);
+      }
       await press(kind.title);
       await press(l.stage_card(1));
       for (var stage = 1; stage <= kind.stageCount; stage++) {
@@ -372,7 +375,7 @@ class Journey {
     await launch();
     here<HomeScreen>();
     expect(SaveData.decode(storage.raw).encode(), saved);
-    for (final k in GameKind.values) {
+    for (final k in GameKind.playable(code)) {
       expect(s.clearedStages(k).length, k.stageCount);
     }
   }

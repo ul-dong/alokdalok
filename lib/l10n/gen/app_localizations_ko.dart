@@ -356,6 +356,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playground_greetingSay => '뭘 하고 놀까요?';
 
   @override
+  String get playground_moreSay => '다른 놀이도 있어요!';
+
+  @override
+  String get playground_firstSay => '앞에 있는 놀이를 볼까요?';
+
+  @override
   String get playground_title => '놀이터';
 
   @override

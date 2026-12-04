@@ -1,0 +1,301 @@
+// 한글·셈·시계·동전 놀이: 문제 생성, 판정, 저장(v11), 언어별 숨김, 화면 흐름
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:alokdalok/data/stages.dart';
+import 'package:alokdalok/games/common/pick_game.dart';
+import 'package:alokdalok/games/common/quiz_widgets.dart';
+import 'package:alokdalok/games/game_entry.dart';
+import 'package:alokdalok/games/hangul_game/hangul_round.dart';
+import 'package:alokdalok/games/number_game/choice_reader.dart';
+import 'package:alokdalok/l10n/l10n.dart';
+import 'package:alokdalok/screens/playground_screen.dart';
+import 'package:alokdalok/services/audio_service.dart';
+import 'package:alokdalok/services/game_state.dart';
+import 'package:alokdalok/services/save_data.dart';
+import 'package:alokdalok/widgets/common.dart';
+import 'package:alokdalok/widgets/paged_grid.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'l10n_screens.dart';
+import 'new_games.dart';
+
+final _newGames = GameKind.values.skip(5).toList();
+
+/// 단계별로 씨앗 200개 × 이어지는 문제 5개
+void _everyQuestion(void Function(GameKind, int stage, PickQuestion) check) {
+  for (var seed = 0; seed < 200; seed++) {
+    for (final e in pickQuestions(Random(seed)).entries) {
+      for (final q in e.value) {
+        check(e.key.$1, e.key.$2, q);
+      }
+    }
+  }
+}
+
+Future<void> _wait(WidgetTester t, int ms) async {
+  for (var i = 0; i < ms ~/ 100; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  tearDown(() => L10n.use(AppLanguage.fallback));
+
+  group('문제 만들기', () {
+    test('보기는 2~4개, 모두 다르고 정답은 하나, 단계는 5개씩', () {
+      for (final g in _newGames) {
+        expect(g.stageCount, 5, reason: g.name);
+      }
+      _everyQuestion((g, stage, q) {
+        final why = '${g.name} $stage';
+        expect(q.choiceCount, inInclusiveRange(2, 4), reason: why);
+        expect(q.answerIndex, inInclusiveRange(0, q.choiceCount - 1));
+        final lines = {for (var i = 0; i < q.choiceCount; i++) q.choiceLine(i)};
+        expect(lines, hasLength(q.choiceCount), reason: '$why $lines');
+      });
+    });
+
+    test('바로 앞과 똑같은 문제는 내지 않고, 정답 자리는 골고루', () {
+      final seen = <(GameKind, int), Set<int>>{};
+      for (var seed = 0; seed < 100; seed++) {
+        for (final e in pickQuestions(Random(seed)).entries) {
+          for (final (i, q) in e.value.indexed) {
+            seen.putIfAbsent(e.key, () => {}).add(q.answerIndex);
+            if (i == 0) continue;
+            final p = e.value[i - 1];
+            expect(
+              (q.prompt, q.choiceLine(q.answerIndex)),
+              isNot((p.prompt, p.choiceLine(p.answerIndex))),
+              reason: '${e.key}',
+            );
+          }
+        }
+      }
+      for (final e in seen.entries) {
+        expect(e.value.length, greaterThanOrEqualTo(2), reason: '${e.key}');
+      }
+    });
+
+    test('판정: 틀려도 깎지 않고 힌트, 두 번 틀리면 정답이 빛나고, 맞히면 끝', () {
+      final q = pickQuestions(Random(1))[(GameKind.hangul, 5)]!.first;
+      final r = PickRound(q);
+      final wrong = [
+        for (var i = 0; i < q.choiceCount; i++)
+          if (i != q.answerIndex) i,
+      ];
+      expect(r.answer(-1), AnswerOutcome.ignored);
+      expect(r.answer(q.choiceCount), AnswerOutcome.ignored);
+      expect(r.answer(wrong[0]), AnswerOutcome.wrong);
+      expect(r.answer(wrong[0]), AnswerOutcome.ignored);
+      expect((r.showHint, r.highlightAnswer, r.firstTry), (true, false, false));
+      expect(r.answer(wrong[1]), AnswerOutcome.wrong);
+      expect(r.highlightAnswer, isTrue);
+      expect(r.answer(q.answerIndex), AnswerOutcome.correct);
+      expect(r.answer(q.answerIndex), AnswerOutcome.ignored);
+    });
+  });
+
+  group('한글 놀이', () {
+    test('같은 글자 → 들은 글자 → 그림의 첫 글자 순서', () {
+      expect(
+        [for (final s in Stages.hangul) s.ask],
+        [
+          HangulAsk.same,
+          HangulAsk.same,
+          HangulAsk.heard,
+          HangulAsk.heard,
+          HangulAsk.first,
+        ],
+      );
+    });
+
+    test('그림 낱말은 그 글자로 시작한다', () {
+      for (final l in HangulLetter.values) {
+        expect(l.word == null, l.pic == null);
+        if (l.word != null) expect(l.word, startsWith(l.text));
+      }
+    });
+
+    test('글로는 답을 알 수 없고, 읽어 주기는 첫 글자 찾기에서만', () {
+      _everyQuestion((g, _, q) {
+        if (q is! HangulQuestion) return;
+        expect(q.readsChoices, q.ask == HangulAsk.first);
+        if (q.ask != HangulAsk.same) expect(q.answer.word, isNotNull);
+        if (q.ask == HangulAsk.first) {
+          // 문제는 낱말만 말하고 답 글자를 따로 말하지 않는다
+          expect(q.prompt.split(' '), isNot(contains(q.answer.text)));
+        }
+      });
+    });
+  });
+
+  group('저장 v11과 예전 진행', () {
+    test('v10 저장값: 다섯 놀이의 진행은 그대로, 새 놀이는 1단계부터', () {
+      final d = SaveData.fromJson(
+        SaveData.migrate({
+          'version': 10,
+          'nickname': '보리',
+          'coins': 42,
+          'numberStageUnlocked': 6,
+          'numberStageCleared': [1, 2, 3, 4, 5],
+          'matchStageUnlocked': 3,
+          'matchStageCleared': [1, 2],
+          'lastGame': 'match',
+          'lastStage': 3,
+        }),
+      );
+      expect(
+        (d.coins, d.numberStageUnlocked, d.matchStageUnlocked),
+        (42, 6, 3),
+      );
+      expect(d.numberStageCleared, {1, 2, 3, 4, 5});
+      expect((d.lastGame, d.lastStage), ('match', 3));
+      expect(d.plays, isEmpty);
+    });
+
+    test('새 놀이 진행은 저장하고 다시 읽으며, 이상한 값은 걸러 낸다', () {
+      final d = SaveData.initial();
+      for (final g in _newGames) {
+        d.play(g.name)
+          ..unlocked = 3
+          ..cleared.addAll({1, 2});
+      }
+      final back = SaveData.decode(d.encode());
+      for (final g in _newGames) {
+        expect(back.play(g.name).unlocked, 3, reason: g.name);
+        expect(back.play(g.name).cleared, {1, 2}, reason: g.name);
+      }
+      final json = jsonDecode(d.encode()) as Map<String, Object?>;
+      for (final bad in [
+        'x',
+        [1],
+        {'hangul': 'x', '없는 놀이': <String, Object?>{}},
+        {
+          'hangul': {
+            'unlocked': 99,
+            'cleared': [0, 1, 'a', 77],
+          },
+        },
+      ]) {
+        final got = SaveData.decode(jsonEncode({...json, 'plays': bad}));
+        final p = got.play('hangul');
+        expect(p.unlocked, inInclusiveRange(1, 5), reason: '$bad');
+        expect(p.cleared.difference({1, 2, 3, 4, 5}), isEmpty, reason: '$bad');
+        expect(got.plays.containsKey('없는 놀이'), isFalse);
+      }
+    });
+  });
+
+  group('영어에서는 한글 놀이를 숨긴다', () {
+    test('놀이터 쪽과 또 하기', () async {
+      final s = await l10nState('en');
+      L10n.use(const Locale('en'));
+      expect(
+        PlaygroundScreen.pages.expand((p) => p),
+        isNot(contains(GameKind.hangul)),
+      );
+      await s.rememberPlay(GameKind.hangul, 2);
+      expect(s.lastGame, isNull);
+      L10n.use(const Locale('ko'));
+      expect(s.lastGame, GameKind.hangul);
+      expect(PlaygroundScreen.pages.first, GameKind.values.take(5));
+      expect(
+        PlaygroundScreen.pages.expand((p) => p),
+        unorderedEquals(GameKind.values),
+      );
+    });
+  });
+
+  group('화면', () {
+    for (final g in _newGames) {
+      for (var stage = 1; stage <= 5; stage++) {
+        testWidgets('${g.name} $stage: 듣고, 틀리고, 맞히면 다음 문제', (t) async {
+          t.view.physicalSize = const Size(844, 390);
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.reset);
+          final s = await l10nState('ko');
+          final audio = s.audio as RecordingAudio;
+          await t.pumpWidget(
+            l10nApp(s, gameScreen(g, stage, random: Random(stage)), 'ko'),
+          );
+          await _wait(t, 1500);
+          final dynamic game = t.state(
+            find.byWidgetPredicate((w) => w is PickGame),
+          );
+          PickQuestion question() => game.round.question as PickQuestion;
+          final q = question();
+          expect(audio.spoken.join(' '), contains(q.prompt));
+          // 머뭇거리면: 읽어 주는 문제만 보기를 왼쪽부터 읽는다
+          audio.spoken.clear();
+          await _wait(t, 12000);
+          expect(
+            audio.spoken,
+            q.readsChoices
+                ? [for (var i = 0; i < q.choiceCount; i++) q.choiceLine(i)]
+                : isEmpty,
+          );
+          // 칸은 60px 이상
+          for (final e in find.byType(QuizTile).evaluate()) {
+            expect(e.size!.shortestSide, greaterThanOrEqualTo(60));
+          }
+          final coins = s.coins;
+          audio.spoken.clear();
+          await t.tap(find.byType(QuizTile).at(q.answerIndex == 0 ? 1 : 0));
+          await _wait(t, 600);
+          expect(audio.spoken.first, q.wrongLine(q.answerIndex == 0 ? 1 : 0));
+          expect(s.coins, coins, reason: '틀려도 그대로');
+          // 설명하는 사이에도 바로 다시 고를 수 있다
+          await t.tap(find.byType(QuizTile).at(q.answerIndex));
+          await _wait(t, 15000);
+          expect(s.coins, greaterThan(coins));
+          expect(audio.spoken, contains(q.praise));
+          expect(identical(question(), q), isFalse, reason: '다음 문제');
+          expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox());
+          await t.pump(const Duration(seconds: 20));
+        });
+      }
+    }
+
+    testWidgets('다시 듣기: 첫 글자 문제는 이어서 보기를 읽는다', (t) async {
+      final s = await l10nState('ko');
+      await t.pumpWidget(
+        l10nApp(s, gameScreen(GameKind.hangul, 5, random: Random(1)), 'ko'),
+      );
+      await _wait(t, 1500);
+      final audio = s.audio as RecordingAudio;
+      audio.spoken.clear();
+      await t.tap(find.byType(ReplayButton));
+      await _wait(t, 3500);
+      expect(audio.spoken, hasLength(4));
+      expect(find.byType(ChoiceReader), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 12));
+    });
+
+    testWidgets('놀이터: 큰 화살표로 쪽을 넘기고 화살표도 말한다', (t) async {
+      final s = await l10nState('ko');
+      await t.pumpWidget(l10nApp(s, const PlaygroundScreen(), 'ko'));
+      await _wait(t, 800);
+      final audio = s.audio as RecordingAudio;
+      expect(t.getSize(find.byType(PageArrow)).shortestSide, greaterThan(60));
+      audio.spoken.clear();
+      await turnTo(t, _newGames.first);
+      expect(audio.spoken, contains(L10n.current.playground_moreSay));
+      for (final g in _newGames) {
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is Pressable && w.semanticLabel == g.title,
+          ),
+          findsOneWidget,
+        );
+      }
+      await turnTo(t, GameKind.number);
+      expect(audio.spoken, contains(L10n.current.playground_firstSay));
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 12));
+    });
+  });
+}

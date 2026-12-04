@@ -127,6 +127,7 @@ class KoreanPhrases extends Phrases {
     GameKind.shape => '모양 놀이',
     GameKind.size => '크기 놀이',
     GameKind.match => '짝 맞추기',
+    GameKind.hangul => '한글 놀이',
   };
 
   @override

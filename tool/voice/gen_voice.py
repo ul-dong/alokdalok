@@ -93,7 +93,8 @@ if todo:
         # MeloTTS 가 어떤 문장(s, sh, ch 가 많은 짧은 말)은 쉰 소리로 만든다.
         # 정해 둔 씨앗들로 다시 만들어 보고 가장 맑은(HNR 높은) 것을 고른다 (늘 같은 순서라 결과도 같다).
         best = None
-        for seed in [child_voice.SEED] + child_voice.RETRY_SEEDS:
+        fixed = child_voice.LETTER_SEEDS.get(item["text"])
+        for seed in [fixed] if fixed else [child_voice.SEED] + child_voice.RETRY_SEEDS:
             y, sr = synth(item["text"], seed)
             z = child_voice.process(y, sr, item["text"], lang=lang)
             # mp3 로 바꾼 소리로도 튀는 곳을 다시 잰다 (점검 기준: 6반음, 3곳 이상이면 탈락)

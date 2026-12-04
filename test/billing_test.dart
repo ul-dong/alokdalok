@@ -70,7 +70,11 @@ SaveData _allOpen() => SaveData.initial()
   ..colorStageUnlocked = 5
   ..shapeStageUnlocked = 5
   ..sizeStageUnlocked = 5
-  ..matchStageUnlocked = 5;
+  ..matchStageUnlocked = 5
+  ..plays.addAll({
+    for (final g in GameKind.values.skip(5))
+      g.name: PlayProgress()..unlocked = g.stageCount,
+  });
 
 Widget _wrap(GameState s, Widget home) => l10nApp(s, home, 'ko');
 
@@ -189,7 +193,7 @@ void main() {
   });
 
   group('플래그 켜짐 + 해금 없음: 무료 범위만', () {
-    test('무료 범위: 숫자 1~3, 색깔 1~2, 모양·크기·짝 1단계', () async {
+    test('무료 범위: 숫자 1~3, 색깔 1~2, 모양·크기·짝과 새 놀이 1단계', () async {
       final storage = MemoryStorage()
         ..raw = (_allOpen()..keepStages = {for (final g in GameKind.values) g.name: 1})
             .encode();
@@ -200,6 +204,10 @@ void main() {
       expect(s.unlockedStage(GameKind.shape), 1);
       expect(s.unlockedStage(GameKind.size), 1);
       expect(s.unlockedStage(GameKind.match), 1);
+      for (final g in GameKind.values.skip(5)) {
+        expect(s.unlockedStage(g), 1, reason: g.name);
+        expect(s.stageNeedsUnlock(g, 2), isTrue, reason: g.name);
+      }
       expect(s.progressStage(GameKind.number), 8, reason: '깬 기록은 그대로');
       expect(s.stageNeedsUnlock(GameKind.number, 3), isFalse);
       expect(s.stageNeedsUnlock(GameKind.number, 4), isTrue);
@@ -603,7 +611,7 @@ void main() {
         'keepStages': {'number': 8},
         'unlocked': true,
       });
-      expect(json['version'], 10);
+      expect(json['version'], SaveData.currentVersion);
       expect(json['unlocked'], isFalse);
       expect(json.containsKey('keepStages'), isFalse);
       final d = SaveData.fromJson(json);
@@ -615,7 +623,6 @@ void main() {
 
     test('새로 설치: 산 기록 없음', () {
       final d = SaveData.decode(null);
-      expect(SaveData.currentVersion, 10);
       expect(d.unlocked, isFalse);
       expect(d.keepStages, isNull);
     });

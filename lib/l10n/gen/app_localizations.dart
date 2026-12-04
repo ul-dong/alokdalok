@@ -740,6 +740,18 @@ abstract class AppLocalizations {
   /// **'뭘 하고 놀까요?'**
   String get playground_greetingSay;
 
+  /// [음성] 놀이터 다음 쪽 화살표
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 놀이도 있어요!'**
+  String get playground_moreSay;
+
+  /// [음성] 놀이터 앞 쪽 화살표
+  ///
+  /// In ko, this message translates to:
+  /// **'앞에 있는 놀이를 볼까요?'**
+  String get playground_firstSay;
+
   /// No description provided for @playground_title.
   ///
   /// In ko, this message translates to:

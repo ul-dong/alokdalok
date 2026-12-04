@@ -39,6 +39,8 @@ class EnVoiceLines {
       l.zodiac_askSay,
       l.nickname_askSay,
       l.playground_greetingSay,
+      l.playground_moreSay,
+      l.playground_firstSay,
       l.stage_lockedSay,
       l.number_countTogetherSay,
       l.game_praiseSay,
@@ -137,7 +139,7 @@ class EnVoiceLines {
     for (final z in Zodiac.values) {
       out.add(p.friendHello(z));
     }
-    for (final g in GameKind.values) {
+    for (final g in GameKind.playable('en')) {
       out
         ..add(p.gameInvite(g))
         ..add(p.gameNameLine(g));

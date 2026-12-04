@@ -18,7 +18,7 @@ double quizPromptSize(double cardHeight) =>
 double quizHeaderHeight(double cardHeight) =>
     (cardHeight * .22).clamp(68.0, 132.0).toDouble();
 
-/// 다섯 놀이가 함께 쓰는 문제 카드.
+/// 모든 놀이가 함께 쓰는 문제 카드.
 /// 위 줄: 왼쪽에 큰 노란 "다시 듣기", 그 옆에 그림 힌트(나올 때만)와 문제 글(부모님용).
 /// 아래: 남은 자리 전체가 보기 ([body]).
 class QuizCard extends StatelessWidget {
@@ -281,10 +281,12 @@ class QuizGrid extends StatelessWidget {
     required this.count,
     required this.builder,
     this.gap = 12,
+    this.maxRows = TileGrid.quizMaxRows,
   });
 
   final int count;
   final double gap;
+  final int maxRows;
 
   /// (위치, 칸 너비, 칸 높이) → 보기
   final Widget Function(int index, double w, double h) builder;
@@ -306,7 +308,7 @@ class QuizGrid extends StatelessWidget {
         c.biggest,
         gap: gap,
         maxTile: maxTile,
-        maxRows: TileGrid.quizMaxRows,
+        maxRows: maxRows,
       );
       double cell(double space, int n, double stretch) =>
           max(g.tile, min((space - gap * (n - 1)) / n, g.tile * stretch));

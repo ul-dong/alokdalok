@@ -89,6 +89,7 @@ class EnglishPhrases extends Phrases {
     GameKind.shape => 'Shapes',
     GameKind.size => 'Sizes',
     GameKind.match => 'Matching',
+    GameKind.hangul => 'Hangul', // 영어에서는 보이지 않는다
   };
 
   /// 문장 속 동물 이름 (소문자)

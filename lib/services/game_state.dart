@@ -21,7 +21,21 @@ import 'save_data.dart';
 import 'storage_service.dart';
 
 /// 놀이 종류. 이 값 하나로 단계 고르기·놀이 화면을 연다 (`games/game_entry.dart`).
-enum GameKind { number, color, shape, size, match }
+enum GameKind {
+  number,
+  color,
+  shape,
+  size,
+  match,
+  hangul;
+
+  /// [code] 언어('ko'/'en')에서 놀 수 있는 놀이. 한글 놀이는 한국어에서만 보인다
+  /// (진행 기록은 그대로 남아 있어 한국어로 돌아오면 이어서 논다).
+  static List<GameKind> playable(String code) => [
+    for (final g in values)
+      if (code == 'ko' || g != hangul) g,
+  ];
+}
 
 extension GameKindInfo on GameKind {
   /// 화면에 쓰는 이름 (부모님용 보조 글자, 지금 언어)
@@ -34,6 +48,7 @@ extension GameKindInfo on GameKind {
     GameKind.shape => Stages.shape.length,
     GameKind.size => Stages.size.length,
     GameKind.match => Stages.match.length,
+    GameKind.hangul => Stages.hangul.length,
   };
 }
 
@@ -127,6 +142,7 @@ class GameState extends ChangeNotifier {
     GameKind.shape => _d.shapeStageUnlocked,
     GameKind.size => _d.sizeStageUnlocked,
     GameKind.match => _d.matchStageUnlocked,
+    _ => _d.plays[g.name]?.unlocked ?? 1,
   };
   Set<int> clearedStages(GameKind g) => Set.unmodifiable(_cleared(g));
   int stageCount(GameKind g) => g.stageCount;
@@ -137,6 +153,7 @@ class GameState extends ChangeNotifier {
     GameKind.shape => _d.shapeStageCleared,
     GameKind.size => _d.sizeStageCleared,
     GameKind.match => _d.matchStageCleared,
+    _ => _d.play(g.name).cleared,
   };
 
   void _setUnlocked(GameKind g, int stage) => switch (g) {
@@ -145,6 +162,7 @@ class GameState extends ChangeNotifier {
     GameKind.shape => _d.shapeStageUnlocked = stage,
     GameKind.size => _d.sizeStageUnlocked = stage,
     GameKind.match => _d.matchStageUnlocked = stage,
+    _ => _d.play(g.name).unlocked = stage,
   };
 
   bool owns(String itemId) => _d.owned.contains(itemId);
@@ -186,10 +204,10 @@ class GameState extends ChangeNotifier {
 
   // ---------- 또 하기 (홈의 가장 큰 자리) ----------
 
-  /// 마지막으로 시작한 놀이 (아직 없으면 null)
+  /// 마지막으로 시작한 놀이 (아직 없거나, 지금 언어에 없는 놀이면 null)
   GameKind? get lastGame {
     final name = _d.lastGame;
-    for (final g in GameKind.values) {
+    for (final g in GameKind.playable(L10n.code)) {
       if (g.name == name) return g;
     }
     return null;

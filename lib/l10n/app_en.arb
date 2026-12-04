@@ -107,6 +107,8 @@
   "nickname_randomHint": "Leave it empty and tap OK to get a random name",
   "nickname_parentNote": "For parents: please use a nickname, not a real name or contact info. It is saved only on this device and never sent anywhere. (Up to 8 letters or numbers)",
   "playground_greetingSay": "What shall we play?",
+  "playground_moreSay": "Here are more games!",
+  "playground_firstSay": "Let's look at the first games!",
   "playground_title": "Playground",
   "stage_lockedSay": "Let's play the step before first!",
   "stage_toPlayground": "To playground",

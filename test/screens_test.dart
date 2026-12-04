@@ -38,6 +38,8 @@ import 'package:alokdalok/widgets/screen_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'new_games.dart';
+
 Future<GameState> makeState() async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
   await s.load();
@@ -294,7 +296,7 @@ void main() {
       await s.completeSession(GameKind.color, 1);
       await t.pumpWidget(wrap(s, const PlaygroundScreen()));
       await settle(t);
-      for (final k in GameKind.values) {
+      for (final k in GameKind.values.take(PlaygroundScreen.firstPage)) {
         expect(pressable(k.title), findsOneWidget);
         expect(find.text(k.title), findsOneWidget, reason: '이름표');
       }
@@ -339,6 +341,7 @@ void main() {
         final s = await makeState();
         await t.pumpWidget(wrap(s, const PlaygroundScreen()));
         await settle(t);
+        await turnTo(t, k);
         audioOf(s).spoken.clear();
         await t.tap(find.text(k.title));
         await t.pump();

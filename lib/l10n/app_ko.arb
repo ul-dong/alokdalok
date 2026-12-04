@@ -191,6 +191,14 @@
   "@playground_greetingSay": {
     "description": "[음성] 말한다"
   },
+  "playground_moreSay": "다른 놀이도 있어요!",
+  "@playground_moreSay": {
+    "description": "[음성] 놀이터 다음 쪽 화살표"
+  },
+  "playground_firstSay": "앞에 있는 놀이를 볼까요?",
+  "@playground_firstSay": {
+    "description": "[음성] 놀이터 앞 쪽 화살표"
+  },
   "playground_title": "놀이터",
   "stage_lockedSay": "앞 단계를 먼저 놀아 볼까요?",
   "@stage_lockedSay": {

@@ -17,6 +17,8 @@ import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'new_games.dart';
+
 /// 홈 "또 하기"와 놀이터 길게 누르기 (2026-11-13 홈·놀이터 진입 개선)
 
 Future<GameState> makeState() async {
@@ -330,11 +332,11 @@ void main() {
       expect(LongPress.sayName, const Duration(milliseconds: 400));
     });
 
-    test('놀이 이름 문장 5개: "~야!" 말투, 음성 목록에 있다', () {
+    test('놀이 이름 문장: "~야!" 말투, 음성 목록에 있다', () {
       final lines = VoiceLines.all();
       expect(
         [for (final k in GameKind.values) k.nameLine],
-        ['숫자 놀이야!', '색깔 놀이야!', '모양 놀이야!', '크기 놀이야!', '짝 맞추기야!'],
+        ['숫자 놀이야!', '색깔 놀이야!', '모양 놀이야!', '크기 놀이야!', '짝 맞추기야!', '한글 놀이야!'],
       );
       for (final k in GameKind.values) {
         expect(lines, contains(k.nameLine));
@@ -347,6 +349,7 @@ void main() {
         final s = await makeState();
         await t.pumpWidget(wrap(s, const PlaygroundScreen()));
         await settle(t);
+        await turnTo(t, k);
         audioOf(s).spoken.clear();
         audioOf(s).played.clear();
         final ride = find.byWidgetPredicate(
@@ -392,6 +395,7 @@ void main() {
       await t.pumpWidget(wrap(s, const PlaygroundScreen()));
       await settle(t);
       for (final k in GameKind.values) {
+        await turnTo(t, k);
         expect(
           find.descendant(
             of: find.byWidgetPredicate(

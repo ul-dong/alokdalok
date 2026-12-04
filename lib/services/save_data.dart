@@ -15,6 +15,15 @@ typedef SaveJson = Map<String, Object?>;
 /// 저장값 한 단계 변환
 typedef SaveStep = SaveJson Function(SaveJson json);
 
+/// 놀이 하나의 진행: 열린 단계와 깬 단계
+class PlayProgress {
+  int unlocked = 1;
+  final Set<int> cleared = {};
+
+  /// 아직 논 적이 없는지 (저장하지 않아도 된다)
+  bool get fresh => unlocked == 1 && cleared.isEmpty;
+}
+
 /// 기기에 저장하는 모든 진행 데이터. 저장 형식이 바뀌면 [currentVersion]을 올리고
 /// [SaveData.migrate]에 변환 단계를 추가한다 (연령 모드, 프로필 기능 대비).
 class SaveData {
@@ -60,11 +69,13 @@ class SaveData {
     this.cameraPermission = 'unknown',
     this.unlocked = false,
     this.keepStages,
-  }) : shapeStageCleared = shapeStageCleared ?? {},
+    Map<String, PlayProgress>? plays,
+  }) : plays = plays ?? {},
+       shapeStageCleared = shapeStageCleared ?? {},
        sizeStageCleared = sizeStageCleared ?? {},
        matchStageCleared = matchStageCleared ?? {};
 
-  static const int currentVersion = 10;
+  static const int currentVersion = 11;
 
   String nickname;
 
@@ -88,6 +99,12 @@ class SaveData {
   Set<int> shapeStageCleared;
   Set<int> sizeStageCleared;
   Set<int> matchStageCleared;
+
+  /// 그 뒤에 더한 놀이(한글·셈·시계·동전)의 진행 (v11부터): 놀이 이름 → 진행.
+  /// 아직 놀지 않은 놀이는 없고, 1단계부터로 본다. 놀이를 더할 때는 [gameStageCounts]만 늘린다.
+  final Map<String, PlayProgress> plays;
+
+  PlayProgress play(String game) => plays.putIfAbsent(game, PlayProgress.new);
   int sessionsPlayed;
 
   /// 마지막으로 시작한 놀이 (`GameKind.name`, 예: 'number'). 홈의 "또 하기" 자리. v7부터.
@@ -104,6 +121,7 @@ class SaveData {
     'shape': Stages.shape.length,
     'size': Stages.size.length,
     'match': Stages.match.length,
+    'hangul': Stages.hangul.length,
   };
   int stars;
   bool voiceOn;
@@ -230,6 +248,14 @@ class SaveData {
     'shapeStageCleared': shapeStageCleared.toList()..sort(),
     'sizeStageCleared': sizeStageCleared.toList()..sort(),
     'matchStageCleared': matchStageCleared.toList()..sort(),
+    'plays': {
+      for (final e in plays.entries)
+        if (!e.value.fresh)
+          e.key: {
+            'unlocked': e.value.unlocked,
+            'cleared': e.value.cleared.toList()..sort(),
+          },
+    },
     'sessionsPlayed': sessionsPlayed,
     if (lastGame != null) 'lastGame': lastGame,
     if (lastGame != null) 'lastStage': lastStage,
@@ -308,6 +334,7 @@ class SaveData {
     _v7to8,
     _v8to9,
     _v9to10,
+    _v10to11,
   ];
 
   /// 매번 도는 정리 단계 (버전과 무관, 멱등)
@@ -385,8 +412,12 @@ class SaveData {
   // 버전 9: 1회 전체 해금 결제(기능 플래그, 기본 꺼짐)가 생겼다(2026-11-15). 예전 저장값에는 산 기록이
   // 없으므로 꺼짐. 기존 사용자 보호 단계(keepStages)는 결제가 처음 켜지는 실행에서 정하므로
   // 여기서는 비워 둔다(그때까지 더 깬 단계도 지킬 수 있게).
-  static SaveJson _v9to10(SaveJson json) => {...json, 'unlocked': false}
-    ..remove('keepStages');
+  static SaveJson _v9to10(SaveJson json) =>
+      {...json, 'unlocked': false}..remove('keepStages');
+
+  // 버전 10: 한글·셈·시계·동전 놀이가 생겼다(2026-12). 예전 놀이의 진행은 그대로 두고,
+  // 새 놀이는 기록 없이 1단계부터.
+  static SaveJson _v10to11(SaveJson json) => {...json, 'plays': {}};
 
   /// 없어진 탈것을 [Vehicles.retired]의 새 탈것으로 옮긴다: 가진 탈것, 타는 탈것,
   /// 붙인 스티커(새 탈것에 이미 있으면 합침), 칠한 색, 그 탈것용으로 산 색('paint_x@bicycle').
@@ -567,6 +598,17 @@ class SaveData {
     d.shapeStageCleared = _intSet(json['shapeStageCleared'], 1, maxShape);
     d.sizeStageCleared = _intSet(json['sizeStageCleared'], 1, maxSize);
     d.matchStageCleared = _intSet(json['matchStageCleared'], 1, maxMatch);
+    final plays = json['plays'];
+    if (plays is Map) {
+      for (final name in gameStageCounts.keys) {
+        final p = plays[name];
+        final max = gameStageCounts[name]!;
+        if (p is! Map) continue;
+        d.plays[name] = PlayProgress()
+          ..unlocked = _int(p['unlocked'], 1, 1, max)
+          ..cleared.addAll(_intSet(p['cleared'], 1, max));
+      }
+    }
     d.sessionsPlayed = _int(json['sessionsPlayed'], 0, 0, 1 << 30);
     final last = json['lastGame'];
     final lastMax = last is String ? gameStageCounts[last] : null;

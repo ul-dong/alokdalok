@@ -338,8 +338,11 @@ class PageArrow extends StatelessWidget {
     required this.onTap,
     this.enabled = true,
     this.size = 64,
+    this.speak,
   });
 
+  /// 누르면(꾹 눌러도) 하는 말. 없으면 말없이 넘긴다.
+  final String? speak;
   final bool forward;
   final VoidCallback onTap;
   final bool enabled;
@@ -352,6 +355,10 @@ class PageArrow extends StatelessWidget {
     child: Pressable(
       onTap: onTap,
       enabled: enabled,
+      speak: speak,
+      onLongPress: speak == null
+          ? null
+          : () => AppScope.read(context).audio.say(speak!),
       semanticLabel: forward
           ? context.l10n.common_nextPage
           : context.l10n.common_prevPage,

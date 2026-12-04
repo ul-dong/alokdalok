@@ -106,7 +106,7 @@ final l10nScreens = <L10nScreen>[
     setup: (s) => s.rememberPlay(GameKind.match, 2),
   ),
   L10nScreen('playground', () => const PlaygroundScreen()),
-  for (final g in GameKind.values)
+  for (final g in GameKind.playable('en'))
     L10nScreen('stage_${g.name}', () => StagePicker(game: g)),
   L10nScreen(
     'number',

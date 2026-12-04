@@ -22,6 +22,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'new_games.dart';
+
 /// 말한 것만 적어 두는 기기 음성
 class FakeTts implements SpeechEngine {
   String? language;
@@ -165,7 +167,8 @@ List<String> runtimeLines() {
   for (final z in Zodiac.values) {
     out.add(z.hello);
   }
-  for (final g in GameKind.values) {
+  out.addAll(pickGameLines(p.code));
+  for (final g in GameKind.playable(p.code)) {
     out
       ..add(g.invite)
       ..add(g.nameLine);
@@ -289,10 +292,20 @@ void main() {
       // 영어 녹음 팩: 녹음 문장은 조각, 아이 이름처럼 녹음 없는 문장은 en-US 기기 음성
       final en = VoicePack(enManifest(), folder: 'voice/en');
       expect(
-        DeviceAudio.route(en, 'Great job!', style: 'pack', locale: 'en').usesTts,
+        DeviceAudio.route(
+          en,
+          'Great job!',
+          style: 'pack',
+          locale: 'en',
+        ).usesTts,
         isFalse,
       );
-      final r4 = DeviceAudio.route(en, 'Hi, Bori!', style: 'pack', locale: 'en');
+      final r4 = DeviceAudio.route(
+        en,
+        'Hi, Bori!',
+        style: 'pack',
+        locale: 'en',
+      );
       expect(r4.usesTts, isTrue);
       expect(r4.ttsLanguage, 'en-US');
       // 녹음이 없는 한국어 문장(아이 이름 등)은 한국어 기기 음성

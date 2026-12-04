@@ -21,6 +21,8 @@ import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/voice_lines.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'new_games.dart';
+
 const _fixture = 'test/fixtures/voice_ko_snapshot.json';
 const _manifest = 'assets/voice/ko/manifest.json';
 
@@ -135,12 +137,20 @@ Map<String, Object?> build() {
   final lines = VoiceLines.all();
   final rounds = roundLines();
   final misc = miscLines();
-  final texts = <String>{...manifest.keys, ...lines, ...rounds, ...misc};
+  final picks = pickGameLines('ko').toSet().toList();
+  final texts = <String>{
+    ...manifest.keys,
+    ...lines,
+    ...rounds,
+    ...misc,
+    ...picks,
+  };
   return {
     'lines': lines,
     'sentences': VoiceLines.sentences(),
     'rounds': rounds,
     'misc': misc,
+    'picks': picks,
     'plans': {
       for (final t in texts)
         t: pack
@@ -159,7 +169,7 @@ void main() {
       file.writeAsStringSync(const JsonEncoder.withIndent(' ').convert(now));
     }
     final before = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
-    for (final key in ['lines', 'sentences', 'rounds', 'misc']) {
+    for (final key in ['lines', 'sentences', 'rounds', 'misc', 'picks']) {
       expect(now[key], before[key], reason: key);
     }
     final a = before['plans'] as Map<String, Object?>;

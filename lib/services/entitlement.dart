@@ -13,9 +13,7 @@ abstract final class FreeTier {
   static int stages(GameKind g) => switch (g) {
     GameKind.number => 3, // 8단계 중 1~3 (한 가지 물건 줄 맞춰 세기 전부)
     GameKind.color => 2, // 5단계 중 1~2
-    GameKind.shape => 1,
-    GameKind.size => 1,
-    GameKind.match => 1,
+    _ => 1,
   };
 
   /// 결제 없이 코인으로 살 수 있는 옷 테마 (상점 첫 탭, 5개)

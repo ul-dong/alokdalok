@@ -170,8 +170,46 @@ class MatchStage {
   int get cardCount => pairs * 2;
 }
 
+/// 한글 놀이에서 묻는 것
+enum HangulAsk {
+  /// 견본과 똑같은 글자 찾기 (보기만 해도 된다)
+  same,
+
+  /// 들은 글자 찾기 ("가방 할 때 가")
+  heard,
+
+  /// 그림 이름의 첫 글자 찾기
+  first,
+}
+
+/// 한글 놀이 단계 (한국어에서만).
+class HangulStage {
+  const HangulStage({
+    required this.id,
+    required this.ask,
+    required this.letters,
+    required this.choiceCount,
+  });
+
+  final int id;
+  final HangulAsk ask;
+
+  /// 가나다 순서로 앞에서부터 이만큼의 글자가 나온다
+  final int letters;
+  final int choiceCount;
+}
+
 class Stages {
   Stages._();
+
+  /// 한글 놀이: 같은 글자 찾기 → 들은 글자 찾기 → 그림 이름의 첫 글자
+  static const hangul = [
+    HangulStage(id: 1, ask: HangulAsk.same, letters: 5, choiceCount: 2),
+    HangulStage(id: 2, ask: HangulAsk.same, letters: 14, choiceCount: 3),
+    HangulStage(id: 3, ask: HangulAsk.heard, letters: 7, choiceCount: 2),
+    HangulStage(id: 4, ask: HangulAsk.heard, letters: 14, choiceCount: 4),
+    HangulStage(id: 5, ask: HangulAsk.first, letters: 14, choiceCount: 3),
+  ];
 
   static const number = [
     NumberStage(

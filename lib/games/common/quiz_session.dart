@@ -72,15 +72,18 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
   }
 
   /// 정답: 효과음 → 칭찬 → 코인 → (말이 끝나면) 다음 문제
+  ///
+  /// [explain]이 있으면 칭찬 대신 부른다 (같이 세고 칭찬까지 말한다).
   Future<void> onSolved({
     required bool firstTry,
     required String praise,
     GlobalKey? at,
+    Future<void> Function()? explain,
   }) async {
     busy = true;
     state.audio.play(Sfx.correct);
     HapticFeedback.lightImpact();
-    final speech = state.audio.say(praise);
+    final speech = explain?.call() ?? state.audio.say(praise);
     final amount = await state.rewardCorrect(firstTry: firstTry);
     if (!mounted) return;
     setState(() {
@@ -98,7 +101,7 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
           ? box.localToGlobal(box.size.center(Offset.zero))
           : null,
     );
-    unawaited(_afterSpeech(speech));
+    unawaited(_afterSpeech(speech, explain == null ? 6 : 25));
   }
 
   /// 오답: 혼내지 않고 "다시 찾아볼까요?" 하고 부드럽게 다시 이끈다.
@@ -109,10 +112,10 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
   }
 
   /// 칭찬을 끝까지 들려준 뒤 다음 문제로 (최소 1.6초는 기뻐할 시간)
-  Future<void> _afterSpeech(Future<void> speech) async {
+  Future<void> _afterSpeech(Future<void> speech, int seconds) async {
     final token = ++_nextToken;
     await Future.wait([
-      speech.timeout(const Duration(seconds: 6), onTimeout: () {}),
+      speech.timeout(Duration(seconds: seconds), onTimeout: () {}),
       Future<void>.delayed(const Duration(milliseconds: 1600)),
     ]);
     if (mounted && token == _nextToken) await _next();
