@@ -148,7 +148,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
                               ),
                               counterText: '',
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: Palette.inset,
                               contentPadding: const EdgeInsets.symmetric(
                                 vertical: 16,
                                 horizontal: 16,

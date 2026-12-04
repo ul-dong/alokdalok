@@ -163,10 +163,10 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
                           Expanded(
                             child: PillButton(
                               height: 52,
-                              color: group == g ? Palette.pink : Colors.white,
+                              color: group == g ? Palette.pink : Palette.inset,
                               edge: group == g
                                   ? const Color(0xFFD9799A)
-                                  : Palette.creamDeep,
+                                  : Palette.panelEdge,
                               semanticLabel: label,
                               onTap: () => setState(() => group = g),
                               child: FitBox(
@@ -329,7 +329,7 @@ class PageDots extends StatelessWidget {
               width: i == current ? 30 : 14,
               height: 14,
               decoration: BoxDecoration(
-                color: i == current ? Palette.pink : Palette.creamDeep,
+                color: i == current ? Palette.pink : Palette.panelEdge,
                 borderRadius: BorderRadius.circular(7),
               ),
             ),
@@ -368,13 +368,13 @@ class _TallArrow extends StatelessWidget {
           color: Palette.yellow,
           borderRadius: BorderRadius.circular(Radii.lg),
           boxShadow: const [
-            BoxShadow(color: Palette.coinDeep, offset: Offset(0, 5)),
+            BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
           ],
         ),
         child: Icon(
           forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
           size: 38,
-          color: Colors.white,
+          color: Palette.text,
         ),
       ),
     ),
@@ -390,10 +390,10 @@ class _NamePlate extends StatelessWidget {
     key: ZodiacPickerScreen.namePlateKey,
     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
     decoration: BoxDecoration(
-      color: Palette.cream,
+      color: Palette.panel,
       borderRadius: BorderRadius.circular(Radii.lg),
       boxShadow: const [
-        BoxShadow(color: Palette.creamDeep, offset: Offset(0, 4)),
+        BoxShadow(color: Palette.panelEdge, offset: Offset(0, 4)),
       ],
     ),
     // 칸 안에는 이름을 쓰지 않으니, 고른 친구 이름을 여기에 크게 쓴다
@@ -437,7 +437,7 @@ class ZodiacTile extends StatelessWidget {
         color: selected ? Palette.yellowSoft : Colors.white,
         borderRadius: BorderRadius.circular(Radii.md),
         border: Border.all(
-          color: selected ? Palette.yellow : Palette.creamDeep,
+          color: selected ? Palette.yellow : Palette.panelEdge,
           width: selected ? 5 : 3,
         ),
       ),

@@ -435,7 +435,7 @@ class ShrinkingRingPainter extends CustomPainter {
       o,
       r - stroke / 2,
       Paint()
-        ..color = Palette.creamDeep
+        ..color = Palette.panelEdge
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke,
     );
@@ -472,7 +472,7 @@ class WindowViewPainter extends CustomPainter {
     final inner = Rect.fromLTWH(frame, frame, w - frame * 2, h - frame * 2);
 
     // 창틀
-    c.drawRRect(outer, Paint()..color = const Color(0xFFD9B48F));
+    c.drawRRect(outer, Paint()..color = const Color(0xFFFFFFFF));
     c.save();
     c.clipRRect(RRect.fromRectAndRadius(inner, Radius.circular(w * .03)));
 
@@ -570,7 +570,7 @@ class WindowViewPainter extends CustomPainter {
     c.restore();
 
     // 창살 (가운데 십자)
-    final bar = Paint()..color = const Color(0xFFD9B48F);
+    final bar = Paint()..color = const Color(0xFFFFFFFF);
     c.drawRect(
       Rect.fromCenter(
         center: inner.center,
@@ -586,14 +586,6 @@ class WindowViewPainter extends CustomPainter {
         height: frame * .6,
       ),
       bar,
-    );
-    // 창틀 테두리
-    c.drawRRect(
-      outer.deflate(1.5),
-      Paint()
-        ..color = Palette.outlineSoft
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
     );
   }
 

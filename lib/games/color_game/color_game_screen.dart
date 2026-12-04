@@ -314,13 +314,7 @@ class _Swatch extends StatelessWidget {
       color: color,
       shape: BoxShape.circle,
       border: Border.all(color: Colors.white, width: 4),
-      boxShadow: const [
-        BoxShadow(
-          color: Palette.panelShadow,
-          blurRadius: 8,
-          offset: Offset(0, 4),
-        ),
-      ],
+      boxShadow: const [],
     ),
     child: Align(
       alignment: const Alignment(-.4, -.4),
@@ -364,25 +358,15 @@ class _ChoiceTile extends StatelessWidget {
       height: size * 1.1,
       padding: EdgeInsets.all(size * .08),
       decoration: BoxDecoration(
-        color: Palette.cream,
+        color: Palette.inset,
         borderRadius: BorderRadius.circular(size * .2),
         border: Border.all(
-          color: glow ? Palette.yellow : Colors.white,
+          color: glow ? Palette.yellow : Palette.inset,
           width: glow ? 6 : 4,
         ),
         boxShadow: [
-          const BoxShadow(color: Palette.creamDeep, offset: Offset(0, 6)),
-          if (glow)
-            const BoxShadow(
-              color: Color(0x88FFD45C),
-              blurRadius: 24,
-              spreadRadius: 4,
-            ),
-          const BoxShadow(
-            color: Palette.panelShadow,
-            blurRadius: 14,
-            offset: Offset(0, 8),
-          ),
+          const BoxShadow(color: Palette.panelEdge, offset: Offset(0, 6)),
+          if (glow) const BoxShadow(color: Color(0x88FFD45C), spreadRadius: 5),
         ],
       ),
       child: ObjectIcon(

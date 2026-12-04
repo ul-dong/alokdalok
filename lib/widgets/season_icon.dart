@@ -49,15 +49,7 @@ class _SeasonPainter extends CustomPainter {
     final u = s.width / 40;
     c.save();
     c.scale(u);
-    final main = dim ? Palette.creamDeep : SeasonIcon.colorOf(season);
-    final ol = Paint()
-      ..color = dim
-          ? Palette.outlineSoft.withValues(alpha: .4)
-          : Palette.outline
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
+    final main = dim ? Palette.panelEdge : SeasonIcon.colorOf(season);
     final fill = Paint()..color = main;
     const o = Offset(20, 20);
     switch (season) {
@@ -74,11 +66,10 @@ class _SeasonPainter extends CustomPainter {
           );
         }
         c.drawPath(petals, fill);
-        c.drawPath(petals, ol);
         c.drawCircle(
           o,
           5,
-          Paint()..color = dim ? Palette.cream : const Color(0xFFFFE08A),
+          Paint()..color = dim ? Palette.panel : const Color(0xFFFFE08A),
         );
       case Season.summer:
         for (var i = 0; i < 8; i++) {
@@ -93,7 +84,6 @@ class _SeasonPainter extends CustomPainter {
           );
         }
         c.drawCircle(o, 10.5, fill);
-        c.drawCircle(o, 10.5, ol);
       case Season.autumn:
         // 둥근 단풍잎 + 줄기
         final leaf = Path()
@@ -108,8 +98,14 @@ class _SeasonPainter extends CustomPainter {
           ..quadraticBezierTo(13, 10, 20, 4)
           ..close();
         c.drawPath(leaf, fill);
-        c.drawPath(leaf, ol);
-        c.drawLine(const Offset(20, 12), const Offset(20, 37), ol);
+        c.drawLine(
+          const Offset(20, 14),
+          const Offset(20, 36),
+          Paint()
+            ..color = Depth.edgeOf(main)
+            ..strokeWidth = 2.6
+            ..strokeCap = StrokeCap.round,
+        );
       case Season.winter:
         final line = Paint()
           ..color = main

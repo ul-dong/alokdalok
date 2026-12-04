@@ -293,7 +293,7 @@ class _VehicleShelfState extends State<_VehicleShelf> {
                             ? Colors.white
                             : Palette.mint,
                         edge: state.ride == picked.id
-                            ? Palette.creamDeep
+                            ? Palette.panelEdge
                             : const Color(0xFF6DB894),
                         glow: state.ride != picked.id,
                         onTap: () {
@@ -374,14 +374,14 @@ class _VehicleCard extends StatelessWidget {
           : vehicle.name,
       child: Container(
         decoration: BoxDecoration(
-          color: Palette.cream,
+          color: Palette.panel,
           borderRadius: BorderRadius.circular(Radii.md),
           border: Border.all(
             color: selected ? Palette.pink : Colors.white,
             width: selected ? 5 : 3,
           ),
           boxShadow: const [
-            BoxShadow(color: Palette.creamDeep, offset: Offset(0, 4)),
+            BoxShadow(color: Palette.panelEdge, offset: Offset(0, 4)),
           ],
         ),
         padding: const EdgeInsets.all(4),
@@ -433,7 +433,7 @@ class _Empty extends StatelessWidget {
           const SizedBox(height: 12),
           PillButton(
             color: Palette.yellow,
-            edge: Palette.coinDeep,
+            edge: Palette.yellowDeep,
             onTap: onShop,
             semanticLabel: context.l10n.character_goShop,
             child: Row(

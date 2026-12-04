@@ -252,7 +252,7 @@ class SettingsScreen extends StatelessWidget {
 }
 
 /// 부모님 화면 배경: 아이 화면보다 차분한 크림빛
-const _bg = Color(0xFFF7F3EC);
+const _bg = Color(0xFFEDF4FC);
 
 /// 차분한 흰 카드 (부모님 화면용: 두꺼운 입체 대신 얇은 테두리와 옅은 그림자).
 /// 여러 줄이면 사이에 가는 줄을 긋는다.
@@ -267,13 +267,9 @@ class _Panel extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(Radii.lg),
-      border: Border.all(color: const Color(0xFFEDE3D3), width: 1.5),
+      border: Border.all(color: const Color(0xFFD6E3F2), width: 1.5),
       boxShadow: const [
-        BoxShadow(
-          color: Color(0x142E1A0E),
-          blurRadius: 10,
-          offset: Offset(0, 3),
-        ),
+        BoxShadow(color: Color(0x1433305A), offset: Offset(0, 3)),
       ],
     ),
     clipBehavior: Clip.antiAlias,
@@ -286,7 +282,7 @@ class _Panel extends StatelessWidget {
               height: 1,
               thickness: 1,
               indent: 70,
-              color: Color(0xFFF0E8DB),
+              color: Color(0xFFE3ECF6),
             ),
           children[i],
         ],
@@ -306,7 +302,7 @@ class _TileIcon extends StatelessWidget {
     width: 40,
     height: 40,
     decoration: BoxDecoration(
-      color: on ? Palette.pinkSoft : const Color(0xFFF2EDE5),
+      color: on ? Palette.pinkSoft : const Color(0xFFE9F0F8),
       shape: BoxShape.circle,
     ),
     child: Icon(
@@ -385,7 +381,7 @@ class _Switch extends StatelessWidget {
     padding: const EdgeInsets.all(4),
     alignment: value ? Alignment.centerRight : Alignment.centerLeft,
     decoration: BoxDecoration(
-      color: value ? const Color(0xFF6CC79E) : const Color(0xFFE2D9CC),
+      color: value ? const Color(0xFF6CC79E) : const Color(0xFFCBD8E7),
       borderRadius: BorderRadius.circular(19),
     ),
     child: Container(
@@ -514,12 +510,12 @@ class _Chip extends StatelessWidget {
         color: selected ? Palette.yellow : Colors.white,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: selected ? Palette.coinDeep : const Color(0xFFE6DCCB),
+          color: selected ? Palette.coinDeep : const Color(0xFFCBD8E7),
           width: selected ? 2 : 1.5,
         ),
         boxShadow: selected
-            ? Depth.flat(Palette.coinDeep, depth: 3)
-            : Depth.flat(const Color(0xFFEDE3D3), depth: 3),
+            ? Depth.flat(Palette.yellowDeep, depth: 3)
+            : Depth.flat(const Color(0xFFD6E3F2), depth: 3),
       ),
       child: Align(
         widthFactor: 1,
@@ -556,8 +552,8 @@ class _SmallButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: const Color(0xFFE6DCCB), width: 1.5),
-        boxShadow: Depth.flat(const Color(0xFFEDE3D3), depth: 3),
+        border: Border.all(color: const Color(0xFFCBD8E7), width: 1.5),
+        boxShadow: Depth.flat(const Color(0xFFD6E3F2), depth: 3),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1003,7 +999,7 @@ class _SheetDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: Palette.cream,
+    backgroundColor: Palette.panel,
     insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.xl),
@@ -1053,7 +1049,7 @@ class _BackupExportDialogState extends State<_BackupExportDialog> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(Radii.sm),
-          border: Border.all(color: Palette.creamDeep, width: 2),
+          border: Border.all(color: Palette.panelEdge, width: 2),
         ),
         child: SingleChildScrollView(
           child: SelectableText(
@@ -1096,7 +1092,7 @@ class _BackupExportDialogState extends State<_BackupExportDialog> {
           PillButton(
             height: 56,
             color: Palette.yellow,
-            edge: Palette.coinDeep,
+            edge: Palette.yellowDeep,
             semanticLabel: context.l10n.settings_copy,
             onTap: () async {
               await Clipboard.setData(ClipboardData(text: _code));
@@ -1229,7 +1225,7 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
           PillButton(
             height: 56,
             color: Palette.yellow,
-            edge: Palette.coinDeep,
+            edge: Palette.yellowDeep,
             semanticLabel: context.l10n.settings_restore,
             onTap: _restore,
             child: Text(

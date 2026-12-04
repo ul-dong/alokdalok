@@ -216,7 +216,7 @@ class _StageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final season = seasonForStage(id);
-    final face = open ? SeasonIcon.tintOf(season) : const Color(0xFFF4EFE6);
+    final face = open ? SeasonIcon.tintOf(season) : const Color(0xFFE6EEF8);
     return Pressable(
       onTap: onTap,
       semanticLabel: open
@@ -233,10 +233,9 @@ class _StageCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: highlight ? Palette.coinDeep : Palette.creamDeep,
+              color: highlight ? Palette.yellowDeep : Palette.panelEdge,
               offset: const Offset(0, Depth.edge),
             ),
-            Depth.softShadow,
           ],
         ),
         child: Column(
@@ -252,7 +251,7 @@ class _StageCard extends StatelessWidget {
                       height: 52,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: open ? Colors.white : Palette.creamDeep,
+                        color: open ? Colors.white : Palette.panelEdge,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: open
@@ -265,9 +264,7 @@ class _StageCard extends StatelessWidget {
                         '$id',
                         style: TextStyle(
                           fontSize: 30,
-                          color: open
-                              ? const Color(0xFFE0607E)
-                              : Palette.textSoft,
+                          color: open ? Palette.text : Palette.textSoft,
                           height: 1.1,
                         ),
                       ),

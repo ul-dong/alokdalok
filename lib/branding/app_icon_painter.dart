@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../core/palette.dart';
+/// 풍선 외곽선 (앱 아이콘에만 쓴다)
+const _ink = Color(0xFF7A4E36);
 
 /// 앱 아이콘: 풍선 3개 묶음 (이미지 에셋 없이 직접 그림).
 ///
@@ -19,7 +20,7 @@ class AppIconPainter extends CustomPainter {
   final bool drawBackground;
 
   /// 어댑티브 아이콘 배경 단색 (res/values/ic_launcher_background.xml 과 같은 값)
-  static const backgroundTop = Palette.skyTop; // #BFE3FA
+  static const backgroundTop = Color(0xFFBFE3FA); // #BFE3FA
   static const backgroundBottom = Color(0xFFEAF6FD);
 
   static const _base = 512.0;
@@ -48,7 +49,7 @@ class AppIconPainter extends CustomPainter {
 
     // 끈 3줄
     final string = Paint()
-      ..color = Palette.outline
+      ..color = _ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round;
@@ -74,7 +75,7 @@ class AppIconPainter extends CustomPainter {
     // 가운데(맨 뒤) → 왼쪽 → 오른쪽
     _balloon(
       canvas,
-      color: Palette.mint,
+      color: const Color(0xFF8ED6B5),
       knotTop: const Offset(256, 248),
       body: const Offset(256, 168),
       rx: 72,
@@ -85,7 +86,7 @@ class AppIconPainter extends CustomPainter {
     );
     _balloon(
       canvas,
-      color: Palette.pink,
+      color: const Color(0xFFF59AB5),
       knotTop: const Offset(180, 285),
       body: const Offset(180, 212),
       rx: 66,
@@ -96,7 +97,7 @@ class AppIconPainter extends CustomPainter {
     );
     _balloon(
       canvas,
-      color: Palette.yellow,
+      color: const Color(0xFFFFD45C),
       knotTop: const Offset(332, 285),
       body: const Offset(332, 212),
       rx: 66,
@@ -123,7 +124,7 @@ class AppIconPainter extends CustomPainter {
   }) {
     final fill = Paint()..color = color;
     Paint line(double w) => Paint()
-      ..color = Palette.outline
+      ..color = _ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = w
       ..strokeJoin = StrokeJoin.round;

@@ -267,13 +267,6 @@ class _Bubble extends StatelessWidget {
           bottomRight: Radius.circular(18),
           bottomLeft: Radius.circular(4),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Palette.panelShadow,
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
       ),
       child: Text(
         text,
@@ -330,7 +323,7 @@ class _RoadPainter extends CustomPainter {
   final double goalX;
   final double goalW;
 
-  static const ink = Color(0xFF5B4033);
+  static const ink = Palette.text;
 
   @override
   void paint(Canvas c, Size size) {
@@ -344,14 +337,7 @@ class _RoadPainter extends CustomPainter {
       h,
       Radius.circular(h * .19),
     );
-    c.drawRRect(road, Paint()..color = const Color(0xFFF0DDB2));
-    c.drawRRect(
-      road,
-      Paint()
-        ..color = const Color(0xFFDCC392)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
-    );
+    c.drawRRect(road, Paint()..color = const Color(0xFFFFF3D6));
     // 지나온 길은 진하게
     final passedTo = xFor(min(done, total));
     c.drawRRect(
@@ -362,11 +348,11 @@ class _RoadPainter extends CustomPainter {
         h - 4,
         Radius.circular(h * .17),
       ),
-      Paint()..color = const Color(0xFFFFE7A8),
+      Paint()..color = const Color(0xFFFFDD7D),
     );
     // 가운데 점선
     final dash = Paint()
-      ..color = Colors.white.withValues(alpha: .8)
+      ..color = const Color(0xFFEFDDB0)
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
     final midY = (roadTop + h) / 2;
@@ -379,7 +365,7 @@ class _RoadPainter extends CustomPainter {
         c,
         Offset(xFor(i), roadTop + 4),
         h * .5,
-        i <= done ? const Color(0xFFF59AB5) : const Color(0xFFE8DDCB),
+        i <= done ? const Color(0xFFF59AB5) : Palette.sky,
         '$i',
       );
     }
@@ -389,7 +375,7 @@ class _RoadPainter extends CustomPainter {
 
   void _flag(Canvas c, Offset base, double height, Color color, String label) {
     final pole = Paint()
-      ..color = ink
+      ..color = Palette.textSoft
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
     final top = base - Offset(0, height);
@@ -400,14 +386,6 @@ class _RoadPainter extends CustomPainter {
       ..lineTo(top.dx + 2, top.dy + height * .36)
       ..close();
     c.drawPath(flag, Paint()..color = color);
-    c.drawPath(
-      flag,
-      Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeJoin = StrokeJoin.round,
-    );
     final tp = TextPainter(
       text: TextSpan(
         text: label,
@@ -427,7 +405,7 @@ class _RoadPainter extends CustomPainter {
     final top = base.dy - h * .72;
     final post = Paint()
       ..color = ink
-      ..strokeWidth = 5
+      ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
     c.drawLine(Offset(left, base.dy), Offset(left, top), post);
     c.drawLine(Offset(right, base.dy), Offset(right, top), post);
@@ -450,21 +428,11 @@ class _RoadPainter extends CustomPainter {
             cell,
             cell,
           ),
-          Paint()
-            ..color = (row + col).isEven
-                ? Colors.white
-                : const Color(0xFF3D3D3D),
+          Paint()..color = (row + col).isEven ? Colors.white : Palette.text,
         );
       }
     }
     c.restore();
-    c.drawRRect(
-      RRect.fromRectAndRadius(banner, const Radius.circular(6)),
-      Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
-    );
     // 풍선 장식
     for (final (x, color) in [
       (left, const Color(0xFFF26B5E)),
@@ -474,13 +442,6 @@ class _RoadPainter extends CustomPainter {
       c.drawOval(
         Rect.fromCenter(center: o, width: h * .14, height: h * .17),
         Paint()..color = color,
-      );
-      c.drawOval(
-        Rect.fromCenter(center: o, width: h * .14, height: h * .17),
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
       );
     }
   }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../core/economy.dart';
+import '../../core/palette.dart';
 import '../../data/game_objects.dart';
 import '../../data/stages.dart';
 import '../../l10n/l10n.dart';
@@ -137,7 +138,6 @@ class _MatchGameScreenState extends State<MatchGameScreen>
               key: _tileKeys.putIfAbsent(i, GlobalKey.new),
               width: w,
               height: h,
-              color: const Color(0xFFFDEFF6),
               semanticLabel: context.l10n.match_card(board.labelOf(i)),
               selected: sel == i,
               done: round.matched.contains(i),
@@ -176,7 +176,7 @@ class MatchStageArt extends StatelessWidget {
       margin: const EdgeInsets.all(2),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDEFF6),
+        color: Palette.inset,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: Colors.white, width: 2),
       ),

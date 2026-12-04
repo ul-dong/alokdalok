@@ -12,7 +12,9 @@ ThemeData buildAppTheme() => ThemeData(
   pageTransitionsTheme: fadePageTransitions,
   colorScheme: ColorScheme.fromSeed(
     seedColor: Palette.pink,
-    surface: Palette.cream,
+    surface: Palette.panel,
+    onSurface: Palette.text,
+    onSurfaceVariant: Palette.textSoft,
   ),
   textTheme: const TextTheme().apply(
     bodyColor: Palette.text,

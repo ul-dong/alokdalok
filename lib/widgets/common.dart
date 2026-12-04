@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../core/palette.dart';
+import '../core/paper.dart';
 import '../core/slow_clock.dart';
 import '../l10n/l10n.dart';
 import '../services/audio_service.dart';
@@ -204,13 +205,13 @@ class _SayNameState extends State<SayName> {
   );
 }
 
-/// 크림색 둥근 카드 패널 (레퍼런스 스타일)
+/// 흰 색종이 둥근 카드 패널
 class CreamCard extends StatelessWidget {
   const CreamCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(18),
-    this.color = Palette.cream,
+    this.color = Palette.panel,
     this.radius = Radii.xl,
   });
 
@@ -225,8 +226,7 @@ class CreamCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: Colors.white.withValues(alpha: .7), width: 2),
-      boxShadow: Depth.raised(Palette.creamDeep),
+      boxShadow: Depth.raised(Palette.panelEdge),
     ),
     child: child,
   );
@@ -239,7 +239,7 @@ class PillButton extends StatelessWidget {
     required this.child,
     required this.onTap,
     this.color = Colors.white,
-    this.edge = Palette.creamDeep,
+    this.edge = Palette.panelEdge,
     this.height = 76,
     this.width,
     this.sound = Sfx.tap,
@@ -278,18 +278,13 @@ class PillButton extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(height / 2),
           border: Border.all(
-            color: glow ? Palette.yellow : Colors.white,
+            color: glow ? Palette.yellow : color,
             width: glow ? 5 : 3,
           ),
           boxShadow: [
             BoxShadow(color: edge, offset: const Offset(0, Depth.edge)),
-            Depth.softShadow,
             if (glow)
-              const BoxShadow(
-                color: Color(0x88FFD45C),
-                blurRadius: 22,
-                spreadRadius: 4,
-              ),
+              const BoxShadow(color: Color(0x88FFD45C), spreadRadius: 5),
           ],
         ),
         child: width != null ? child : Align(widthFactor: 1, child: child),
@@ -306,7 +301,7 @@ class RoundIconButton extends StatelessWidget {
     required this.onTap,
     this.size = 72,
     this.label,
-    this.color = Palette.cream,
+    this.color = Palette.panel,
     this.speakLabel = false,
   });
 
@@ -330,10 +325,8 @@ class RoundIconButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
         boxShadow: Depth.raised(
-          color == Palette.cream ? Palette.creamDeep : Depth.edgeOf(color),
-          depth: 5,
+          color == Palette.panel ? Palette.panelEdge : Depth.edgeOf(color),
         ),
       ),
       child: Icon(icon, size: size * .48, color: Palette.text),
@@ -414,33 +407,33 @@ class _StarPainter extends CustomPainter {
     for (var i = 0; i < 10; i++) {
       final a = -pi / 2 + i * pi / 5;
       final rr = i.isEven ? r : r * .5;
-      final pt = Offset(r + cos(a) * rr, r * 1.06 + sin(a) * rr);
+      final pt = Offset(r + cos(a) * rr * .9, r * 1.06 + sin(a) * rr * .9);
       i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
     }
     p.close();
-    c.drawPath(p, Paint()..color = color);
-    c.drawPath(
-      p,
-      Paint()
-        ..color = Color.lerp(color, Palette.outline, .45)!
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * .12
-        ..strokeJoin = StrokeJoin.round,
-    );
+    // 모서리를 둥글린 별 + 오른쪽 아래 진한 면
+    final round = Paint()
+      ..color = Depth.edgeOf(color)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * .2
+      ..strokeJoin = StrokeJoin.round;
+    c.drawPath(p, round);
+    c.drawPath(p, paper(Depth.edgeOf(color)));
+    final up = p.shift(Offset(-r * .04, -r * .08));
+    c.drawPath(up, round..color = color);
+    c.drawPath(up, paper(color));
   }
 
   @override
   bool shouldRepaint(_StarPainter old) => old.color != color;
 }
 
-/// 상단 상태 칩(코인·별·발자국·화면 이름)의 공통 모양: 크림색 알약 + 흰 테두리 + 얇은 두께
-BoxDecoration chipDecoration({Color color = Palette.cream}) => BoxDecoration(
+/// 상단 상태 칩(코인·별·발자국·화면 이름)의 공통 모양: 흰 종이 알약 + 얇은 두께
+BoxDecoration chipDecoration({Color color = Palette.panel}) => BoxDecoration(
   color: color,
   borderRadius: BorderRadius.circular(100),
-  border: Border.all(color: Colors.white, width: 3),
   boxShadow: Depth.raised(
-    color == Palette.cream ? Palette.creamDeep : Depth.edgeOf(color),
-    depth: 5,
+    color == Palette.panel ? Palette.panelEdge : Depth.edgeOf(color),
   ),
 );
 
@@ -552,7 +545,7 @@ class PawIcon extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      painter: _PawPainter(filled ? Palette.pink : const Color(0xFFDCD2C2)),
+      painter: _PawPainter(filled ? Palette.pink : const Color(0xFFCFDDED)),
     ),
   );
 }
@@ -720,9 +713,9 @@ class _RotateHintState extends State<RotateHint> {
                 width: 70,
                 height: 120,
                 decoration: BoxDecoration(
-                  color: Palette.cream,
+                  color: Palette.panel,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Palette.outline, width: 5),
+                  border: Border.all(color: Palette.text, width: 5),
                 ),
                 child: const Center(child: StarIcon(size: 36)),
               ),

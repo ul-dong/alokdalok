@@ -8,7 +8,6 @@ import '../games/common/scene_game.dart';
 import '../l10n/l10n.dart';
 import '../l10n/phrases.dart';
 import '../services/audio_service.dart';
-import '../character/animal_painter.dart';
 import '../services/game_state.dart';
 import '../shop/item_widgets.dart';
 import '../shop/shop_screen.dart';
@@ -203,7 +202,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
           semanticLabel: m.name,
           child: Container(
             decoration: BoxDecoration(
-              color: Palette.cream,
+              color: Palette.panel,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: m.id == vehicleId ? Palette.yellow : Colors.white,
@@ -239,7 +238,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
           const SizedBox(height: 12),
           PillButton(
             color: Palette.yellow,
-            edge: Palette.coinDeep,
+            edge: Palette.yellowDeep,
             onTap: () => Navigator.of(context).pushReplacement(
               softRoute(const ShopScreen(startWithVehicles: true)),
             ),
@@ -436,7 +435,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                     child: PillButton(
                       height: 48,
                       color: on ? Palette.pink : Colors.white,
-                      edge: on ? const Color(0xFFD9718F) : Palette.creamDeep,
+                      edge: on ? const Color(0xFFD9718F) : Palette.panelEdge,
                       semanticLabel: label,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       onTap: onTap,
@@ -583,7 +582,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
         color: Colors.white,
         borderRadius: BorderRadius.circular(cell * .25),
         border: Border.all(
-          color: !eraser && k == kind ? Palette.pink : Palette.creamDeep,
+          color: !eraser && k == kind ? Palette.pink : Palette.panelEdge,
           width: !eraser && k == kind ? 4 : 2,
         ),
       ),
@@ -748,7 +747,7 @@ class _NeedCoins extends StatelessWidget {
                   value: (coins / price).clamp(0.0, 1.0),
                   minHeight: 10,
                   color: Palette.coin,
-                  backgroundColor: Palette.creamDeep,
+                  backgroundColor: Palette.panelEdge,
                 ),
               ),
             ],
@@ -787,7 +786,7 @@ class _PaintChip extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selected ? Palette.pink : Palette.creamDeep,
+          color: selected ? Palette.pink : Palette.panelEdge,
           width: selected ? 4 : 2,
         ),
       ),
@@ -800,7 +799,7 @@ class _PaintChip extends StatelessWidget {
             height: size * .6,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AnimalPainter.ink, width: 3),
+              border: Border.all(color: Palette.panelEdge, width: 3),
               gradient: RadialGradient(
                 center: const Alignment(-.35, -.4),
                 radius: .9,
@@ -817,7 +816,7 @@ class _PaintChip extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(
-                  color: Palette.cream,
+                  color: Palette.panel,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(

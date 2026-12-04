@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../character/character_view.dart';
 import '../character/zodiac.dart';
 import '../core/palette.dart';
+import '../core/paper.dart';
 import '../data/game_kinds.dart';
 import '../games/common/scene_game.dart';
 import '../games/game_entry.dart';
@@ -78,11 +79,18 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final last = state.lastGame;
+    final size = MediaQuery.sizeOf(context);
+    final tablet = size.height > size.width * .6;
     final playground = _MenuTile(
       label: context.l10n.home_playground,
-      color: const Color(0xFFD3F1E2),
-      // 아래 줄 작은 칸에서는 그림 두 개만 크게
-      art: _PlaygroundArt(compact: last != null),
+      color: const Color(0xFF8ED7F2),
+      hill: const Color(0xFFD9F2BE),
+      wide: last == null,
+      // 작은 칸과 휴대폰에서는 그림 두 개만 크게
+      art: _PlaygroundArt(
+        compact: last != null || !tablet,
+        stacked: last != null && tablet,
+      ),
       // 놀이터가 "뭘 하고 놀까요?"로 맞아 주니 버튼 이름은 읽지 않는다
       speakLabel: false,
       onTap: () => _go(const PlaygroundScreen()),
@@ -160,7 +168,10 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
                           : _MenuTile(
                               label: last.title,
                               semanticLabel: context.l10n.home_replay,
-                              color: last.tint,
+                              color: last.color,
+                              hill: last.tint,
+                              wide: true,
+                              icon: Icons.replay_rounded,
                               art: _ReplayArt(kind: last),
                               // 누르면 말 없이 바로 들어간다 (놀이가 문제를 읽어 준다)
                               speakLabel: false,
@@ -181,7 +192,8 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
                         Expanded(
                           child: _MenuTile(
                             label: context.l10n.home_character,
-                            color: const Color(0xFFD9ECFB),
+                            color: const Color(0xFFFFB8C9),
+                            hill: const Color(0xFFFFE6EC),
                             art: _FaceArt(zodiac: state.zodiac),
                             onTap: () => _go(const CharacterScreen()),
                           ),
@@ -190,7 +202,8 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
                         Expanded(
                           child: _MenuTile(
                             label: context.l10n.home_shop,
-                            color: const Color(0xFFFFEFC2),
+                            color: const Color(0xFFC8B8FF),
+                            hill: const Color(0xFFEDE7FF),
                             art: const _ShopArt(),
                             onTap: () => _go(const ShopScreen()),
                           ),
@@ -282,21 +295,33 @@ class _NamePill extends StatelessWidget {
   );
 }
 
+/// 홈의 큰 칸: 칸 색으로 꽉 찬 색종이 장면. 뒤에 연한 언덕이 있고 그림이 그 위에 선다.
+/// [wide]면 이름이 왼쪽, 그림이 오른쪽에 크게 온다.
 class _MenuTile extends StatelessWidget {
   const _MenuTile({
     required this.label,
     required this.color,
+    required this.hill,
     required this.art,
     required this.onTap,
     this.speakLabel = true,
     this.semanticLabel,
     this.onLongPress,
+    this.wide = false,
+    this.icon,
   });
 
   final String label;
   final Color color;
+
+  /// 그림 뒤 언덕 색
+  final Color hill;
   final Widget art;
   final VoidCallback onTap;
+  final bool wide;
+
+  /// [wide]에서 이름 위에 놓는 동그란 표시
+  final IconData? icon;
 
   /// 화면 읽기용 이름 (없으면 [label])
   final String? semanticLabel;
@@ -307,47 +332,138 @@ class _MenuTile extends StatelessWidget {
   /// 누르면 [label]을 말한다 (들어간 화면이 바로 인사하면 끈다)
   final bool speakLabel;
 
+  Widget _label(double height) => SizedBox(
+    height: height,
+    child: FitBox(
+      child: Text(
+        label,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: height * .78,
+          color: Palette.text,
+          height: 1.1,
+        ),
+      ),
+    ),
+  );
+
+  Widget _mark(double size) => Container(
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+    ),
+    child: Icon(icon, size: size * .7, color: Palette.text),
+  );
+
+  /// 큰 칸이 납작하면(휴대폰) 이름이 왼쪽, 그림이 오른쪽
+  Widget _side(BoxConstraints c) {
+    final h = c.maxHeight;
+    return Row(
+      children: [
+        SizedBox(width: h * .1),
+        Expanded(
+          flex: 4,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[_mark(h * .36), SizedBox(height: h * .05)],
+              _label(h * .27),
+            ],
+          ),
+        ),
+        Expanded(
+          flex: icon == null ? 9 : 7,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(h * .04, h * .1, h * .08, h * .08),
+            child: FittedBox(alignment: Alignment.bottomCenter, child: art),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 큰 칸이 높으면(태블릿) 그림을 가득 채우고 이름은 아래에
+  Widget _stacked(BoxConstraints c) {
+    final band = _TilePainter.bandOf(c.maxHeight) * 1.2;
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, c.maxHeight * .07, 16, 0),
+            child: FittedBox(alignment: Alignment.bottomCenter, child: art),
+          ),
+        ),
+        SizedBox(
+          height: band,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                _mark(band * .72),
+                const SizedBox(width: Gaps.md),
+              ],
+              Flexible(child: _label(band * .74)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 작은 칸: 아래 색 띠에 이름, 그 위에 그림이 선다
+  Widget _tall(BoxConstraints c) {
+    final band = _TilePainter.bandOf(c.maxHeight);
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(8, c.maxHeight * .07, 8, 0),
+            child: FittedBox(alignment: Alignment.bottomCenter, child: art),
+          ),
+        ),
+        SizedBox(
+          height: band,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Center(child: _label(band * .84)),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
     onLongPress: onLongPress,
     semanticLabel: semanticLabel ?? label,
     speak: speakLabel ? label : null,
-    child: Container(
+    child: DecoratedBox(
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: Colors.white, width: 4),
+        borderRadius: BorderRadius.circular(wide ? Radii.xl : Radii.lg),
         boxShadow: Depth.raised(Depth.edgeOf(color)),
       ),
       child: LayoutBuilder(
-        builder: (context, c) {
-          // 큰 화면에서는 그림과 글자도 같이 커진다 (빈 칸이 생기지 않게)
-          final labelH = (c.maxHeight * .2).clamp(26.0, 46.0);
-          final pad = (c.maxHeight * .06).clamp(4.0, 16.0);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(pad, pad, pad, pad * .7),
-            child: Column(
-              children: [
-                Expanded(
-                  child: FittedBox(fit: BoxFit.contain, child: art),
-                ),
-                SizedBox(height: pad * .4),
-                SizedBox(
-                  height: labelH,
-                  child: FitBox(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: labelH * .72,
-                        color: Palette.text,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+        builder: (_, c) {
+          final side = wide && c.maxHeight < c.maxWidth * .45;
+          return CustomPaint(
+            painter: _TilePainter(
+              color: color,
+              hill: hill,
+              ground: !wide
+                  ? _TileGround.band
+                  : side
+                  ? _TileGround.side
+                  : _TileGround.stacked,
+              leftEdge: icon == null ? .24 : .34,
             ),
+            child: !wide
+                ? _tall(c)
+                : side
+                ? _side(c)
+                : _stacked(c),
           );
         },
       ),
@@ -355,143 +471,134 @@ class _MenuTile extends StatelessWidget {
   );
 }
 
-/// 또 하기 그림: 내 캐릭터 + 마지막 놀이의 내용물 그림 + 다시 하기 동그라미 화살표
+enum _TileGround { side, stacked, band }
+
+/// 칸 바탕: 큰 칸은 놀이 색 위에 연한 언덕, 작은 칸은 연한 바탕 아래 색 띠
+class _TilePainter extends CustomPainter {
+  const _TilePainter({
+    required this.color,
+    required this.hill,
+    required this.ground,
+    required this.leftEdge,
+  });
+  final Color color;
+  final Color hill;
+  final _TileGround ground;
+
+  /// 납작한 큰 칸에서 언덕이 시작하는 자리 (너비 대비)
+  final double leftEdge;
+
+  /// 작은 칸 아래 이름 띠 높이
+  static double bandOf(double height) => (height * .3).clamp(28.0, 60.0);
+
+  @override
+  void paint(Canvas c, Size s) {
+    final r = RRect.fromRectAndRadius(
+      Offset.zero & s,
+      Radius.circular(ground == _TileGround.band ? Radii.lg : Radii.xl),
+    );
+    final w = s.width, h = s.height;
+    c.drawRRect(r, paper(ground == _TileGround.band ? hill : color));
+    c.save();
+    c.clipRRect(r);
+    switch (ground) {
+      case _TileGround.side:
+        c.drawOval(
+          Rect.fromLTRB(w * leftEdge, h * .12, w * 1.1, h * 1.9),
+          paper(hill),
+        );
+      case _TileGround.stacked:
+        c.drawOval(
+          Rect.fromLTRB(-w * .06, h * .16, w * 1.06, h * 1.5),
+          paper(hill),
+        );
+        c.drawRect(Rect.fromLTRB(0, h - bandOf(h) * 1.2, w, h), paper(color));
+      case _TileGround.band:
+        c.drawRect(Rect.fromLTRB(0, h - bandOf(h), w, h), paper(color));
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_TilePainter old) =>
+      old.color != color ||
+      old.hill != hill ||
+      old.ground != ground ||
+      old.leftEdge != leftEdge;
+}
+
+/// 또 하기 그림: 내 캐릭터 + 마지막 놀이의 내용물 그림
 class _ReplayArt extends StatelessWidget {
   const _ReplayArt({required this.kind});
   final GameKind kind;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 340,
-    height: 150,
+    width: 262,
+    height: 144,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         CharacterView(equipped: AppScope.of(context).equipped, size: 118),
-        const SizedBox(width: 6),
-        Expanded(
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: PlayItemPainter(kind),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Align(
-          alignment: Alignment.center,
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: kind.accent, width: 4),
-            ),
-            child: Icon(Icons.replay_rounded, size: 36, color: kind.accent),
-          ),
+        const SizedBox(width: 4),
+        SizedBox.square(
+          dimension: 136,
+          child: CustomPaint(painter: PlayItemPainter(kind)),
         ),
       ],
     ),
   );
 }
 
-/// 놀이터 가기 그림: 놀이 그림 세 개 (1·2·3 미끄럼틀, 풍선 다발, 큰 공·작은 공)
+/// 놀이터 가기 그림: 놀이 그림 (1·2·3 미끄럼틀, 풍선 다발, 큰 공·작은 공)
 class _PlaygroundArt extends StatelessWidget {
-  const _PlaygroundArt({this.compact = false});
+  const _PlaygroundArt({this.compact = false, this.stacked = false});
 
-  /// 작은 칸: 1·2·3 미끄럼틀과 풍선 다발만
+  /// 자리가 좁으면 1·2·3 미끄럼틀과 풍선 다발만
   final bool compact;
 
+  /// 작은 칸이 세로로 길면(태블릿) 위아래로 놓아 크게
+  final bool stacked;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    // 큰 화면에서는 크게, 작은 화면에서는 FitBox가 줄인다
-    width: compact ? 240 : 480,
-    height: compact ? 130 : 200,
-    child: Row(
-      children: [
-        for (final k in [
-          GameKind.number,
-          GameKind.color,
-          if (!compact) GameKind.size,
-        ])
-          Expanded(
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: PlayItemPainter(k),
-            ),
+  Widget build(BuildContext context) {
+    final items = [
+      for (final k in [
+        GameKind.number,
+        GameKind.color,
+        if (!compact) GameKind.size,
+      ])
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: SizedBox.square(
+            dimension: 110,
+            child: CustomPaint(painter: PlayItemPainter(k)),
           ),
-      ],
-    ),
-  );
+        ),
+    ];
+    return stacked
+        ? Column(mainAxisSize: MainAxisSize.min, children: items)
+        : Row(mainAxisSize: MainAxisSize.min, children: items);
+  }
 }
 
+/// 내 캐릭터 그림: 이름 띠 뒤에서 얼굴을 내민 내 친구 (작은 칸에서도 얼굴이 크게)
 class _FaceArt extends StatelessWidget {
   const _FaceArt({required this.zodiac});
   final Zodiac zodiac;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 120,
-    height: 100,
-    child: Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        // 거울처럼 둥근 무대 위에 선 내 친구
-        Positioned(
-          bottom: 0,
-          child: Container(
-            width: 96,
-            height: 18,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .75),
-              borderRadius: BorderRadius.circular(9),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: 6,
-          child: CharacterView(
-            zodiac: zodiac,
-            equipped: AppScope.of(context).equipped,
-            size: 78,
-          ),
-        ),
-        const Positioned(right: 6, top: 4, child: _Sparkle(size: 18)),
-        const Positioned(left: 8, top: 22, child: _Sparkle(size: 12)),
-      ],
+  Widget build(BuildContext context) => ClipRect(
+    child: Align(
+      alignment: Alignment.topCenter,
+      heightFactor: .66,
+      child: CharacterView(
+        zodiac: zodiac,
+        equipped: AppScope.of(context).equipped,
+        size: 90,
+      ),
     ),
   );
-}
-
-class _Sparkle extends StatelessWidget {
-  const _Sparkle({required this.size});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: const CustomPaint(painter: _SparklePainter()),
-  );
-}
-
-class _SparklePainter extends CustomPainter {
-  const _SparklePainter();
-
-  @override
-  void paint(Canvas c, Size s) {
-    final r = s.width / 2;
-    final o = Offset(r, r);
-    final p = Path()
-      ..moveTo(o.dx, 0)
-      ..quadraticBezierTo(o.dx, o.dy, s.width, o.dy)
-      ..quadraticBezierTo(o.dx, o.dy, o.dx, s.height)
-      ..quadraticBezierTo(o.dx, o.dy, 0, o.dy)
-      ..quadraticBezierTo(o.dx, o.dy, o.dx, 0)
-      ..close();
-    c.drawPath(p, Paint()..color = Palette.yellow);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _ShopArt extends StatelessWidget {
@@ -505,7 +612,7 @@ class _ShopArt extends StatelessWidget {
   );
 }
 
-/// 꾸미기 상점 그림: 줄무늬 차양 아래 옷걸이에 걸린 옷과 모자, 앞에 금화
+/// 꾸미기 상점 그림: 줄무늬 차양 아래 걸린 원피스와 티셔츠
 class ShopStallPainter extends CustomPainter {
   const ShopStallPainter();
 
@@ -515,89 +622,59 @@ class ShopStallPainter extends CustomPainter {
     c.save();
     c.translate((s.width - 120 * u) / 2, (s.height - 100 * u) / 2);
     c.scale(u);
-    final ol = Paint()
-      ..color = Palette.outline
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    Paint fill(Color col) => Paint()..color = col;
+    const red = Color(0xFFF4594B);
 
-    // 가게 몸통
-    final body = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(14, 30, 92, 64),
-      const Radius.circular(8),
+    // 가게 몸통과 옷걸이 봉
+    c.drawRRect(
+      RRect.fromLTRBR(12, 20, 108, 100, const Radius.circular(8)),
+      paper(Colors.white),
     );
-    c.drawRRect(body, fill(const Color(0xFFFFF8EA)));
-    c.drawRRect(body, ol);
-    // 옷걸이 봉
-    c.drawLine(const Offset(24, 46), const Offset(96, 46), ol);
-    // 원피스 (분홍)
-    final dress = Path()
-      ..moveTo(36, 48)
-      ..lineTo(44, 48)
-      ..lineTo(50, 78)
-      ..lineTo(28, 78)
-      ..close();
-    c.drawPath(dress, fill(Palette.pink));
-    c.drawPath(dress, ol);
-    // 티셔츠 (하늘)
-    final shirt = Path()
-      ..moveTo(60, 48)
-      ..lineTo(76, 48)
-      ..lineTo(84, 56)
-      ..lineTo(79, 60)
-      ..lineTo(77, 58)
-      ..lineTo(77, 76)
-      ..lineTo(59, 76)
-      ..lineTo(59, 58)
-      ..lineTo(57, 60)
-      ..lineTo(52, 56)
-      ..close();
-    c.drawPath(shirt, fill(const Color(0xFF6FB7E8)));
-    c.drawPath(shirt, ol);
-    // 차양 (빨강·흰 줄무늬 물결)
-    final awning = Path()..moveTo(8, 18);
-    awning
-      ..lineTo(112, 18)
-      ..lineTo(112, 30);
-    for (var i = 6; i >= 0; i--) {
-      final x0 = 8 + i * (104 / 7);
-      awning.arcToPoint(
-        Offset(x0, 30),
-        radius: const Radius.circular(7.5),
-        clockwise: true,
+    c.drawRRect(
+      RRect.fromLTRBR(12, 43, 108, 47, const Radius.circular(2)),
+      paper(Palette.panelEdge),
+    );
+    // 원피스
+    cutPaper(
+      c,
+      Path()
+        ..moveTo(33, 46)
+        ..lineTo(45, 46)
+        ..lineTo(55, 90)
+        ..lineTo(23, 90)
+        ..close(),
+      const Color(0xFF8A63F0),
+    );
+    // 티셔츠
+    cutPaper(
+      c,
+      Path()
+        ..moveTo(70, 46)
+        ..lineTo(88, 46)
+        ..lineTo(101, 57)
+        ..lineTo(94, 66)
+        ..lineTo(91, 63)
+        ..lineTo(91, 88)
+        ..lineTo(67, 88)
+        ..lineTo(67, 63)
+        ..lineTo(64, 66)
+        ..lineTo(57, 57)
+        ..close(),
+      const Color(0xFF3A8FEF),
+    );
+    // 차양: 빨강·흰 줄무늬가 번갈아 내려온다
+    const n = 7, w = 112 / n;
+    for (var i = 0; i < n; i++) {
+      c.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(4 + i * w, 4, w, 32),
+          topLeft: Radius.circular(i == 0 ? 8 : 0),
+          topRight: Radius.circular(i == n - 1 ? 8 : 0),
+          bottomLeft: const Radius.circular(w / 2),
+          bottomRight: const Radius.circular(w / 2),
+        ),
+        paper(i.isEven ? red : const Color(0xFFFFE3DD)),
       );
     }
-    awning.close();
-    c.drawPath(awning, fill(const Color(0xFFF26B5E)));
-    c.save();
-    c.clipPath(awning);
-    for (var i = 0; i < 7; i += 2) {
-      c.drawRect(
-        Rect.fromLTWH(8 + i * (104 / 7), 10, 104 / 7, 30),
-        fill(Colors.white),
-      );
-    }
-    c.restore();
-    c.drawPath(awning, ol);
-    // 지붕 띠
-    final top = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(4, 8, 112, 12),
-      const Radius.circular(6),
-    );
-    c.drawRRect(top, fill(Palette.yellow));
-    c.drawRRect(top, ol);
-    // 금화
-    const o = Offset(98, 82);
-    c.drawCircle(o, 13, fill(Palette.coinDeep));
-    c.drawCircle(o, 11, fill(Palette.coin));
-    c.drawCircle(o, 13, ol);
-    c.drawLine(
-      const Offset(98, 77),
-      const Offset(98, 88),
-      ol..strokeWidth = 2.4,
-    );
     c.restore();
   }
 

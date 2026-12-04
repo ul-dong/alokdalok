@@ -56,14 +56,14 @@ class ThemeTabs extends StatelessWidget {
               decoration: flat
                   ? ShopStyle.tab(selected: on)
                   : BoxDecoration(
-                      color: t == selected ? Palette.yellowSoft : Palette.cream,
+                      color: t == selected ? Palette.yellowSoft : Palette.panel,
                       borderRadius: BorderRadius.circular(Radii.md),
                       border: Border.all(
                         color: t == selected ? Palette.yellow : Colors.white,
                         width: 4,
                       ),
                       boxShadow: Depth.flat(
-                        t == selected ? Palette.coinDeep : Palette.creamDeep,
+                        t == selected ? Palette.yellowDeep : Palette.panelEdge,
                       ),
                     ),
               padding: flat
@@ -188,14 +188,14 @@ class ItemTile extends StatelessWidget {
       decoration: flat
           ? ShopStyle.tile(selected: selected)
           : BoxDecoration(
-              color: Palette.cream,
+              color: Palette.panel,
               borderRadius: BorderRadius.circular(Radii.lg),
               border: Border.all(
                 color: selected ? Palette.pink : Colors.white,
                 width: selected ? 5 : 3,
               ),
               boxShadow: const [
-                BoxShadow(color: Palette.creamDeep, offset: Offset(0, 5)),
+                BoxShadow(color: Palette.panelEdge, offset: Offset(0, 5)),
               ],
             ),
       child: LayoutBuilder(
@@ -251,7 +251,7 @@ class ItemTile extends StatelessWidget {
         width: h * 1.25,
         height: h * 1.25,
         decoration: BoxDecoration(
-          color: flat ? ShopStyle.surface : Palette.cream,
+          color: flat ? ShopStyle.surface : Palette.panel,
           shape: BoxShape.circle,
         ),
         child: Icon(
@@ -271,7 +271,7 @@ class ItemTile extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: h * .3),
       decoration: BoxDecoration(
-        color: Palette.cream,
+        color: Palette.panel,
         borderRadius: BorderRadius.circular(h / 2),
       ),
       child: Row(
@@ -363,7 +363,7 @@ class BuyDialog extends StatelessWidget {
             const SizedBox(width: 28),
             DialogButton(
               icon: Icons.close_rounded,
-              color: flat ? ShopStyle.no : const Color(0xFFCFC4B4),
+              color: flat ? ShopStyle.no : const Color(0xFFBFCBDB),
               label: context.l10n.common_no,
               flat: flat,
               onTap: () => Navigator.of(context).pop(false),
@@ -438,8 +438,8 @@ class DialogButton extends StatelessWidget {
 class ShopStyle {
   ShopStyle._();
 
-  /// 칸·탭·이름표의 바탕 (따뜻한 흰색)
-  static const surface = Color(0xFFFFFCF5);
+  /// 칸·탭·이름표의 바탕 (흰 종이)
+  static const surface = Color(0xFFFFFFFF);
 
   /// 고른 테마 탭 (안쪽 면 · 둘레 면)
   static const tabOn = Color(0xFFFFE9A8);
@@ -477,7 +477,7 @@ class ShopStyle {
   static const butter = Color(0xFFFFEDB5);
 
   static const pinkDeep = Color(0xFFF08AA8);
-  static const no = Color(0xFFD9CFC2);
+  static const no = Color(0xFFC6D2E0);
   static const carIcon = Color(0xFFF58C80);
 
   /// 배경: 하늘·언덕·땅
@@ -486,7 +486,7 @@ class ShopStyle {
   static const cloud = Color(0xFFFFFFFF);
   static const hillBack = Color(0xFFCDEBC0);
   static const hillFront = Color(0xFFB9E2AB);
-  static const ground = Color(0xFFF5E6C8);
+  static const ground = Color(0xFFDDF2CB);
 
   /// 아이템·탈것 칸
   static BoxDecoration tile({required bool selected}) => BoxDecoration(
@@ -607,7 +607,7 @@ class FlatPageArrow extends StatelessWidget {
         child: Icon(
           forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
           size: size * .58,
-          color: Colors.white,
+          color: Palette.text,
         ),
       ),
     ),

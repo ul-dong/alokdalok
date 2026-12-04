@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/palette.dart';
 import '../l10n/phrases.dart';
 import '../services/game_state.dart';
 
@@ -17,21 +18,15 @@ extension GameKindPlayground on GameKind {
   /// 길게 눌렀을 때 들려주는 놀이 이름 ("숫자 놀이야!", "짝 맞추기야!").
   String get nameLine => Phrases.current.gameNameLine(this);
 
-  /// 이름표·카드 바탕색
-  Color get tint => switch (this) {
-    GameKind.number => const Color(0xFFFFD9E3),
-    GameKind.color => const Color(0xFFD6F2E4),
-    GameKind.shape => const Color(0xFFFFF0C4),
-    GameKind.size => const Color(0xFFDCEEFB),
-    GameKind.match => const Color(0xFFE9E1F7),
+  /// 놀이 색 (이름표, 홈의 또 하기 칸)
+  Color get color => switch (this) {
+    GameKind.number => Palette.playNumber,
+    GameKind.color => Palette.playColor,
+    GameKind.shape => Palette.playShape,
+    GameKind.size => Palette.playSize,
+    GameKind.match => Palette.playMatch,
   };
 
-  /// 이름표 테두리·글자 강조색
-  Color get accent => switch (this) {
-    GameKind.number => const Color(0xFFE0607E),
-    GameKind.color => const Color(0xFF3FA877),
-    GameKind.shape => const Color(0xFFD9A43A),
-    GameKind.size => const Color(0xFF4F95CF),
-    GameKind.match => const Color(0xFF8D6CC9),
-  };
+  /// 놀이 색 그림 뒤에 까는 같은 계열의 아주 연한 색
+  Color get tint => Color.lerp(color, Colors.white, .74)!;
 }

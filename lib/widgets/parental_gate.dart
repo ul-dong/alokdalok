@@ -29,7 +29,7 @@ Future<bool> confirmParent(
     context: context,
     barrierDismissible: false,
     barrierLabel: L10n.current.settings_gateSection,
-    barrierColor: const Color(0x99402A1C),
+    barrierColor: const Color(0x9933305A),
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (ctx, _, _) => Material(
       type: MaterialType.transparency,
@@ -161,6 +161,7 @@ class _ParentalGateState extends State<ParentalGate> {
               icon: Icons.close_rounded,
               label: context.l10n.common_close,
               size: 60,
+              color: Palette.inset,
               onTap: () => widget.onResult(false),
             ),
             const SizedBox(width: 12),
@@ -200,7 +201,7 @@ class _ParentalGateState extends State<ParentalGate> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: _wrong ? Palette.pink : Palette.creamDeep,
+                    color: _wrong ? Palette.pink : Palette.panelEdge,
                     width: 3,
                   ),
                 ),
@@ -208,7 +209,7 @@ class _ParentalGateState extends State<ParentalGate> {
                   _input.isEmpty ? '?' : _input,
                   style: TextStyle(
                     fontSize: 48,
-                    color: _input.isEmpty ? Palette.creamDeep : Palette.text,
+                    color: _input.isEmpty ? Palette.panelEdge : Palette.text,
                   ),
                 ),
               ),
@@ -267,7 +268,7 @@ class _Keypad extends StatelessWidget {
         _Key(
           size: size,
           label: context.l10n.gate_delete,
-          color: Palette.creamDeep,
+          color: Palette.panelEdge,
           onTap: onErase,
           child: Icon(
             Icons.backspace_rounded,
@@ -315,7 +316,7 @@ class _Key extends StatelessWidget {
     required this.label,
     required this.onTap,
     required this.child,
-    this.color = Colors.white,
+    this.color = Palette.inset,
   });
 
   final double size;
@@ -335,9 +336,9 @@ class _Key extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(size * .3),
-        border: Border.all(color: Palette.creamDeep, width: 2),
+        border: Border.all(color: Palette.panelEdge, width: 2),
         boxShadow: const [
-          BoxShadow(color: Palette.creamDeep, offset: Offset(0, 4)),
+          BoxShadow(color: Palette.panelEdge, offset: Offset(0, 4)),
         ],
       ),
       child: child,

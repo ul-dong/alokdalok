@@ -418,6 +418,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                                     GlobalKey.new,
                                   ),
                                   height: bh,
+                                  color: Palette.inset,
                                   sound: null,
                                   semanticLabel: '$ch',
                                   enabled: !round.isDisabled(ch),
@@ -658,13 +659,7 @@ class CountBoard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(min(28.0, h * .12)),
       border: Border.all(color: Palette.yellow, width: border),
-      boxShadow: const [
-        BoxShadow(
-          color: Palette.panelShadow,
-          blurRadius: 12,
-          offset: Offset(0, 6),
-        ),
-      ],
+      boxShadow: const [],
     ),
     padding: padding,
     child: child,

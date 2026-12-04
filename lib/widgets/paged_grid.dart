@@ -348,12 +348,14 @@ class PageArrow extends StatelessWidget {
         decoration: const BoxDecoration(
           color: Palette.yellow,
           shape: BoxShape.circle,
-          boxShadow: [BoxShadow(color: Palette.coinDeep, offset: Offset(0, 5))],
+          boxShadow: [
+            BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
+          ],
         ),
         child: Icon(
           forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
           size: size * .6,
-          color: Colors.white,
+          color: Palette.text,
         ),
       ),
     ),

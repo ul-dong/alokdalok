@@ -91,7 +91,7 @@ lib/
   character/item_art.dart      옷 그림 (style별 모양 + colors로 색)
   vehicle/                     탈것 그림, 스티커 그림, 스티커 놀이 화면(garage_screen), 탄 모습(ride_view)
   games/common/journey_trail.dart 골인 지점까지 가는 길 (맞힐 때마다 앞으로, 끝에서 "골인!")
-  games/common/scene_game.dart Flame 배경(하늘·바다·집·구름·새·계절 효과)과 정답 반짝이
+  games/common/scene_game.dart Flame 배경(색종이 하늘·구름·계절 숲·언덕)과 정답 반짝이
   games/common/game_frame.dart 놀이 공통 틀 (상태줄, 문제 카드, 아래쪽 골인 길, 일시정지, 결과)
   games/number_game/           숫자 놀이 로직(number_round) + 화면
   games/color_game/            색깔 놀이 로직(color_round) + 화면

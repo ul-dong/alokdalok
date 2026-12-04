@@ -99,7 +99,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                     label: l.cameraNotice_ok,
                     height: buttonHeight,
                     color: Palette.yellow,
-                    edge: Palette.coinDeep,
+                    edge: Palette.yellowDeep,
                     onTap: () => Navigator.of(context).pop(),
                   )
                 else ...[
@@ -109,7 +109,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                       label: l.unlock_buy(price),
                       height: buttonHeight,
                       color: Palette.yellow,
-                      edge: Palette.coinDeep,
+                      edge: Palette.yellowDeep,
                       onTap: busy || f == UnlockFlow.pending ? null : _ent.buy,
                     )
                   else if (f == UnlockFlow.unavailable)
@@ -134,7 +134,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                     Icon(
                       done ? Icons.lock_open_rounded : Icons.lock_rounded,
                       size: compact ? 28 : 34,
-                      color: Palette.seaDeep,
+                      color: Palette.info,
                     ),
                     const SizedBox(width: Gaps.sm),
                     Flexible(
@@ -169,7 +169,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                   : text(
                       status,
                       compact ? TextSizes.body : 19,
-                      color: done ? Palette.seaDeep : Palette.text,
+                      color: done ? Palette.info : Palette.text,
                     );
 
               // 낮은 가로 화면(휴대폰): 왼쪽 설명, 오른쪽 상태와 버튼 (버튼이 화면 밖으로 밀리지 않게)
@@ -274,8 +274,8 @@ class _UnlockScreenState extends State<UnlockScreen> {
     required String label,
     required double height,
     required VoidCallback? onTap,
-    Color color = Colors.white,
-    Color edge = Palette.creamDeep,
+    Color color = Palette.inset,
+    Color edge = Palette.panelEdge,
   }) => PillButton(
     key: key,
     semanticLabel: label,

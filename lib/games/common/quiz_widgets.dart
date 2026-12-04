@@ -211,7 +211,7 @@ class QuizTile extends StatelessWidget {
     this.done = false,
     this.wobble = 0,
     this.enabled = true,
-    this.color = Palette.cream,
+    this.color = Palette.inset,
   });
 
   final double width;
@@ -240,7 +240,7 @@ class QuizTile extends StatelessWidget {
         ? Palette.pink
         : done
         ? Palette.mint
-        : Colors.white;
+        : color;
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       width: width,
@@ -251,24 +251,10 @@ class QuizTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(r),
         border: Border.all(color: borderColor, width: glow || selected ? 6 : 4),
         boxShadow: [
-          const BoxShadow(color: Palette.creamDeep, offset: Offset(0, 5)),
-          if (glow)
-            const BoxShadow(
-              color: Color(0x88FFD45C),
-              blurRadius: 24,
-              spreadRadius: 4,
-            ),
+          const BoxShadow(color: Palette.panelEdge, offset: Offset(0, 5)),
+          if (glow) const BoxShadow(color: Color(0x88FFD45C), spreadRadius: 5),
           if (selected)
-            const BoxShadow(
-              color: Color(0x66F59AB5),
-              blurRadius: 16,
-              spreadRadius: 2,
-            ),
-          const BoxShadow(
-            color: Palette.panelShadow,
-            blurRadius: 12,
-            offset: Offset(0, 7),
-          ),
+            const BoxShadow(color: Color(0x66F59AB5), spreadRadius: 5),
         ],
       ),
       child: AnimatedOpacity(

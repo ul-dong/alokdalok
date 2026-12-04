@@ -144,7 +144,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
   }
 }
 
-/// 놀이 하나: 위에 깬 단계만큼 별, 가운데 놀이 내용물 그림, 아래 그림 이름표
+/// 놀이 하나: 놀이 내용물 그림, 바로 아래 그림 이름표, 이름표 아래에 깬 단계만큼 별
 class PlaygroundRide extends StatelessWidget {
   const PlaygroundRide({
     super.key,
@@ -170,14 +170,21 @@ class PlaygroundRide extends StatelessWidget {
     semanticLabel: kind.title,
     child: LayoutBuilder(
       builder: (context, c) {
-        // 그림은 정사각형 칸에 그리고, 별은 그림 바로 위에 단다
         // 이름표는 넓은 화면에서 조금 더 크게
         final tagH = (c.maxWidth * .26).clamp(44.0, 56.0).toDouble();
-        final room = c.maxHeight - _starRow - tagH - 4;
-        final art = room.clamp(0.0, c.maxWidth * 1.1);
+        final room = c.maxHeight - _starRow - tagH - 12;
+        final art = room.clamp(0.0, c.maxWidth);
         return Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
+            SizedBox(
+              width: c.maxWidth,
+              height: art,
+              child: CustomPaint(painter: PlayItemPainter(kind)),
+            ),
+            const SizedBox(height: 6),
+            RideNameTag(kind: kind, height: tagH),
+            const SizedBox(height: 6),
             SizedBox(
               height: _starRow,
               child: stars == 0
@@ -187,21 +194,11 @@ class PlaygroundRide extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           for (var i = 0; i < stars; i++)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 1),
-                              child: StarIcon(size: 22),
-                            ),
+                            const StarIcon(size: 24),
                         ],
                       ),
                     ),
             ),
-            SizedBox(
-              width: c.maxWidth,
-              height: art,
-              child: CustomPaint(painter: PlayItemPainter(kind)),
-            ),
-            const SizedBox(height: 4),
-            RideNameTag(kind: kind, height: tagH),
           ],
         );
       },
@@ -218,28 +215,24 @@ class RideNameTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    padding: const EdgeInsets.symmetric(horizontal: Gaps.sm),
+    padding: EdgeInsets.fromLTRB(height * .14, 0, height * .28, 0),
     decoration: BoxDecoration(
-      color: kind.tint,
+      color: kind.color,
       borderRadius: BorderRadius.circular(height / 2),
-      border: Border.all(color: Colors.white, width: 3),
-      boxShadow: Depth.flat(kind.accent.withValues(alpha: .55)),
+      boxShadow: Depth.flat(Depth.edgeOf(kind.color)),
     ),
     child: FitBox(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox.square(
-            dimension: 30,
+            dimension: height * .7,
             child: CustomPaint(painter: GameBadgePainter(kind)),
           ),
           const SizedBox(width: 4),
           Text(
             kind.title,
-            style: const TextStyle(
-              fontSize: TextSizes.body,
-              color: Palette.text,
-            ),
+            style: TextStyle(fontSize: height * .44, color: Palette.text),
           ),
         ],
       ),

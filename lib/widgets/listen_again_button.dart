@@ -103,12 +103,7 @@ class _ListenAgainButtonState extends State<ListenAgainButton> {
           color: Palette.yellow,
           shape: BoxShape.circle,
           boxShadow: [
-            BoxShadow(color: Palette.coinDeep, offset: Offset(0, 5)),
-            BoxShadow(
-              color: Palette.panelShadow,
-              blurRadius: 10,
-              offset: Offset(0, 6),
-            ),
+            BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
           ],
         ),
         child: Icon(

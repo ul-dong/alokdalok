@@ -169,13 +169,7 @@ class _StampFace extends StatelessWidget {
         color: color,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: max(2.5, size * .09)),
-        boxShadow: const [
-          BoxShadow(
-            color: Palette.panelShadow,
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: const [],
       ),
       child: Text(
         '$n',
@@ -207,13 +201,7 @@ class BigPop extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
         border: Border.all(color: Palette.yellow, width: 6),
-        boxShadow: const [
-          BoxShadow(
-            color: Palette.panelShadow,
-            blurRadius: 14,
-            offset: Offset(0, 6),
-          ),
-        ],
+        boxShadow: const [],
       ),
       child: Text(
         text,

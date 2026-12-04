@@ -227,7 +227,7 @@ class _PauseOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Positioned.fill(
     child: Container(
-      color: const Color(0x803E2A20),
+      color: const Color(0x8033305A),
       alignment: Alignment.center,
       padding: const EdgeInsets.all(Gaps.lg),
       child: FitBox(
@@ -346,7 +346,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
         duration: const Duration(milliseconds: 260),
         builder: (_, t, child) => Opacity(opacity: t, child: child),
         child: Container(
-          color: const Color(0xCCFFF1D6),
+          color: const Color(0xCCD6EBFB),
           child: Stack(
             children: [
               // 화면 가장자리에 흩어진 색종이 (멈춰 있는 그림)
@@ -477,7 +477,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
                 child: StarIcon(
                   // 가운데 별이 가장 크다 (왕관처럼)
                   size: 44 + (2 - (i - (s.total - 1) / 2).abs()) * 5.0,
-                  color: i < s.stars ? Palette.yellow : const Color(0xFFE6DCCB),
+                  color: i < s.stars ? Palette.yellow : const Color(0xFFD3DFEC),
                 ),
               ),
             ),
@@ -614,11 +614,6 @@ class _RibbonPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height - 6;
-    final ol = Paint()
-      ..color = Palette.outline
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeJoin = StrokeJoin.round;
     // 뒤쪽 꼬리 (조금 어둡게)
     const tailColor = Color(0xFFE07C9C);
     for (final left in [true, false]) {
@@ -632,7 +627,6 @@ class _RibbonPainter extends CustomPainter {
         ..lineTo(x0 + d * 30, h + 6)
         ..close();
       c.drawPath(tail, Paint()..color = tailColor);
-      c.drawPath(tail, ol);
     }
     final band = RRect.fromRectAndRadius(
       Rect.fromLTWH(20, 0, w - 40, h),
@@ -640,7 +634,6 @@ class _RibbonPainter extends CustomPainter {
     );
     c.drawRRect(band.shift(const Offset(0, 4)), Paint()..color = tailColor);
     c.drawRRect(band, Paint()..color = Palette.pink);
-    c.drawRRect(band, ol);
   }
 
   @override

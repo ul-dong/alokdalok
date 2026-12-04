@@ -157,7 +157,7 @@ class _EyeGuardOverlayState extends State<EyeGuardOverlay>
     final close = a == EyeAlert.tooClose;
     return Material(
       // 완전히 가린다 (아래 놀이 화면은 멈춰 있다)
-      color: const Color(0xFFFFF6E5),
+      color: const Color(0xFFE9F3FD),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -269,7 +269,7 @@ class _ParentContinueState extends State<_ParentContinue>
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: Palette.creamDeep, width: 2),
+          border: Border.all(color: Palette.panelEdge, width: 2),
           gradient: LinearGradient(
             colors: const [Palette.yellowSoft, Colors.white],
             stops: [_c.value, _c.value],

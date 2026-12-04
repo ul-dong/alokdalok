@@ -181,7 +181,7 @@ class HoldRingPainter extends CustomPainter {
   HoldRingPainter({required this.progress});
   final double progress;
 
-  static const trackColor = Color(0xFFE3D3BC);
+  static const trackColor = Color(0xFFC9D8EA);
   static const fillColor = Color(0xFFFFB82E);
 
   @override

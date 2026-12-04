@@ -1140,7 +1140,7 @@ void main() {
             )
             .first,
       );
-      expect(card.color, const Color(0xFFFFF6E5), reason: '완전히 불투명');
+      expect(card.color?.a, 1, reason: '완전히 불투명');
       // 아이가 떠난다: 10초 넘게 얼굴이 안 보임 → 쉬어 가기
       for (var i = 0; i < 12 && s.eye.running; i++) {
         now = now.add(const Duration(seconds: 1));

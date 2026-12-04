@@ -22,9 +22,6 @@ class ShapeGameScreen extends StatefulWidget {
   State<ShapeGameScreen> createState() => _ShapeGameScreenState();
 }
 
-/// 모래놀이터 느낌의 보기 칸 바탕 (파스텔)
-const sandTile = Color(0xFFFFF3D9);
-
 class _ShapeGameScreenState extends State<ShapeGameScreen>
     with QuizSession<ShapeGameScreen> {
   late final ShapeStage stage = Stages.shape[widget.stageId - 1];
@@ -112,7 +109,6 @@ class _ShapeGameScreenState extends State<ShapeGameScreen>
               key: _tileKeys.putIfAbsent(i, GlobalKey.new),
               width: w,
               height: h,
-              color: sandTile,
               semanticLabel: Phrases.current.coloredShape(c.color, c.shape),
               faded: round.wrongPicks.contains(i),
               glow:

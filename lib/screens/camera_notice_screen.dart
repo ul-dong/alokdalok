@@ -103,7 +103,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
                 : l.cameraNotice_allow,
             height: buttonHeight,
             color: Palette.yellow,
-            edge: Palette.coinDeep,
+            edge: Palette.yellowDeep,
             onTap: asking ? null : _allow,
           ),
           _button(
@@ -120,7 +120,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
             height: buttonHeight,
             width: 180,
             color: Palette.yellow,
-            edge: Palette.coinDeep,
+            edge: Palette.yellowDeep,
             onTap: () => _finish('later'),
           ),
         ];
@@ -132,7 +132,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
             height: buttonHeight,
             width: 180,
             color: Palette.yellow,
-            edge: Palette.coinDeep,
+            edge: Palette.yellowDeep,
             onTap: () => _finish('denied'),
           ),
         ];
@@ -172,7 +172,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
                                 ? Icons.visibility_off_rounded
                                 : Icons.visibility_rounded,
                             size: compact ? 28 : 34,
-                            color: Palette.seaDeep,
+                            color: Palette.info,
                           ),
                           const SizedBox(width: Gaps.sm),
                           Flexible(
@@ -211,8 +211,8 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
     required String label,
     required double height,
     required VoidCallback? onTap,
-    Color color = Colors.white,
-    Color edge = Palette.creamDeep,
+    Color color = Palette.inset,
+    Color edge = Palette.panelEdge,
     double? width,
   }) => PillButton(
     // 단계가 바뀌면 새 버튼으로 (앞 단계 버튼 크기에서 늘었다 줄지 않게)

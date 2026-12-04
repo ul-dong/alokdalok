@@ -104,7 +104,6 @@ class _SizeGameScreenState extends State<SizeGameScreen>
             key: _tileKeys.putIfAbsent(i, GlobalKey.new),
             width: w,
             height: h,
-            color: const Color(0xFFEFF8FF),
             semanticLabel: '${Phrases.current.object(q.kind)} ${i + 1}',
             faded: round.wrongPicks.contains(i),
             glow: round.highlightAnswer && i == q.answerIndex && !round.solved,
@@ -195,7 +194,7 @@ class SizeHint extends StatelessWidget {
             : null,
         child: ObjectIcon(
           kind,
-          color: target ? color.color : const Color(0xFFD9D2CC),
+          color: target ? color.color : const Color(0xFFC9D4E2),
           size: s * scale * .5,
           faded: !target,
         ),

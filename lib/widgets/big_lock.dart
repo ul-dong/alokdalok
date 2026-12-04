@@ -14,9 +14,9 @@ class BigLock extends StatelessWidget {
 class _LockPainter extends CustomPainter {
   const _LockPainter();
 
-  static const body = Color(0xFFB9AC9B);
-  static const shackle = Color(0xFFCFC4B4);
-  static const hole = Color(0xFF8A7C6B);
+  static const body = Color(0xFF9FB0C8);
+  static const shackle = Color(0xFFBCCADD);
+  static const hole = Color(0xFF6A7A99);
 
   @override
   void paint(Canvas c, Size s) {
