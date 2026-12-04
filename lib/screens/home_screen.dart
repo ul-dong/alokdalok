@@ -362,9 +362,10 @@ class _MenuTile extends StatelessWidget {
     final h = c.maxHeight;
     return Row(
       children: [
-        SizedBox(width: h * .1),
-        Expanded(
-          flex: 4,
+        // 이름은 언덕이 시작하기 전, 칸 색 면 안에만 놓는다
+        Container(
+          width: c.maxWidth * homeTileLabel,
+          padding: EdgeInsets.only(left: h * .1, right: h * .08),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -374,7 +375,6 @@ class _MenuTile extends StatelessWidget {
           ),
         ),
         Expanded(
-          flex: icon == null ? 9 : 7,
           child: Padding(
             padding: EdgeInsets.fromLTRB(h * .04, h * .1, h * .08, h * .08),
             child: FittedBox(alignment: Alignment.bottomCenter, child: art),
@@ -457,7 +457,6 @@ class _MenuTile extends StatelessWidget {
                   : side
                   ? _TileGround.side
                   : _TileGround.stacked,
-              leftEdge: icon == null ? .24 : .34,
             ),
             child: !wide
                 ? _tall(c)
@@ -471,6 +470,9 @@ class _MenuTile extends StatelessWidget {
   );
 }
 
+/// 납작한 큰 칸에서 이름 자리의 너비 = 언덕이 시작하는 자리 (칸 너비 대비)
+const homeTileLabel = .4;
+
 enum _TileGround { side, stacked, band }
 
 /// 칸 바탕: 큰 칸은 놀이 색 위에 연한 언덕, 작은 칸은 연한 바탕 아래 색 띠
@@ -479,14 +481,10 @@ class _TilePainter extends CustomPainter {
     required this.color,
     required this.hill,
     required this.ground,
-    required this.leftEdge,
   });
   final Color color;
   final Color hill;
   final _TileGround ground;
-
-  /// 납작한 큰 칸에서 언덕이 시작하는 자리 (너비 대비)
-  final double leftEdge;
 
   /// 작은 칸 아래 이름 띠 높이
   static double bandOf(double height) => (height * .3).clamp(28.0, 60.0);
@@ -504,7 +502,7 @@ class _TilePainter extends CustomPainter {
     switch (ground) {
       case _TileGround.side:
         c.drawOval(
-          Rect.fromLTRB(w * leftEdge, h * .12, w * 1.1, h * 1.9),
+          Rect.fromLTRB(w * homeTileLabel, h * .12, w * 1.1, h * 1.9),
           paper(hill),
         );
       case _TileGround.stacked:
@@ -521,10 +519,7 @@ class _TilePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TilePainter old) =>
-      old.color != color ||
-      old.hill != hill ||
-      old.ground != ground ||
-      old.leftEdge != leftEdge;
+      old.color != color || old.hill != hill || old.ground != ground;
 }
 
 /// 또 하기 그림: 내 캐릭터 + 마지막 놀이의 내용물 그림

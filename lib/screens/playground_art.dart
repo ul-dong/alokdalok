@@ -19,7 +19,13 @@ Paint _line(double w, Color c) => Paint()
 
 /// 놀이터 배경: 하늘, 해, 큰 무지개, 구름, 언덕 세 겹. 모두 멈춰 있는 그림이다.
 class PlaygroundBackgroundPainter extends CustomPainter {
-  const PlaygroundBackgroundPainter({this.groundLevel = .56});
+  const PlaygroundBackgroundPainter({
+    this.groundLevel = .56,
+    this.twoRows = false,
+  });
+
+  /// 놀이를 두 줄로 놓는 화면: 무지개를 놀이 그림 뒤가 아니라 왼쪽 캐릭터 위에 작게
+  final bool twoRows;
 
   /// 잔디가 시작하는 높이 (0~1)
   final double groundLevel;
@@ -29,6 +35,9 @@ class PlaygroundBackgroundPainter extends CustomPainter {
     final aspect = s.height / max(1.0, s.width);
     return (.5 + (aspect - .46) * 1.1).clamp(.5, .64).toDouble();
   }
+
+  /// 놀이를 두 줄로 놓는 화면: 윗줄 놀이도 언덕 위에 서도록 땅을 올린다
+  static const twoRowGround = .34;
 
   static const _bands = [
     Color(0xFFFFA79B),
@@ -51,8 +60,8 @@ class PlaygroundBackgroundPainter extends CustomPainter {
     c.drawCircle(sun, h * .2, paper(const Color(0xFFFFD75E)));
 
     // 무지개: 언덕 뒤에서 떠오르는 색종이 띠
-    final o = Offset(w * .47, g + h * .08);
-    final r = min(w * .3, g * .92);
+    final o = Offset(w * (twoRows ? .155 : .47), g + h * .08);
+    final r = twoRows ? min(w * .125, g * .75) : min(w * .3, g * .92);
     for (var i = 0; i < _bands.length; i++) {
       c.drawCircle(
         o,
@@ -62,8 +71,10 @@ class PlaygroundBackgroundPainter extends CustomPainter {
     }
     c.drawCircle(o, r * (1 - _bands.length * .085), paper(Palette.skyTop));
 
-    paperCloud(c, Offset(w * .13, g * .5), h * .055);
-    paperCloud(c, Offset(w * .8, g * .56), h * .045);
+    if (!twoRows) {
+      paperCloud(c, Offset(w * .13, g * .5), h * .055);
+      paperCloud(c, Offset(w * .8, g * .56), h * .045);
+    }
 
     for (final (top, amp, phase, color) in [
       (g - h * .04, h * .05, 2.4, const Color(0xFFD6F0BD)),
@@ -76,7 +87,7 @@ class PlaygroundBackgroundPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PlaygroundBackgroundPainter old) =>
-      old.groundLevel != groundLevel;
+      old.groundLevel != groundLevel || old.twoRows != twoRows;
 }
 
 /// 놀이터에서 누르는 놀이 그림: 기구 모양이 아니라 그 놀이의 내용물을 그린다

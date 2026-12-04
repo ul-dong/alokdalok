@@ -26,6 +26,9 @@ class PlaygroundScreen extends StatefulWidget {
     GameKind.match,
   ];
 
+  /// 세로가 넉넉한 화면(태블릿)은 놀이를 두 줄(위 3개, 아래 2개)로 크게 놓는다
+  static bool twoRows(Size s) => s.height >= 600 && s.height > s.width * .52;
+
   /// 들어오면 한 문장만 말한다. 홈의 "놀이터 가기" 버튼은 이름을 읽지 않아서
   /// 버튼 이름이 반쯤 나오다 끊겨 "놀이… 놀이터에 왔어요"처럼 겹쳐 들리지 않는다.
   static String get greeting => L10n.current.playground_greetingSay;
@@ -56,15 +59,33 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
   void _sayName(GameKind kind) =>
       AppScope.read(context).audio.say(kind.nameLine);
 
+  Widget _ride(GameKind kind, GameState state) => Expanded(
+    flex: 6,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: PlaygroundRide(
+        kind: kind,
+        stars: state.clearedStages(kind).length,
+        onTap: () => _open(kind),
+        onLongPress: () => _sayName(kind),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final twoRows = PlaygroundScreen.twoRows(MediaQuery.sizeOf(context));
+    const order = PlaygroundScreen.order;
     return LandscapePage(
       background: LayoutBuilder(
         builder: (context, c) => CustomPaint(
           size: c.biggest,
           painter: PlaygroundBackgroundPainter(
-            groundLevel: PlaygroundBackgroundPainter.groundFor(c.biggest),
+            twoRows: PlaygroundScreen.twoRows(c.biggest),
+            groundLevel: PlaygroundScreen.twoRows(c.biggest)
+                ? PlaygroundBackgroundPainter.twoRowGround
+                : PlaygroundBackgroundPainter.groundFor(c.biggest),
           ),
         ),
       ),
@@ -103,13 +124,16 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
           Expanded(
             child: LayoutBuilder(
               builder: (context, c) {
-                final charSize = (c.maxHeight * .62 / 1.2).clamp(50.0, 210.0);
+                final charSize = (c.maxHeight * .62 / 1.2).clamp(
+                  50.0,
+                  twoRows ? 250.0 : 210.0,
+                );
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     // 내 캐릭터가 놀이터 입구에 서 있다
                     Expanded(
-                      flex: 2,
+                      flex: 4,
                       child: Align(
                         alignment: Alignment.bottomCenter,
                         child: PokeCharacter(
@@ -120,19 +144,35 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
                         ),
                       ),
                     ),
-                    for (final kind in PlaygroundScreen.order)
+                    if (twoRows)
                       Expanded(
-                        flex: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: PlaygroundRide(
-                            kind: kind,
-                            stars: state.clearedStages(kind).length,
-                            onTap: () => _open(kind),
-                            onLongPress: () => _sayName(kind),
-                          ),
+                        flex: 13,
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  for (final kind in order.take(3))
+                                    _ride(kind, state),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: Gaps.md),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const Spacer(flex: 3),
+                                  for (final kind in order.skip(3))
+                                    _ride(kind, state),
+                                  const Spacer(flex: 3),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
+                      )
+                    else
+                      for (final kind in order) _ride(kind, state),
                   ],
                 );
               },
@@ -171,7 +211,7 @@ class PlaygroundRide extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, c) {
         // 이름표는 넓은 화면에서 조금 더 크게
-        final tagH = (c.maxWidth * .26).clamp(44.0, 56.0).toDouble();
+        final tagH = (c.maxWidth * .26).clamp(44.0, 68.0).toDouble();
         final room = c.maxHeight - _starRow - tagH - 12;
         final art = room.clamp(0.0, c.maxWidth);
         return Column(
