@@ -44,10 +44,12 @@ enum Snout {
 
 /// 친구 그리기 (12지신 + 공룡).
 ///
-/// 그림체 (2026-10-22 사용자 결정): 외곽선 없는 납작한(flat) 파스텔 그림.
+/// 그림체 (2026-10-22 사용자 결정, 2026-12 "도형을 잘라 붙인 것 같다" 의견으로 다듬음): 파스텔 그림.
 /// 머리·몸·팔·발은 같은 색 면이 하나의 실루엣으로 이어지고(이음새 선 없음),
-/// 얼굴은 점 눈·작은 코와 입·연한 볼로 단순하게. 그라데이션 없이 색이 다른 면으로 무늬를 나누고,
-/// 팔·다리는 한 톤 진하게, 팔 아래·턱 아래·몸 아래에는 아주 연한 단색 그늘 면을 깔아 부위를 구분한다.
+/// 실루엣 바깥에만 그 부위 색을 조금 진하게 한 부드러운 테두리가 한 덩어리로 돈다 ([edgeOf], 검은 선 없음).
+/// 머리와 몸은 같은 쪽(왼쪽 위)에서 빛이 오는 그라데이션 하나씩으로 둥근 부피를 주고,
+/// 목([neckPath])·귀뿌리가 턱과 어깨, 귀와 머리 사이 오목한 꺾임을 메운다.
+/// 얼굴은 반짝이 둘 있는 동그란 눈·작은 코와 입·가장자리가 사라지는 볼로 단순하게.
 ///
 /// 모든 친구가 같은 몸 틀(머리 크기와 위치, 몸통, 팔·발 위치)을 공유해서 꾸미기 아이템이 누구에게나 맞는다.
 /// 종마다 다른 점은 머리 모양·귀·뿔·볏·주둥이와 무늬·색·꼬리·등판·날개로만 표현한다. 200 x 240 좌표계.
@@ -219,9 +221,9 @@ class AnimalPainter extends CustomPainter {
   static List<List<Offset>> _armCurves(double k) {
     Offset o(double x, double dy) => Offset(x, 146 + dy * k);
     return [
-      [o(137, 10), o(143, 30), o(145, 46)],
-      [o(146, 55), o(137, 57), o(135, 49)],
-      [o(134, 40), o(133, 31), o(131, 24)],
+      [o(138, 10), o(146.5, 28), o(147.5, 46)],
+      [o(149, 56.5), o(136, 59), o(134, 49)],
+      [o(133, 40), o(132, 31), o(131, 24)],
       [const Offset(131, 186), const Offset(131, 202), const Offset(130, 212)],
     ];
   }
@@ -260,6 +262,13 @@ class AnimalPainter extends CustomPainter {
         silhouette(legs: false, arms: true, short: short),
         torsoPath,
       );
+
+  /// 목: 머리 아래 가장자리와 어깨가 만나는 오목한 곳을 메우는 납작한 타원.
+  /// 머리가 몸 위에 "얹힌" 듯한 꺾임 대신 턱에서 어깨로 부드럽게 흘러내린다 (머리가 거의 다 덮는다).
+  static final Path neckPath = Path()
+    ..addOval(
+      Rect.fromCenter(center: const Offset(100, 145), width: 70, height: 20),
+    );
 
   /// 소매가 끝나는 높이 (그 아래는 손)
   static double cuffY({bool short = false}) => short ? 178 : 189;
@@ -303,6 +312,16 @@ class AnimalPainter extends CustomPainter {
   static Color? rimOf(Color fur) => fur.computeLuminance() > .8
       ? Color.lerp(fur, const Color(0xFF9A7A68), .2)
       : null;
+
+  /// 테두리 굵기: 면 뒤에 깔아서 바깥으로 절반(약 2.3)만 보인다
+  static const double edgeWidth = 4.6;
+
+  /// 실루엣 바깥 테두리 색 (2026-12 "도형을 잘라 붙인 것 같다" 의견 반영):
+  /// 검은 선 대신 그 부위 색을 조금 진하게 한 부드러운 선. 흰 친구는 예전처럼 아주 연한 선.
+  /// 테두리는 모든 면보다 먼저 깔아서 실루엣 바깥에만 보이고, 부위 사이 이음새에는 선이 없다
+  /// (머리·몸·귀·꼬리가 한 덩어리 외곽선으로 이어진다).
+  static Color edgeOf(Color fill) =>
+      rimOf(fill) ?? Color.lerp(fill, const Color(0xFF3A2418), .3)!;
 
   /// 부위를 나누는 한 톤 진한 색 (외곽선 대신 쓰는 납작한 음영).
   /// 흰 친구(토끼·소·닭·양)는 누런 갈색 대신 연회색 쪽으로 어둡게 한다.
@@ -377,11 +396,19 @@ class AnimalPainter extends CustomPainter {
       _pathCache[key] ??= build();
 
   void _fs(Canvas c, Path p, Color fill, {double w = lineWidth}) {
-    final rim = _rim;
-    if (rim != null) {
-      c.drawPath(p, stroke(5, rim));
+    if (_rim != null) {
+      c.drawPath(p, stroke(edgeWidth, edgeOf(fill)));
     } else {
       c.drawPath(p, Paint()..color = fill);
+    }
+  }
+
+  /// 굵은 선으로 그리는 부위(꼬리·볏·뿔). 테두리 단계에서는 양쪽으로 조금 더 굵게 그 색의 진한 선을 깐다.
+  void _line(Canvas c, Path p, double w, Color color) {
+    if (_rim != null) {
+      c.drawPath(p, stroke(w + edgeWidth, edgeOf(color)));
+    } else {
+      c.drawPath(p, stroke(w, color));
     }
   }
 
@@ -425,8 +452,7 @@ class AnimalPainter extends CustomPainter {
     if (back != null) art.backBehind(back);
 
     final legsOn = drawLegs && items[ItemSlot.shoes] == null && !_noLegs;
-    final rim = rimOf(zodiac == Zodiac.sheep ? look.light : fur);
-    if (rim != null) _rimPass(canvas, rim, happy, legsOn);
+    _rimPass(canvas, happy, legsOn);
 
     _backDecor(canvas);
     _backward(canvas, () => _tail(canvas));
@@ -479,8 +505,12 @@ class AnimalPainter extends CustomPainter {
       final head = _headShape;
       canvas.save();
       canvas.clipPath(head);
+      canvas.save();
       turnFace(canvas, shift: _faceShift, squash: _faceSquash);
       _headDetails(canvas);
+      canvas.restore();
+      _shadeHead(canvas);
+      turnFace(canvas, shift: _faceShift, squash: _faceSquash);
       _face(canvas, happy);
       canvas.restore();
       if (_sideSnout) {
@@ -503,6 +533,10 @@ class AnimalPainter extends CustomPainter {
       _earsBehind(canvas);
       _head(canvas);
       _headDetails(canvas);
+      canvas.save();
+      canvas.clipPath(_headShape);
+      _shadeHead(canvas);
+      canvas.restore();
       _face(canvas, happy);
       _headTop(canvas);
       _earsFront(canvas);
@@ -522,9 +556,11 @@ class AnimalPainter extends CustomPainter {
 
   /// 밝은 친구의 연한 테두리. 실루엣(몸·머리·귀·꼬리) 바깥에만 보이도록
   /// 모든 면보다 먼저 굵게 깔고, 그 위를 면이 덮는다 (안쪽 이음새에는 선이 남지 않는다).
-  void _rimPass(Canvas c, Color rim, bool happy, bool legsOn) {
+  void _rimPass(Canvas c, bool happy, bool legsOn) {
+    final rim = edgeOf(zodiac == Zodiac.sheep ? look.light : fur);
     _rim = rim;
-    final p = stroke(5, rim);
+    final p = stroke(edgeWidth, rim);
+    _backDecor(c);
     _backward(c, () => _tail(c));
     if (zodiac == Zodiac.sheep) {
       c.drawPath(_cloud(const Offset(100, 176), 40, 9), p);
@@ -543,16 +579,19 @@ class AnimalPainter extends CustomPainter {
         ),
         p,
       );
+      if (!walking) c.drawPath(neckPath, p);
       if (_wings) _arms(c, happy);
     }
     c.save();
     if (sideways) turnFace(c, shift: earShift, squash: earSquash);
     _earsBehind(c);
+    _headTop(c);
     if (!sideways) _earsFront(c);
     c.restore();
     _head(c);
     final bump = sideways && !_sideSnout ? _profileBump(zodiac) : null;
     if (bump != null) c.drawPath(bump, p);
+    if (_sideSnout) c.drawPath(_profileSnoutPath, p);
     _rim = null;
   }
 
@@ -618,7 +657,8 @@ class AnimalPainter extends CustomPainter {
           p.close();
           return p;
         });
-        c.drawPath(sail, Paint()..color = look.accent);
+        _fs(c, sail, look.accent);
+        if (_rim != null) break;
         c.save();
         c.clipPath(sail);
         // 돛의 뼈: 밝은 줄 몇 개만 (그늘 없이)
@@ -644,7 +684,8 @@ class AnimalPainter extends CustomPainter {
           ..addRRect(
             RRect.fromLTRBR(46, 138, 154, 200, const Radius.circular(34)),
           );
-        c.drawPath(shell, Paint()..color = look.accent);
+        _fs(c, shell, look.accent);
+        if (_rim != null) break;
         c.save();
         c.clipPath(shell);
         for (var row = 0; row < 3; row++) {
@@ -676,12 +717,12 @@ class AnimalPainter extends CustomPainter {
         final p = Path()
           ..moveTo(128, 200)
           ..cubicTo(156, 206, 168, 196, 166 + sway, 182);
-        c.drawPath(p, stroke(5.5, const Color(0xFFF2B8C6)));
+        _line(c, p, 5.5, const Color(0xFFF2B8C6));
       case Zodiac.ox:
         final p = Path()
           ..moveTo(128, 196)
           ..quadraticBezierTo(152, 198, 154 + sway, 182);
-        c.drawPath(p, stroke(5.5, fur));
+        _line(c, p, 5.5, fur);
         _fs(
           c,
           Path()..addOval(
@@ -694,7 +735,7 @@ class AnimalPainter extends CustomPainter {
         final p = Path()
           ..moveTo(128, 198)
           ..quadraticBezierTo(160, 200, 156 + sway, 172);
-        c.drawPath(p, stroke(13.5, fur));
+        _line(c, p, 13.5, fur);
         if (zodiac == Zodiac.tiger) {
           c.drawLine(
             Offset(148 + sway * .5, 194),
@@ -717,7 +758,7 @@ class AnimalPainter extends CustomPainter {
           ..moveTo(124, 204)
           ..cubicTo(156, 214, 168, 196, 158 + sway, 182)
           ..cubicTo(150, 170, 170, 160, 178 + sway, 168);
-        c.drawPath(p, stroke(13.5, fur));
+        _line(c, p, 13.5, fur);
         for (final (o, a) in [
           (Offset(178 + sway, 168), -.5),
           (Offset(178 + sway, 168), .3),
@@ -737,13 +778,13 @@ class AnimalPainter extends CustomPainter {
         final tailTip = Path()
           ..moveTo(150, 214)
           ..cubicTo(178, 206, 182, 186, 170 + sway * .5, 176);
-        c.drawPath(tailTip, stroke(13.5, fur));
+        _line(c, tailTip, 13.5, fur);
         final body = Path()
           ..moveTo(84, 196)
           ..cubicTo(52, 196, 36, 214, 50, 226)
           ..cubicTo(64, 238, 150, 236, 162, 222)
           ..cubicTo(172, 210, 160, 200, 140, 202);
-        c.drawPath(body, stroke(27.5, fur));
+        _line(c, body, 27.5, fur);
         // 등 무늬 (마름모)
         for (final o in const [
           Offset(52, 216),
@@ -768,7 +809,7 @@ class AnimalPainter extends CustomPainter {
           ..moveTo(128, 200)
           ..cubicTo(160, 204, 168, 176, 156 + sway, 168)
           ..cubicTo(148 + sway, 164, 146, 176, 154 + sway, 178);
-        c.drawPath(p, stroke(7.5, fur));
+        _line(c, p, 7.5, fur);
       case Zodiac.rooster:
         // 크게 휘어 올라간 꽁지깃 (짙은 초록·파랑 + 주황)
         for (final (a, len, color) in const [
@@ -793,7 +834,7 @@ class AnimalPainter extends CustomPainter {
           ..moveTo(128, 196)
           ..cubicTo(146, 196, 150 + sway * .4, 182, 142, 180)
           ..cubicTo(134, 178, 138, 192, 150 + sway * .3, 188);
-        c.drawPath(p, stroke(4, _shade(fur, .12)));
+        _line(c, p, 4, _shade(fur, .12));
       default:
         break;
     }
@@ -875,7 +916,8 @@ class AnimalPainter extends CustomPainter {
     _fs(c, tail, fur);
     c.save();
     c.clipPath(tail);
-    switch (zodiac) {
+    // 테두리 단계에서는 꼬리 무늬를 건너뛴다
+    switch (_rim == null ? zodiac : null) {
       case Zodiac.trex:
       case Zodiac.iguanodon:
       case Zodiac.parasaurolophus:
@@ -1143,6 +1185,40 @@ class AnimalPainter extends CustomPainter {
 
   bool get _shortArms => zodiac == Zodiac.trex;
 
+  /// 머리 음영 (머리 모양 안에 잘라 그린다): 몸 음영과 같은 쪽(왼쪽 위)에서 빛이 와서
+  /// 이마는 살짝 밝고 턱·오른쪽 볼 가장자리는 같은 계열로 조금 진하다.
+  /// 머리가 몸 위에 납작한 판처럼 얹혀 보이지 않고 둥근 덩어리로 보이게 한다.
+  /// 그라데이션 하나뿐이고 Paint는 한 번 만들어 둔다 (흐림 효과 없음, 그릴 때마다 새로 만들지 않음).
+  void _shadeHead(Canvas c) {
+    final light = rimOf(zodiac == Zodiac.sheep ? look.light : fur) != null;
+    c.drawRect(_headArea, light ? _headShadeLight : _headShadeDark);
+  }
+
+  static const Rect _headArea = Rect.fromLTRB(0, 0, 200, 160);
+  static const Rect _headLightRect = Rect.fromLTRB(28, 30, 172, 150);
+  static final Paint _headShadeDark = _headShadePaint(const Color(0x2C3A2A22));
+  static final Paint _headShadeLight = _headShadePaint(const Color(0x30727C8E));
+  static Paint _headShadePaint(Color dark) => Paint()
+    ..shader = RadialGradient(
+      center: const Alignment(-.3, -.45),
+      radius: .92,
+      colors: [
+        const Color(0x2EFFFFFF),
+        const Color(0x00FFFFFF),
+        dark.withValues(alpha: 0),
+        dark,
+      ],
+      stops: const [0, .36, .62, 1],
+    ).createShader(_headLightRect);
+
+  /// 볼 터치: 가장자리가 스르르 사라지는 둥근 분홍 (자리마다 Paint를 기억해 둔다)
+  static final Map<Offset, Paint> _blushCache = {};
+  static Paint _blush(Offset o) => _blushCache[o] ??= Paint()
+    ..shader = RadialGradient(
+      colors: const [Color(0x99F6A3B4), Color(0x66F6A3B4), Color(0x00F6A3B4)],
+      stops: const [0, .5, 1],
+    ).createShader(Rect.fromCenter(center: o, width: 22, height: 22));
+
   /// 몸 음영: 몸·팔·다리·옷을 다 그린 레이어 위에, 실루엣 전체를 한 덩어리로 보고 얹는다.
   /// 왼쪽 위는 아주 연한 하이라이트, 오른쪽·아래 가장자리로 갈수록 같은 계열로 살짝 진하게
   /// (부드러운 면 하나라 팔·몸·다리 사이에 선이나 띠가 생기지 않는다).
@@ -1225,6 +1301,7 @@ class AnimalPainter extends CustomPainter {
     // 팔·몸·다리를 path 하나로 한 번에 칠한다 (음영은 옷까지 다 그린 뒤 [_shadeBody]에서 한꺼번에)
     final sil = _silhouette(happy, feet: feet, arms: arms);
     c.drawPath(sil, Paint()..color = fur);
+    if (!walking) c.drawPath(neckPath, Paint()..color = fur);
 
     if (walking) {
       // 옆모습: 배 무늬는 몸 앞쪽 가장자리의 좁은 반달로만
@@ -1444,7 +1521,8 @@ class AnimalPainter extends CustomPainter {
           final crest = Path()
             ..moveTo(104, 60)
             ..cubicTo(112, 26, 150, 8, 184, 14);
-          c.drawPath(crest, stroke(27.5, look.accent));
+          _line(c, crest, 27.5, look.accent);
+          if (_rim != null) return;
           final hi = Path()
             ..moveTo(116, 42)
             ..cubicTo(128, 26, 150, 18, 176, 18);
@@ -1497,6 +1575,7 @@ class AnimalPainter extends CustomPainter {
             Path()..addOval(Rect.fromCircle(center: _m(m, 54, 46), radius: 28)),
             fur,
           );
+          _fs(c, _earRoot(_m(m, 47, 53), 48, 15, m * .6), fur);
           c.drawOval(
             Rect.fromCircle(center: _m(m, 54, 48), radius: 17),
             Paint()..color = const Color(0xFFF5B8C4),
@@ -1513,15 +1592,25 @@ class AnimalPainter extends CustomPainter {
           final r = zodiac == Zodiac.tiger ? 19.0 : 21.0;
           final o = zodiac == Zodiac.tiger ? _m(m, 50, 46) : _m(m, 70, 94);
           _fs(c, Path()..addOval(Rect.fromCircle(center: o, radius: r)), fur);
-          c.drawOval(
-            Rect.fromCircle(
-              center: o + Offset(0, zodiac == Zodiac.tiger ? 3 : 0),
-              radius: r * .52,
-            ),
-            Paint()
-              ..color = zodiac == Zodiac.tiger
-                  ? const Color(0xFF6B4A35)
-                  : look.light,
+          if (_rim == null) {
+            c.drawOval(
+              Rect.fromCircle(
+                center: o + Offset(0, zodiac == Zodiac.tiger ? 3 : 0),
+                radius: r * .52,
+              ),
+              Paint()
+                ..color = zodiac == Zodiac.tiger
+                    ? const Color(0xFF6B4A35)
+                    : look.light,
+            );
+          }
+          // 귀뿌리: 귀와 머리 사이 오목한 틈을 털로 메워 귀가 머리에서 자라난 것처럼
+          _fs(
+            c,
+            zodiac == Zodiac.tiger
+                ? _earRoot(_m(m, 46, 51), 44, 15, m * .62)
+                : _earRoot(_m(m, 66, 94), 14, 48, 0),
+            fur,
           );
         case Zodiac.rabbit:
           c.save();
@@ -1550,7 +1639,7 @@ class AnimalPainter extends CustomPainter {
             ..lineTo(_m(m, 48, 20).dx, 20)
             ..moveTo(_m(m, 33, 22).dx, 22)
             ..lineTo(_m(m, 22, 10).dx, 10);
-          c.drawPath(horn, stroke(9.5, const Color(0xFFFFD34D)));
+          _line(c, horn, 9.5, const Color(0xFFFFD34D));
         case Zodiac.horse:
           final ear = Path()
             ..moveTo(_m(m, 30, 52).dx, 52)
@@ -1631,6 +1720,18 @@ class AnimalPainter extends CustomPainter {
       }
     }
   }
+
+  /// 귀뿌리 타원 ([o] 가운데, 너비 [w]·높이 [h], [rot]만큼 기울임). 모양은 한 번만 만든다.
+  Path _earRoot(Offset o, double w, double h, double rot) =>
+      _cached('ear-root|$o|$w|$h|$rot', () {
+        final m = Matrix4.identity()
+          ..translateByDouble(o.dx, o.dy, 0, 1)
+          ..rotateZ(rot);
+        return (Path()..addOval(
+              Rect.fromCenter(center: Offset.zero, width: w, height: h),
+            ))
+            .transform(m.storage);
+      });
 
   /// 트리케라톱스의 커다란 목 프릴 (가장자리 물결 + 혹)
   void _frill(Canvas c) {
@@ -2347,19 +2448,36 @@ class AnimalPainter extends CustomPainter {
     _ => (100.0, 134.0, 188.0),
   };
 
-  void _profileSnout(Canvas c, bool happy) {
+  /// 옆으로 길게 나온 공룡 주둥이 모양 (한 번만 만든다)
+  Path get _profileSnoutPath => _cached('snout|${zodiac.name}', () {
     final (top, bottom, tip) = _dinoSnout(zodiac);
     final h = bottom - top;
     final duck = zodiac == Zodiac.parasaurolophus;
-    final p = Path()
+    return Path()
       ..moveTo(136, top - 6)
       ..quadraticBezierTo(150, top, tip - h * .45, top + (duck ? 4 : h * .08))
       ..cubicTo(tip - 2, top + h * .14, tip, top + h * .3, tip, top + h * .55)
       ..quadraticBezierTo(tip, bottom, tip - h * .5, bottom)
       ..lineTo(136, bottom + 4)
       ..close();
-    // 머리와 주둥이는 같은 색 면 하나로 이어진다
+  });
+
+  void _profileSnout(Canvas c, bool happy) {
+    final (top, bottom, tip) = _dinoSnout(zodiac);
+    final h = bottom - top;
+    final duck = zodiac == Zodiac.parasaurolophus;
+    final p = _profileSnoutPath;
+    // 머리와 주둥이는 같은 색 면 하나로 이어진다 (머리 음영도 머리 밖으로 나온 곳에 이어서)
     c.drawPath(p, Paint()..color = fur);
+    c.save();
+    c.clipPath(
+      _cached(
+        'snout-out|${zodiac.name}|$_hatOn',
+        () => Path.combine(PathOperation.difference, p, _headShape),
+      ),
+    );
+    _shadeHead(c);
+    c.restore();
     final mouthY = top + h * .62;
     c.save();
     if (duck) {
@@ -2541,6 +2659,10 @@ class AnimalPainter extends CustomPainter {
     );
     c.restore();
     c.drawPath(bump, Paint()..color = _profileColor);
+    c.save();
+    c.clipPath(bump);
+    _shadeHead(c); // 머리와 같은 빛으로 (주둥이만 납작해 보이지 않게)
+    c.restore();
 
     final my = cy + h * .24;
     void mouth({double w = 18}) {
@@ -2715,7 +2837,7 @@ class AnimalPainter extends CustomPainter {
       Zodiac.trex => 27.0,
       _ => 25.0,
     };
-    final eye = Paint()..color = feature;
+    final eye = _eyeFill;
 
     for (final m in [-1.0, 1.0]) {
       final x = 100 + m * eyeDx;
@@ -2727,11 +2849,13 @@ class AnimalPainter extends CustomPainter {
       } else if (blink) {
         c.drawLine(Offset(x - 4, ey), Offset(x + 4, ey), stroke(3.2, feature));
       } else {
-        // 작은 점 눈
+        // 동그란 눈 + 반짝이 둘 (큰 것은 왼쪽 위, 작은 것은 오른쪽 아래: 빛이 오는 쪽)
         c.drawOval(
-          Rect.fromCenter(center: Offset(x, ey), width: 8.5, height: 10),
+          Rect.fromCenter(center: Offset(x, ey), width: 10, height: 12),
           eye,
         );
+        c.drawCircle(Offset(x - 1.8, ey - 2.6), 2.3, _eyeShine);
+        c.drawCircle(Offset(x + 2.1, ey + 2.6), 1.05, _eyeShine);
       }
     }
 
@@ -2740,14 +2864,14 @@ class AnimalPainter extends CustomPainter {
     final profile = sideways && !_sideSnout;
     for (final m in [-1.0, 1.0]) {
       final dx = profile && m > 0 ? cheekDx * .68 : cheekDx;
-      c.drawOval(
-        Rect.fromCenter(
-          center: Offset(100 + m * dx, ey + 15),
-          width: 15,
-          height: 9,
-        ),
-        Paint()..color = const Color(0xFFF6A3B4).withValues(alpha: .55),
-      );
+      // 가로로 살짝 넓은 볼 (원 그라데이션을 세로로 눌러서)
+      final o = Offset(100 + m * dx, ey + 15);
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.scale(1, .62);
+      c.translate(-o.dx, -o.dy);
+      c.drawCircle(o, 11, _blush(o));
+      c.restore();
     }
     if (profile) return; // 코·입·부리는 옆 주둥이([_profileFace])에서
 
@@ -2891,6 +3015,9 @@ class AnimalPainter extends CustomPainter {
       }
     }
   }
+
+  static final Paint _eyeFill = Paint()..color = feature;
+  static final Paint _eyeShine = Paint()..color = Colors.white;
 
   /// 웃는 입 (기쁠 때는 벌린 입)
   void _mouth(

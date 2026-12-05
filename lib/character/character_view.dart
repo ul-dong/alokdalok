@@ -136,7 +136,11 @@ class _CharacterViewState extends State<CharacterView>
             // 부드러운 숨쉬기 + 폴짝 (두 번 작게)
             final bob = calm ? 0.0 : sin(_idle.value * 2 * pi) * 2.5;
             final jump = hopping ? -sin(h * 2 * pi).abs() * size * .09 : 0.0;
-            final squash = hopping ? 1 + sin(h * 4 * pi) * .03 : 1.0;
+            // 숨쉬기: 오르내림에 맞춰 발을 바닥에 둔 채 아주 살짝 늘었다 줄었다 (말랑한 몸)
+            final breathe = calm || hopping
+                ? 1.0
+                : 1 + cos(_idle.value * 2 * pi) * .012;
+            final squash = hopping ? 1 + sin(h * 4 * pi) * .03 : breathe;
             if (bob == 0 && jump == 0 && squash == 1) return null;
             return Matrix4.translationValues(0, bob + jump, 0)..multiply(
               transformAround(
