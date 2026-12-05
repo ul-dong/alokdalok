@@ -120,23 +120,24 @@ assets/
 
 ## 음성 안내
 
-- 기본은 **녹음 목소리**입니다. 무료 오픈소스 음성 모델 MeloTTS(MIT 라이선스, 한국어·영어 모델)로 만든
+- 기본은 **녹음 목소리**입니다. 음성 합성 모델 Supertonic 3(Supertone, OpenRAIL-M) 화자 F3로 만든 **AI 합성 음성**
   문장과 조각(`assets/voice/ko/*.mp3` 1320개, `assets/voice/en/*.mp3` 1205개)으로 말합니다. 녹음은 언어별 폴더
   (`assets/voice/<언어>/` + `manifest.json`)에 두고, 녹음이 없는 언어·문장은 그 언어 기기 음성으로 읽습니다.
-  - 목소리: 밝은 만화 캐릭터 느낌(한국어 약 310Hz, 영어 약 370Hz). 높이만 올리면 무섭게 들려서
-    포먼트는 1.03~1.06만 올리고 억양으로 생동감을 낸다. 튐·전자음 깨짐을 막으려고 피치 옥타브 오류 보정,
-    무성음(s, z, ch) 구간 보호, 곡선 다듬기를 하고, 억양 확대는 약하게(1.3배) 둔다.
-    다시 합성은 PSOLA 대신 WORLD(pyworld)로 해서 펄스 어긋남·클릭을 줄였고, 모음 안 클릭 고치기·DC 제거를 한다.
-    숫자 세기 조각은 모두 같은 높이. 말 속도는 한국어 약 3.7(질문 약 3.3), 영어 약 3.2(질문 약 2.2)음절/초. mp3 64kbps.
-    설정은 `tool/voice/child_voice.py`의 `VOICES` 한곳(MeloTTS 속도·sdp_ratio·씨앗 포함, 같은 문장은 늘 같은 녹음).
+  - 목소리 (2026-12-05 "09 슈퍼토닉F3_맑게_1반음"): 빠르기 1.0, +1반음(Praat, 포먼트 그대로), 문장 끝 밝게
+    (합성할 때만 문장부호를 바꿈: 마침표→느낌표, "~요?"→"~요~?", 셈 낱말에 "!", 주의 안내는 그대로. 화면 글자·manifest는 그대로),
+    부드러운 EQ·디에서·약한 압축, 말끝 덜 자르기, -16 LUFS, mp3 44.1kHz 모노.
+    문장마다 씨앗 3개로 만들어 받아쓰기(whisper-small)가 맞고 튐·거칠기가 적고 말끝이 뚝 떨어지지 않는 것을 고른다.
+    설정·고르는 규칙은 `tool/voice/supertonic_voice.py` 한곳, 문장별 점검 표는 `tool/voice_report/report_<언어>.tsv`.
+  - **AI 합성 음성 고지** (OpenRAIL-M 요구): 설정 '부모님께'(부모님 화면, 글자만)와 오픈소스 라이선스 화면
+    ('Supertonic (AI voice)', `assets/licenses/Supertonic-OpenRAIL-M.txt`), 스토어 설명, 개인정보처리방침. 아이 화면·음성에는 없다.
   - 놀이 문장은 대부분 통째로 녹음하고, 숫자 세기("하나, 둘, 셋")처럼 일부만 조각을 이어 붙입니다.
   - 조각 목록은 언어별로 `lib/l10n/ko/voice_lines_ko.dart`, `lib/l10n/en/voice_lines_en.dart`
     (`lib/services/voice_lines.dart`의 `VoiceLines.forLocale`). 문장을 바꾸면 목록도 맞춰야 합니다
     (`test/state_test.dart`의 '녹음 음성 팩' 테스트가 빠진 조각을 알려 줍니다).
   - 다시 만들기: 맥에서 `tool/gen_voice.command [ko|en]`(Homebrew 필요). 그 언어 문장 목록을 내보내고
     (`tool/voice/export_lines_test.dart` → `tool/voice/lines_<언어>.json`), 녹음이 없는 문장만 새로 만들어
-    `assets/voice/<언어>`에 넣는다. 영어는 MeloTTS 영어 모델(EN-US)을 쓴다.
-    목소리 설정을 바꿨으면 `tool/gen_voice.command <언어> --all`로 그 언어를 전부 다시 녹음한다.
+    `assets/voice/<언어>`에 넣는다. 영어도 같은 화자 F3(Supertonic 영어)로 만든다.
+    목소리 설정을 바꿨으면 `tool/voice/supertonic_voice.py run|encode <언어>`로 그 언어를 전부 다시 만든다.
 - 녹음에 없는 말(아이 이름 등)과 설정에서 '기기'를 고르면 기기 음성 합성(TTS, `flutter_tts`)을 씁니다.
   음높이를 올리면 기계음이 일그러져 무섭게 들려서 올리지 않습니다.
 - 더 아이다운 목소리를 원하면 같은 파일 이름으로 사람 목소리를 녹음해 `assets/voice/ko`를 바꾸면 됩니다.

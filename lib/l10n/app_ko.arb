@@ -26,7 +26,7 @@
     "description": "[음성] 말한다"
   },
   "settings_voice": "목소리",
-  "settings_voiceHint": "녹음한 목소리 또는 기기 음성",
+  "settings_voiceHint": "AI로 합성해 담아 둔 목소리 또는 기기 음성",
   "settings_voiceRecorded": "녹음",
   "settings_voiceDevice": "기기",
   "settings_voiceSampleSay": "안녕! 나랑 같이 놀자!",
@@ -128,6 +128,7 @@
   "settings_note3": "코인은 놀이로만 모으고, 꾸미기 아이템에만 씁니다.",
   "settings_note4": "한 판은 5문제(약 1~2분)입니다.",
   "settings_note5": "눈 지킴이를 켜면 앞카메라 영상을 이 기기 안에서만 살펴보고, 저장하거나 보내지 않습니다.",
+  "settings_note6": "앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.",
   "bag_title": "내 가방",
   "common_coins": "코인",
   "common_stars": "별",

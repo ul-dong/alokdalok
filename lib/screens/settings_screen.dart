@@ -1311,6 +1311,8 @@ class _ParentNotesState extends State<_ParentNotes> {
               context.l10n.settings_note3,
               context.l10n.settings_note4,
               context.l10n.settings_note5,
+              // Supertonic(OpenRAIL-M)은 기계가 만든 소리임을 밝히라고 한다 → 부모님 화면에만 글자로
+              context.l10n.settings_note6,
             ]),
           ],
         ),

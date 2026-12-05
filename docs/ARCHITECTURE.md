@@ -74,7 +74,7 @@
 
 ### 무엇을 했나
 
-- 모든 안내는 미리 녹음한 mp3로 말한다. 녹음은 무료 오픈소스 음성 모델 MeloTTS(MIT)로 만들고, `tool/voice/child_voice.py`에서 목소리 높이·억양·속도를 다듬는다.
+- 모든 안내는 미리 녹음한 mp3로 말한다. 녹음은 음성 합성 모델 Supertonic 3(Supertone, OpenRAIL-M) 화자 F3로 만든 AI 합성 음성이다(2026-12-05). `tool/voice/supertonic_voice.py`가 문장마다 3번 만들어 받아쓰기·억양으로 고르고, +1반음·부드러운 EQ·-16 LUFS로 다듬는다. 라이선스가 요구하는 AI 합성 음성 고지는 부모님 화면(설정 '부모님께')과 라이선스 화면에 글자로 있다.
 - 녹음은 언어별 폴더에 둔다: `assets/voice/ko/` 1,320개, `assets/voice/en/` 1,205개. 각 폴더의 `manifest.json`이 "문장 → 파일 이름"을 적는다(ko 1,063항목, en 996항목, mp3 개수와 같다).
 - 녹음할 문장 목록은 코드가 만든다: `lib/l10n/ko/voice_lines_ko.dart`, `lib/l10n/en/voice_lines_en.dart` (`lib/services/voice_lines.dart`의 `VoiceLines.forLocale`).
 
@@ -126,8 +126,8 @@
 3. AppLanguage.supported              언어 고르기에 추가 (SaveData.languages, 기기 음성 언어 코드도)
 4. assets/voice/<언어>/manifest.json  빈 {}면 모두 기기 음성으로 동작 (pubspec.yaml에 폴더 등록,
                                       VoiceLines.forLocale에 목록 연결)
-5. tool/gen_voice.command <언어>       녹음이 없는 문장만 녹음 (지금은 ko·en만 받으므로 언어와
-                                      child_voice.py의 목소리 설정을 먼저 더한다)
+5. tool/gen_voice.command <언어>       녹음이 없는 문장만 녹음 (지금은 ko·en만 받으므로 언어를
+                                      supertonic_voice.py의 TTS_LANG·bright()에 먼저 더한다)
 ```
 
 녹음을 만들기 전에도 4번까지만 하면 기기 음성으로 동작한다. 한국어 조사(이/가, 을/를)와 셈 단위(개/마리), 영어 관사와 복수형은 언어별 `Phrases`가 맡아서 놀이 코드는 언어를 모른다.

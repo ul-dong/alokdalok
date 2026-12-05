@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'core/credits.dart';
 import 'l10n/l10n.dart';
 import 'services/audio_service.dart';
 import 'services/device_heat.dart';
@@ -17,11 +18,8 @@ Future<void> main() async {
   // 렉·터치 진단 (설정 '부모님께'를 길게 누르면 보이는 칸): 프레임 시간과 최근 누름
   PerfMonitor.instance.start();
 
-  // 번들 폰트(Jua, SIL OFL 1.1) 라이선스를 앱 라이선스 화면에 등록
-  LicenseRegistry.addLicense(() async* {
-    final text = await rootBundle.loadString('assets/licenses/Jua-OFL.txt');
-    yield LicenseEntryWithLineBreaks(['Jua font'], text);
-  });
+  // 번들 글꼴(Jua, SIL OFL 1.1)·녹음 목소리 합성 모델(Supertonic 3, OpenRAIL-M) 라이선스를 앱 라이선스 화면에 등록
+  registerLicenses();
 
   // 가로 화면 전용 (아이가 화면을 가까이 들여다보지 않도록). 웹은 세로일 때 돌려 달라는 안내를 띄운다.
   if (!kIsWeb) {

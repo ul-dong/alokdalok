@@ -52,7 +52,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_voice => '목소리';
 
   @override
-  String get settings_voiceHint => '녹음한 목소리 또는 기기 음성';
+  String get settings_voiceHint => 'AI로 합성해 담아 둔 목소리 또는 기기 음성';
 
   @override
   String get settings_voiceRecorded => '녹음';
@@ -256,6 +256,10 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settings_note5 =>
       '눈 지킴이를 켜면 앞카메라 영상을 이 기기 안에서만 살펴보고, 저장하거나 보내지 않습니다.';
+
+  @override
+  String get settings_note6 =>
+      '앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.';
 
   @override
   String get bag_title => '내 가방';

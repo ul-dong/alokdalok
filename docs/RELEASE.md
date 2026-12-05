@@ -82,6 +82,7 @@ tool/build_android.sh --debug-signed   # 점검용 (debug 키로 서명): build/
 | x86_64 기기(크롬북) 다운로드 (추정) | 설치 불가 또는 번역 실행 | 50.4 MB | – |
 
 공통 부분 41.7MB의 대부분은 녹음 음성이다(한국어 17.7MB, 영어 19.7MB).
+2026-12-05 Supertonic 목소리로 바꾸며 mp3를 24kHz 64kbps → 44.1kHz 96kbps로 올려 음성 폴더가 50.0MB → 57.3MB(약 +7.3MB)가 됐다. 다음 AAB에서 다시 잰다.
 
 **결정: x86_64를 포함한다.**
 - AAB를 올리면 Play가 기기 ABI별로 분할 APK를 만든다. 휴대폰과 태블릿(arm)은 자기 ABI 조각만 받으므로 **다운로드 크기가 늘지 않는다.**
@@ -209,6 +210,14 @@ tool/build_android.sh --debug-signed   # 점검용 (debug 키로 서명): build/
 
 ## 8. 스토어 등록 정보 초안
 
+**AI 합성 음성 고지 (2026-12-05):** 녹음 목소리 2,525개는 Supertonic 3(Supertone, OpenRAIL-M) 화자 F3로 만든 AI 합성 음성이다.
+OpenRAIL-M(첨부 A (e))은 기계가 만든 콘텐츠임을 밝히지 않고 퍼뜨리는 것을 금지한다. 그래서 다음 네 곳에 밝힌다.
+- 스토어 자세한 설명(아래 한국어·영어 초안의 목소리 줄)
+- 앱 설정 '부모님께'(부모님 화면, 글자만, 음성 없음): `settings_note6`
+- 앱 설정 → 오픈소스 라이선스 'Supertonic (AI voice)': 고지 + OpenRAIL-M 전문(`assets/licenses/Supertonic-OpenRAIL-M.txt`)
+- 개인정보처리방침 5절(목소리)
+앱이 실행 중에 AI로 무언가를 만들지는 않는다(미리 만든 mp3를 재생할 뿐). Play Console의 생성형 AI 관련 질문에는 "앱 안에서 생성하지 않음"으로 답한다.
+
 ### 한국어
 
 - **앱 이름 (30자):** 알록달록 꼬마 놀이터
@@ -223,7 +232,8 @@ tool/build_android.sh --debug-signed   # 점검용 (debug 키로 서명): build/
 • 색깔 놀이: 빨강, 파랑, 갈색… 색 이름을 듣고 골라요
 • 모양·크기·짝 맞추기 놀이
 • 한글·셈·시계·동전 놀이: 소리와 그림으로 아주 쉬운 것부터
-• 모든 안내는 다정한 녹음 목소리로 읽어 줘요. 글을 몰라도 놀 수 있어요
+• 모든 안내는 다정한 목소리로 읽어 줘요. 글을 몰라도 놀 수 있어요
+  (안내 목소리는 AI 음성 합성(Supertonic)으로 만든 목소리예요)
 • 틀려도 괜찮아요. 힌트를 주고 다시 해 볼 수 있어요
 
 ■ 내 캐릭터와 꾸미기
@@ -257,7 +267,8 @@ Balloon Playground is a gentle play app where children aged 3–4 explore number
 • Number play: count balloons and find how many there are
 • Color play: hear a color name and pick it
 • Shape, size and matching games
-• Every instruction is read aloud by a friendly recorded voice, so no reading is needed
+• Every instruction is read aloud by a friendly voice, so no reading is needed
+  (the voice is AI-generated speech made with Supertonic)
 • Mistakes are fine: hints help children try again
 
 ■ My character

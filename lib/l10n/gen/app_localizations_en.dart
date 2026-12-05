@@ -52,7 +52,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_voice => 'Voice';
 
   @override
-  String get settings_voiceHint => 'Recorded voice or device voice';
+  String get settings_voiceHint =>
+      'Built-in AI-generated voice or device voice';
 
   @override
   String get settings_voiceRecorded => 'Recorded';
@@ -265,6 +266,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settings_note5 =>
       'With Eye Guard on, the front camera image is checked only on this device and is never saved or sent.';
+
+  @override
+  String get settings_note6 =>
+      'The app\'s voice is AI-generated speech (Supertonic by Supertone), not a real person\'s voice.';
 
   @override
   String get bag_title => 'My bag';

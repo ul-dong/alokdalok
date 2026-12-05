@@ -185,7 +185,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_voiceHint.
   ///
   /// In ko, this message translates to:
-  /// **'녹음한 목소리 또는 기기 음성'**
+  /// **'AI로 합성해 담아 둔 목소리 또는 기기 음성'**
   String get settings_voiceHint;
 
   /// No description provided for @settings_voiceRecorded.
@@ -553,6 +553,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'눈 지킴이를 켜면 앞카메라 영상을 이 기기 안에서만 살펴보고, 저장하거나 보내지 않습니다.'**
   String get settings_note5;
+
+  /// No description provided for @settings_note6.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.'**
+  String get settings_note6;
 
   /// No description provided for @bag_title.
   ///
