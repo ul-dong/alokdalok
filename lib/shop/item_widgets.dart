@@ -668,6 +668,7 @@ class FlatPageArrow extends StatelessWidget {
     child: Pressable(
       onTap: onTap,
       enabled: enabled,
+      holdIsTap: true,
       semanticLabel: forward
           ? context.l10n.common_nextPage
           : context.l10n.common_prevPage,

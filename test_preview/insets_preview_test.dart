@@ -7,8 +7,10 @@ import 'dart:math';
 import 'package:alokdalok/app.dart';
 import 'package:alokdalok/core/app_theme.dart';
 import 'package:alokdalok/games/number_game/number_game_screen.dart';
+import 'package:alokdalok/screens/playground_screen.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
 import 'package:alokdalok/widgets/common.dart';
+import 'package:alokdalok/widgets/screen_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,4 +80,48 @@ void main() {
     );
     await t.pumpWidget(const SizedBox());
   });
+
+  // 아이폰 사파리 가로(웹): 앱이 화면 끝까지 그리고, 노치·홈 막대 여백(왼쪽·오른쪽 62, 아래 20)은
+  // WebSafeArea 가 MediaQuery.padding 으로 넣는다. 주소창이 있을 때(874×339)·탭 막대까지 있을 때(874×292)·
+  // 홈 화면 웹앱(874×402). 배경 장면은 여백까지 이어지고, 버튼은 여백 안쪽에 있어야 한다.
+  const iphone = FakeViewPadding(left: 62, right: 62, bottom: 20);
+  final webPages = <String, Widget? Function()>{
+    'home': () => null,
+    'playground': () => const PlaygroundScreen(),
+  };
+  for (final size in const [Size(874, 339), Size(874, 292), Size(874, 402)]) {
+    for (final e in webPages.entries) {
+      final h = size.height.toInt();
+      testWidgets('insets iphone safari ${e.key} $h', (t) async {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        t.view.padding = iphone;
+        t.view.viewPadding = iphone;
+        addTearDown(t.view.reset);
+        final s = await st();
+        final page = e.value();
+        await t.pumpWidget(
+          page == null
+              ? AlokdalokApp(state: s)
+              : AppScope(
+                  state: s,
+                  child: MaterialApp(
+                    debugShowCheckedModeBanner: false,
+                    theme: buildAppTheme(),
+                    // 앱과 같이 높이 340 미만이면 통째로 줄인다
+                    builder: (context, child) => MinHeightScaler(child: child!),
+                    home: page,
+                  ),
+                ),
+        );
+        await _pump(t);
+        expect(t.takeException(), isNull);
+        await expectLater(
+          find.byType(MaterialApp).first,
+          matchesGoldenFile('shots/insets_iphone_${e.key}_$h.png'),
+        );
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+  }
 }

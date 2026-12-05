@@ -14,6 +14,7 @@ import 'widgets/common.dart';
 import 'widgets/eye_guard_overlay.dart';
 import 'widgets/play_guard_overlay.dart';
 import 'widgets/screen_fit.dart';
+import 'widgets/web_safe_area.dart';
 
 class AlokdalokApp extends StatefulWidget {
   const AlokdalokApp({super.key, required this.state});
@@ -82,37 +83,42 @@ class _AlokdalokAppState extends State<AlokdalokApp> {
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     localeListResolutionCallback: (locales, _) =>
         AppLanguage.resolve(AppLanguage.auto, locales),
-    // 글자 크기 설정이 너무 크면 버튼이 깨지므로 1.3배까지만 따른다
-    builder: (context, child) {
-      // 화면 밖 문장(놀이 문제)과 목소리도 같은 언어로. 언어가 바뀌면 L10n.current·
-      // Phrases.current만 읽는 위젯(놀이 문제 글 등)도 다시 그리게 한 번 전부 다시 만든다.
-      if (state.applyLocale(Localizations.localeOf(context))) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) _rebuildAll(context);
-        });
-      }
-      final mq = MediaQuery.of(context);
-      return MediaQuery(
-        data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
-        // 가로 전용 앱: 세로 창이면 돌려 달라는 안내만 보여 준다
-        child: mq.size.width < mq.size.height
-            ? const RotateHint()
-            // 높이 340 미만이면 화면 전체(덮개 포함)를 340 높이로 그려서 줄인다
-            : MinHeightScaler(
-                child: Stack(
-                  children: [
-                    _StillWhenCovered(child: child!),
-                    // 놀이 시간 끝("오늘은 여기까지!")·눈 쉬기("창밖 먼 곳을 봐요") 덮개
-                    const Positioned.fill(child: PlayGuardOverlay()),
-                    // 화면이 너무 가깝거나 자세가 비뚤어지면 덮는 안내 (눈 지킴이)
-                    const Positioned.fill(child: EyeGuardOverlay()),
-                  ],
-                ),
-              ),
-      );
-    },
+    // 웹(아이폰 사파리)에서는 노치·홈 막대 여백을 먼저 MediaQuery 에 넣는다 ([WebSafeArea])
+    builder: (context, child) => WebSafeArea(
+      child: Builder(builder: (context) => _frame(context, child)),
+    ),
     home: const RootGate(),
   );
+
+  Widget _frame(BuildContext context, Widget? child) {
+    // 화면 밖 문장(놀이 문제)과 목소리도 같은 언어로. 언어가 바뀌면 L10n.current·
+    // Phrases.current만 읽는 위젯(놀이 문제 글 등)도 다시 그리게 한 번 전부 다시 만든다.
+    if (state.applyLocale(Localizations.localeOf(context))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _rebuildAll(context);
+      });
+    }
+    final mq = MediaQuery.of(context);
+    // 글자 크기 설정이 너무 크면 버튼이 깨지므로 1.3배까지만 따른다
+    return MediaQuery(
+      data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
+      // 가로 전용 앱: 세로 창이면 돌려 달라는 안내만 보여 준다
+      child: mq.size.width < mq.size.height
+          ? const RotateHint()
+          // 높이 340 미만이면 화면 전체(덮개 포함)를 340 높이로 그려서 줄인다
+          : MinHeightScaler(
+              child: Stack(
+                children: [
+                  _StillWhenCovered(child: child!),
+                  // 놀이 시간 끝("오늘은 여기까지!")·눈 쉬기("창밖 먼 곳을 봐요") 덮개
+                  const Positioned.fill(child: PlayGuardOverlay()),
+                  // 화면이 너무 가깝거나 자세가 비뚤어지면 덮는 안내 (눈 지킴이)
+                  const Positioned.fill(child: EyeGuardOverlay()),
+                ],
+              ),
+            ),
+    );
+  }
 }
 
 /// [context] 아래 위젯을 모두 다시 그린다 (언어가 바뀌었을 때 한 번)

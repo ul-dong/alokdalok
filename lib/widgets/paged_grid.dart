@@ -339,14 +339,18 @@ class PageArrow extends StatelessWidget {
     this.enabled = true,
     this.size = 64,
     this.speak,
+    this.hitSize,
   });
 
-  /// 누르면(꾹 눌러도) 하는 말. 없으면 말없이 넘긴다.
+  /// 누르면(꾹 눌러도) 하는 말. 없으면 말없이 넘긴다. 말은 쪽을 넘기면서 함께 한다.
   final String? speak;
   final bool forward;
   final VoidCallback onTap;
   final bool enabled;
   final double size;
+
+  /// 누르는 칸 크기 (그림 [size]보다 크면 둘레의 빈 곳을 눌러도 넘어간다). 없으면 [size].
+  final double? hitSize;
 
   @override
   Widget build(BuildContext context) => AnimatedOpacity(
@@ -356,26 +360,30 @@ class PageArrow extends StatelessWidget {
       onTap: onTap,
       enabled: enabled,
       speak: speak,
-      onLongPress: speak == null
-          ? null
-          : () => AppScope.read(context).audio.say(speak!),
+      // 꾹 눌렀다 떼도 넘어간다 (길게 누르기가 이겨 말만 하고 멈추던 문제)
+      holdIsTap: true,
       semanticLabel: forward
           ? context.l10n.common_nextPage
           : context.l10n.common_prevPage,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(
-          color: Palette.yellow,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
-          ],
-        ),
-        child: Icon(
-          forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
-          size: size * .6,
-          color: Palette.text,
+      child: SizedBox.square(
+        dimension: max(size, hitSize ?? size),
+        child: Center(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(
+              color: Palette.yellow,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
+              ],
+            ),
+            child: Icon(
+              forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+              size: size * .6,
+              color: Palette.text,
+            ),
+          ),
         ),
       ),
     ),

@@ -58,10 +58,16 @@ class Pressable extends StatefulWidget {
     this.enabled = true,
     this.speak,
     this.onLongPress,
+    this.holdIsTap = false,
   });
 
   final Widget child;
   final VoidCallback? onTap;
+
+  /// true면 길게 누르기를 따로 받지 않는다: 오래 누르고 있다가 떼도 짧은 누르기([onTap])로 처리한다.
+  /// 쪽 넘기기 화살표처럼 "누르면 반드시 그 일이 일어나야 하는" 버튼에 쓴다
+  /// (아이는 천천히 누르는 일이 많아서, 길게 누르기가 이기면 말만 하고 넘어가지 않았다).
+  final bool holdIsTap;
 
   /// 누르는 동안 손가락이 이만큼(px)까지 움직여도 짧은 누르기로 받는다 (기본 18px의 두 배)
   static const slop = 36.0;
@@ -132,7 +138,7 @@ class _PressableState extends State<Pressable> {
     final long =
         widget.onLongPress ??
         (name == null ? null : () => AppScope.read(context).audio.say(name));
-    if (long == null || !widget.enabled) return button;
+    if (long == null || !widget.enabled || widget.holdIsTap) return button;
     // 길게 누르기가 이기면 짧은 누르기는 취소된다 (onTapCancel → 눌림 풀림)
     return RawGestureDetector(
       behavior: HitTestBehavior.opaque,

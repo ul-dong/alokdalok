@@ -11,8 +11,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// 앱은 body 전체가 아니라 안전 영역 안의 #app-host 에 띄운다 (web/index.html 참고).
-// 이렇게 하면 Flutter가 viewport 메타(viewport-fit=cover)를 바꿔 쓰지도 않는다.
+// 앱은 화면 전체를 덮는 #app-host 에 띄운다 (안전 영역은 앱이 #safe-area-probe 에서 읽는다, web/index.html 참고).
+// body 대신 hostElement 를 쓰면 Flutter가 viewport 메타(viewport-fit=cover)를 바꿔 쓰지도 않는다.
 _flutter.loader.load({
   onEntrypointLoaded: async function (engineInitializer) {
     const appRunner = await engineInitializer.initializeEngine({
