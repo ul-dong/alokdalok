@@ -51,9 +51,9 @@ Future<GameState> st() async {
 }
 
 void main() {
-  // 놀이터 놀이 그림 5개를 크게 모아 본다
+  // 놀이터 놀이 그림를 크게 모아 본다
   testWidgets('playground items', (t) async {
-    t.view.physicalSize = const Size(1300, 300);
+    t.view.physicalSize = Size(260.0 * GameKind.values.length, 300);
     t.view.devicePixelRatio = 1;
     await t.pumpWidget(
       MaterialApp(

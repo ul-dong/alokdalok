@@ -1,6 +1,6 @@
 # 알록달록 꼬마 놀이터
 
-만 3세 전후 유아용 숫자·색깔·모양·크기·짝 맞추기 학습 놀이 (Flutter + Flame, iOS / Android / Web 단일 코드베이스).
+만 3세 전후 유아용 숫자·색깔·모양·크기·짝 맞추기·한글·셈·시계·동전 학습 놀이 (Flutter + Flame, iOS / Android / Web 단일 코드베이스).
 
 글을 읽지 못해도 그림·음성만으로 놀 수 있고, 틀려도 혼나지 않는 편안한 놀이를 목표로 합니다.
 
@@ -9,8 +9,8 @@
 - **광고·추적·회원가입·서버·현금 결제 뽑기 없음.** 놀이 기록은 기기 안에만 저장합니다.
 - **이미지 에셋 0장.** 캐릭터 24종, 옷 71개, 탈것 7종을 모두 `CustomPainter`로 그립니다.
 - **온디바이스 눈 지킴이.** 앞카메라로 화면 거리와 고개 각도를 재고, 영상은 저장하거나 보내지 않습니다.
-- **오프라인 동작 + 녹음 음성 2,059개**(한국어 1,063 · 영어 996). Android · iOS · 웹이 한 코드베이스입니다.
-- **자동 테스트 915개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
+- **오프라인 동작 + 녹음 음성 2,524개**(한국어 1,319 · 영어 1,205). Android · iOS · 웹이 한 코드베이스입니다.
+- **자동 테스트 1,005개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
 
 ## 실행
 
@@ -84,7 +84,7 @@ lib/
   data/item_catalog.dart       옷 17테마 71종 + 이전 아이템 환불표
   data/vehicles.dart           탈것 7종(열기구·기차·자동차·오토바이·탱크·비행기·우주선, 종류별 1대),
                                색칠 9색(한 번 사면 모든 탈것에), 스티커 10종·6색·최대 12장
-  data/stages.dart             숫자 8단계(4단계부터 섞어 놓고 한 가지만 세기)·색깔·모양·크기·짝 맞추기 각 5단계
+  data/stages.dart             숫자 8단계(4단계부터 섞어 놓고 한 가지만 세기)·색깔·모양·크기·짝 맞추기·한글·셈·시계·동전 각 5단계
   data/game_objects.dart       사물 종류, 색 이름, 조사(이/가, 을/를), 셈 단위(개/마리)
   character/zodiac.dart        12지신 동물과 색
   character/animal_painter.dart 자체 제작 동물 그림 (레이어 순서 고정)
@@ -96,6 +96,8 @@ lib/
   games/number_game/           숫자 놀이 로직(number_round) + 화면
   games/color_game/            색깔 놀이 로직(color_round) + 화면
   games/shape_game/, size_game/, match_game/  모양·크기·짝 맞추기 (로직 + 화면, 공용 QuizCard·QuizGrid)
+  games/common/pick_game.dart  보기 하나 고르기 놀이의 공통 흐름 (아래 네 놀이)
+  games/hangul_game/, sum_game/, clock_game/, money_game/  한글(한국어에서만)·셈·시계·동전
   shop/                        꾸미기 상점 (옷 테마 탭 + 탈것 탭)
   screens/                     홈(또 하기 + 놀이터·내 캐릭터·상점), 놀이터, 단계 고르기(골인 길), 내 캐릭터, 설정, 친구 고르기, 이름 (내 가방 bag_screen은 홈에서 빠져 지금은 쓰지 않음)
   services/                    저장(버전·백업·복구), 음성/효과음, 앱 상태
@@ -119,7 +121,7 @@ assets/
 ## 음성 안내
 
 - 기본은 **녹음 목소리**입니다. 무료 오픈소스 음성 모델 MeloTTS(MIT 라이선스, 한국어·영어 모델)로 만든
-  문장과 조각(`assets/voice/ko/*.mp3` 1063개, `assets/voice/en/*.mp3` 996개)으로 말합니다. 녹음은 언어별 폴더
+  문장과 조각(`assets/voice/ko/*.mp3` 1319개, `assets/voice/en/*.mp3` 1205개)으로 말합니다. 녹음은 언어별 폴더
   (`assets/voice/<언어>/` + `manifest.json`)에 두고, 녹음이 없는 언어·문장은 그 언어 기기 음성으로 읽습니다.
   - 목소리: 밝은 만화 캐릭터 느낌(한국어 약 310Hz, 영어 약 370Hz). 높이만 올리면 무섭게 들려서
     포먼트는 1.03~1.06만 올리고 억양으로 생동감을 낸다. 튐·전자음 깨짐을 막으려고 피치 옥타브 오류 보정,

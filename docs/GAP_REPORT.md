@@ -38,7 +38,7 @@
 | 내 캐릭터: 옷 입기, 탈것 타기, 친구 바꾸기 | 있음 | `screens/character_screen.dart`. 옷 칸도 `PagedGrid`(밀기 없음). `screens/bag_screen.dart`는 홈에서 빠져 들어갈 길이 없음 — 지울지는 사용자 결정(13장) |
 | 설정: 눈 보호·놀이 시간·눈 쉬기 간격·소리·백업 | 있음 | `screens/settings_screen.dart`: 눈 보호(켜기·경고 거리 25/30/35/40cm·30cm 보정), 하루 놀이 시간, 눈 쉬기 간격, 소리, 부모 확인 켜기/끄기, 백업, 닉네임, 기록 지우기, 라이선스 |
 
-## 2. 놀이 5종
+## 2. 놀이 9종
 
 공통 규칙: 단계 5개(숫자 8개), 한 판 5문제(`Economy.questionsPerSession = 5` 있음, 짝 맞추기는 한 판 3장 `Economy.matchQuestionsPerSession = 3`), 목소리 문제 + "다시 듣기".
 
@@ -52,6 +52,7 @@
 | 모양 놀이 (도형 블록) | 있음 (트랙 B) | `games/shape_game/` (`shape_round.dart` 순수 로직, `shape_art.dart` 그림), `Stages.shape` 5단계: 쉬운 세 모양(견본은 한 번 틀리면 회색 힌트) → 여섯 모양 → 같은 색 → 회전 → 견본과 같은 모양 |
 | 크기 놀이 (큰 공·작은 공) | 있음 (트랙 B) | `games/size_game/`, `Stages.size` 5단계: 보기 2→2→3→3→4, 3개 이상은 "가장 큰/작은", 이웃 크기 비율 2.2→1.2로 감소 |
 | 짝 맞추기 (양말 한 켤레) | 있음 (트랙 B) | `games/match_game/`, `Stages.match` 2→2→3→3→4쌍(최대 4쌍), 카드 모두 보임, 5단계는 같은 물건 다른 색(색을 바꿀 수 있는 물건만). 한 문제 = 카드 한 판, 한 판 3장(2026-10-22 사용자 결정) |
+| 한글·셈·시계·동전 놀이 | 있음 (2026-12-05) | `games/common/pick_game.dart` 공통 흐름 + `games/{hangul,sum,clock,money}_game/`, 각 5단계. 19장 |
 | 공통 흐름: 정답→효과음·칭찬·코인→다음, 결과(별·코인, 또 하기/다음 단계/집으로) | 있음 | `game_frame.dart` 결과 화면 |
 | 단계마다 계절 배경·음악 | 있음 | `scene_game.dart` `seasonForStage`, 계절 음악 4곡 |
 | 1번 틀림 그림 힌트, 2번 틀림 정답 빛남, 틀린 보기 흐려짐 | 있음 | 숫자(`wrongPicks`, `glow`, opacity .35), 색깔(`faded`, `glow`) |
@@ -128,7 +129,7 @@
 
 | 사양 | 상태 | 메모 |
 |---|---|---|
-| 기기 안에만 저장, 버전 번호 + 마이그레이션 | 있음 | `services/save_data.dart` **v10** (v9→v10: 1회 해금 `unlocked`·`keepStages`, 16장. v6→v7: 홈 또 하기용 `lastGame`·`lastStage`, 예전 저장값은 기록 없음. v7→v8: 언어. v8→v9: `cameraNoticeSeen`·`cameraPermission`, 예전 저장값은 이미 권한 창을 봤으므로 안내 본 것으로·권한 'unknown'. 이 두 값은 기기마다 달라 백업에 넣지 않고, 복구할 때 이 기기의 눈 지킴이 켜짐도 그대로 둔다). `migrate()` = 버전 단계 목록 `SaveData.steps`(n→n+1) + 매번 도는 멱등 정리 단계 `SaveData.repairs`(트랙 D 탈것 정리 자리). `services/storage_service.dart` (직전 값 백업 키) |
+| 기기 안에만 저장, 버전 번호 + 마이그레이션 | 있음 | `services/save_data.dart` **v11** (v10→v11: 새 놀이 진행 `plays`. v9→v10: 1회 해금 `unlocked`·`keepStages`, 16장. v6→v7: 홈 또 하기용 `lastGame`·`lastStage`, 예전 저장값은 기록 없음. v7→v8: 언어. v8→v9: `cameraNoticeSeen`·`cameraPermission`, 예전 저장값은 이미 권한 창을 봤으므로 안내 본 것으로·권한 'unknown'. 이 두 값은 기기마다 달라 백업에 넣지 않고, 복구할 때 이 기기의 눈 지킴이 켜짐도 그대로 둔다). `migrate()` = 버전 단계 목록 `SaveData.steps`(n→n+1) + 매번 도는 멱등 정리 단계 `SaveData.repairs`(트랙 D 탈것 정리 자리). `services/storage_service.dart` (직전 값 백업 키) |
 | 없어진 탈것 스티커를 새 탈것으로 옮김 | 있음 | v3→v4 색깔별 탈것 통합 + `SaveData.repairs`의 자전거·킥보드 → 기차·열기구 (5장) |
 | 'ALOK1-' 백업 문자열 복사/붙여 넣기 복구 | 있음 | `services/backup_code.dart`: `ALOK1-<base64url JSON>-<FNV-1a 체크섬>`, 버전 검사(새 버전 거절·예전 버전 마이그레이션), 띄어쓰기 무시, 잘못된 글자는 이유와 함께 거절. 카메라 보정·오늘 논 시간은 빼고 백업 |
 
@@ -136,7 +137,7 @@
 
 | # | 사양 | 상태 | 메모 |
 |---|---|---|---|
-| 1 | 목소리 먼저: 모든 문제·칭찬·안내 음성 | 있음 | `services/audio_service.dart`, `voice_lines.dart`, 녹음 1063개 = 문장 목록 1063 = manifest 1063 (놀이 문제 통문장 464개 포함, 2026-11-15 만화 캐릭터 느낌 목소리(약 310Hz, 서울 말투 억양)로 1044개 전부 다시 녹음, 같은 날 튐·깨짐 고친 설정(옥타브 오류 보정, 무성음 보호, 질문 천천히, 64kbps)으로 한 번 더. 2026-11-16 WORLD 재합성·클릭 고치기·숫자 높이 맞추기·한국어 조금 빠르게로 다시 녹음. 놀이터 인사말은 "뭘 하고 놀까요?" 한 문장) |
+| 1 | 목소리 먼저: 모든 문제·칭찬·안내 음성 | 있음 | `services/audio_service.dart`, `voice_lines.dart`, 녹음 1319개 = 문장 목록 1319 = manifest 1319 (놀이 문제 통문장 464개 포함, 2026-11-15 만화 캐릭터 느낌 목소리(약 310Hz, 서울 말투 억양)로 1044개 전부 다시 녹음, 같은 날 튐·깨짐 고친 설정(옥타브 오류 보정, 무성음 보호, 질문 천천히, 64kbps)으로 한 번 더. 2026-11-16 WORLD 재합성·클릭 고치기·숫자 높이 맞추기·한국어 조금 빠르게로 다시 녹음. 놀이터 인사말은 "뭘 하고 놀까요?" 한 문장) |
 | 1 | 물건·탈것·옷 누르면 이름 말하기 | 있음 | `Pressable(speak:)` / `RoundIconButton(speakLabel:)`: 홈 버튼·놀이터 기구·옷·탈것. 놀이 화면은 `SayName`(widgets/common.dart): 숫자 놀이 세는 물건("사과!", 섞인 물건은 "빨간 사과!"), 모양·크기·짝 견본 그림, 색깔 견본. 보기 칸에는 붙이지 않아 답 고르기와 겹치지 않고, 같이 세는 중에는 말하지 않는다 |
 | 1 | 큰 노란 "다시 듣기" 62px, 6초마다 통통 | 있음 | 공용 위젯 `widgets/listen_again_button.dart`(공용 20fps 시계, 튈 때만 구독). 모양·크기·짝의 `ReplayButton`(`games/common/quiz_widgets.dart`)과 숫자·색깔 화면 모두 이 위젯 하나를 쓴다 |
 | 2 | 놀이를 기구 그림으로 고르기, 단계 카드에 문제 그림 | 있음 | 놀이터 기구(트랙 A), 단계 카드 그림 |
@@ -156,7 +157,7 @@
 | 모든 그림 CustomPainter | 있음 | 이미지 에셋 없음 (`assets/`에 폰트·오디오만) |
 | 계절 배경 | 있음 | `scene_game.dart` |
 | Jua 글꼴 내장 | 있음 | `assets/fonts/Jua-Regular.ttf` + OFL |
-| 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1063개 + `assets/voice/en` 996개 + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
+| 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1319개 + `assets/voice/en` 1205개 + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
 | 음악: 홈·상점·계절별 | 있음 | home·shop·계절 4곡 (`assets/audio/music/`, `tool/generate_music.py`) |
 | 효과음 7종 직접 합성 | 있음 | `tool/generate_sfx.py`, `assets/audio/sfx/` 8개 (사양 7종 + `poke`) |
 
@@ -310,3 +311,16 @@
 | 단계 카드·테마 탭·버튼 (`button_voice.dart`) | 꾹 누르면 이름 |
 
 새 녹음은 한국어 19개·영어 20개이고, 기존 녹음 2,020개는 바뀌지 않았다. 테스트는 `test/voice_guide_test.dart`.
+
+## 19. 한글·셈·시계·동전 놀이 (2026-12-05, games1)
+
+| 항목 | 내용 |
+|---|---|
+| 놀이터 | 첫 쪽은 다섯 놀이 그대로, 큰 화살표로 넘긴 둘째 쪽에 새 놀이 |
+| 영어 | 한글 놀이만 숨김 (`GameKind.playable`). 진행 기록은 남아 있어 한국어로 돌아오면 이어짐 |
+| 저장 v11 | 새 놀이 진행 `plays`. 예전 진행·해금은 그대로 |
+| 결제가 켜질 때 | 새 놀이는 1단계가 무료 (`FreeTier`). 지금은 꺼짐 |
+| 녹음 | 한국어 256개·영어 209개 추가. 기존 2,059개는 바이트까지 그대로 |
+| 테스트 | `test/new_games_test.dart`, `test/journey_test.dart`(모든 놀이 모든 단계) |
+
+남은 점: "차"로 시작하는 쉬운 그림 낱말이 없어 "차"는 같은 글자 찾기에만 나온다. 새 녹음은 길이·음량만 재었고 사람이 듣지 않았다. 특히 한 글자 "바"와 "하"는 첫소리가 또렷한지 들어 봐야 한다.
