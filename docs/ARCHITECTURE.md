@@ -111,6 +111,7 @@
 
 - 녹음이 없는 말(아이가 지은 이름이 들어간 문장 등)과 설정에서 '기기 목소리'를 고른 경우에만 TTS를 쓴다.
 - 웹(특히 iPad Safari)은 Web Audio(`lib/services/web_audio.dart`)로 조각을 정확한 시각에 이어 붙여 틈이 생기지 않게 한다.
+- 배경 음악(`tool/generate_music.py`가 합성)은 -26 LUFS의 잔잔한 곡이고, 볼륨 0.3(웹 0.32)으로 틀어 목소리(-16 LUFS)보다 약 20dB 작다. 말하는 동안은 0.35배로 더 줄인다(덕킹). 웹은 `AudioService.musicLoopSeconds`(= 3840 / BPM)로 반복 구간을 정확히 맞춘다.
 
 ### 안전장치
 

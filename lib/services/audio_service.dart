@@ -101,12 +101,12 @@ abstract class AudioService {
   /// 곡 한 바퀴의 정확한 길이(초) = 16마디 × 4박 × 60 / BPM.
   /// tool/generate_music.py의 BPM과 같아야 한다. 웹에서 반복 이음매를 정확히 맞추는 데 쓴다.
   static const Map<String, double> musicLoopSeconds = {
-    'spring': 3840 / 112,
-    'summer': 3840 / 120,
-    'autumn': 3840 / 96,
-    'winter': 3840 / 104,
-    'home': 3840 / 100,
-    'shop': 3840 / 112,
+    'spring': 3840 / 84,
+    'summer': 3840 / 88,
+    'autumn': 3840 / 72,
+    'winter': 3840 / 76,
+    'home': 3840 / 72,
+    'shop': 3840 / 84,
   };
 
   /// 곡 이름: 'spring', 'summer', 'autumn', 'winter', 'home', 'shop'.
@@ -220,6 +220,7 @@ class DeviceAudio extends AudioService {
 
   /// 앱 배경 음악 플레이어 (쓸 때 만든다)
   late final AudioPlayer _music = AudioPlayer();
+  /// 곡 파일은 -26 LUFS(tool/generate_music.py). 0.3배면 약 -36 LUFS로 목소리(-16 LUFS)보다 20dB 작다.
   static const double _musicVolume = .3;
 
   /// 목소리가 나올 때 음악을 이만큼으로 줄인다 (웹과 같다)

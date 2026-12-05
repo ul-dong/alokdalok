@@ -8,6 +8,8 @@
   정답·팡파르(-18)가 가장 크고, 코인·사기(-19), 도장·다시 해 봐요(-21)는 조금 작고 부드럽게,
   캐릭터 콕 찌르기(-21)는 도장과 같은 크기, 자주 나는 누르기 소리(-25)는 가장 작게.
 - 짧은 잔향을 살짝 더해 따뜻하게.
+- v4 (2026-12-06, "귀 아프다" 의견): 4kHz 위를 둥글게 깎고(저역 통과), 가장 높던 코인·사기는 한 옥타브 낮추고,
+  팡파르·정답 끝의 아주 높은 반짝임(C7 위)은 빼거나 줄였다.
 
 사용법: python3 tool/generate_sfx.py  (프로젝트 루트에서 실행, numpy·scipy 필요)
 """
@@ -116,6 +118,8 @@ def mix(parts, total, loudness, wet=0.12):
         off = int(start * RATE)
         m = min(len(samples), len(buf) - off)
         buf[off:off + m] += samples[:m]
+    b, a = butter(2, 4000 / (RATE / 2))  # 귀를 찌르는 높은 배음을 둥글게
+    buf = lfilter(b, a, buf)
     if wet:
         buf = room(buf, wet)
     t = _t(len(buf))
@@ -150,7 +154,7 @@ def main():
         (0.00, tone(C5, .30, decay=10, harmonics=ROUND) * .35),
         (0.09, tone(E5, .30, decay=10, harmonics=ROUND) * .35),
         (0.18, tone(G5, .55, decay=6, harmonics=ROUND) * .35),
-        (0.20, tone(C7, .55, decay=7, harmonics=(0.2,))),
+        (0.20, tone(C7, .55, decay=7, harmonics=(0.08,))),
     ], 0.95, loudness=-18))
     # 다시 해 보기: "음~ 다시?" 살짝 내려갔다 위로 올라가는 부드러운 소리 (버저·단조 아님)
     save("try_again.wav", mix([
@@ -166,11 +170,11 @@ def main():
         (0.000, boing(G5, .26)),
         (0.085, tone(D6, .16, f1=G6, decay=18, harmonics=(1, .15), attack=.003) * .32),
     ], .32, loudness=-21, wet=.06))
-    # 코인: "띠링" 미 → 도(높은)
+    # 코인: "띠링" 미 → 도(높은), v4에서 한 옥타브 낮춤
     save("coin.wav", mix([
-        (0.00, tone(E6, .14, decay=14, harmonics=BELL)),
-        (0.07, tone(C7, .42, decay=8, harmonics=BELL)),
-        (0.07, tone(C6, .30, decay=10, harmonics=ROUND) * .25),
+        (0.00, tone(E5, .14, decay=14, harmonics=BELL)),
+        (0.07, tone(C6, .42, decay=8, harmonics=BELL)),
+        (0.07, tone(C5, .30, decay=10, harmonics=ROUND) * .25),
     ], .52, loudness=-19))
     # 한 판 완료: 짧고 경쾌한 실로폰 노래 + 밑에 퍼지는 도-미-솔 화음
     seq = [(C6, 0), (D6, .12), (E6, .24), (C6, .36), (E6, .5), (G6, .62), (C7, .8)]
@@ -178,13 +182,12 @@ def main():
     save("fanfare.wav", mix(
         [(s, tone(f, .45, decay=6, harmonics=BELL)) for f, s in seq]
         + [(s, sig) for _, s, sig in chord]
-        + [(.8, tone(G6, .9, decay=3, harmonics=(.25,))),
-           (.95, tone(C7 * 1.5, .5, decay=8, harmonics=(.08,)))], 1.75, loudness=-18))
-    # 구매/옷 입기: "샤라랑" 반짝이며 올라가는 소리 (5음 음계)
-    steps = [C6, D6, E6, G6, A6, C7, D7]
+        + [(.8, tone(G5, .9, decay=3, harmonics=(.25,)))], 1.75, loudness=-18))
+    # 구매/옷 입기: "샤라랑" 반짝이며 올라가는 소리 (5음 음계, v4에서 한 옥타브 낮춤)
+    steps = [C5, D5, E5, G5, A5, C6, D6]
     save("buy.wav", mix(
         [(i * .05, tone(f, .32, decay=9, harmonics=BELL) * (0.7 + 0.05 * i)) for i, f in enumerate(steps)]
-        + [(0, tone(C5, .6, f1=C6, decay=4, harmonics=(.5, .1), attack=.03))], .8, loudness=-19))
+        + [(0, tone(C5 / 2, .6, f1=C5, decay=4, harmonics=(.5, .1), attack=.03))], .8, loudness=-19))
     # 숫자 도장: "쾅!" 통통한 북소리 + '퐁' (무섭지 않게 중간 높이, 날카로운 잡음 없음)
     save("stamp.wav", mix([
         (0.000, noise_tap(.03, 2200) * .35),

@@ -158,8 +158,8 @@
 | 계절 배경 | 있음 | `scene_game.dart` |
 | Jua 글꼴 내장 | 있음 | `assets/fonts/Jua-Regular.ttf` + OFL |
 | 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1320개 + `assets/voice/en` 1205개 + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
-| 음악: 홈·상점·계절별 | 있음 | home·shop·계절 4곡 (`assets/audio/music/`, `tool/generate_music.py`) |
-| 효과음 7종 직접 합성 | 있음 | `tool/generate_sfx.py`, `assets/audio/sfx/` 8개 (사양 7종 + `poke`) |
+| 음악: 홈·상점·계절별 | 있음 | home·shop·계절 4곡 (`assets/audio/music/`, `tool/generate_music.py`). 2026-12-06 잔잔하게 다시 만듦("귀 아프다" 의견): 멜로디 음·리듬은 그대로 한 옥타브 낮게, 72~88 BPM, 둥근 음색·4분음표 반주·높은 타악기 없음, 3.4kHz 저역 통과, -26 LUFS(예전 -20). 1~2kHz 소리 힘 45~62% → 1% 아래. 반복 길이 `AudioService.musicLoopSeconds` 함께 바꿈 |
+| 효과음 7종 직접 합성 | 있음 | `tool/generate_sfx.py`, `assets/audio/sfx/` 8개 (사양 7종 + `poke`). 2026-12-06: 4kHz 저역 통과, 코인·사기 한 옥타브 낮춤, 팡파르 끝 3kHz 반짝임 뺌 |
 
 ## 11. 빌드·배포·테스트
 

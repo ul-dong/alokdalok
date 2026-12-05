@@ -27,6 +27,7 @@ class WebAudioEngine {
   web.GainNode? _trackGain; // 곡마다 따로: 부드럽게 커지고 작아지기
   String? _musicUrl;
   double? _musicLoop;
+  /// 곡 파일 -26 LUFS × 0.32 ≈ -36 LUFS (앱의 0.3과 거의 같다, 목소리는 -16 LUFS)
   final double _musicVolume = .32;
   bool _ducked = false;
   int _token = 0;
