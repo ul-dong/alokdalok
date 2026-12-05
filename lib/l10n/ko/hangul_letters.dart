@@ -33,8 +33,11 @@ enum HangulLetter {
   /// 가방!
   String get sayWord => '$word!';
 
-  /// 가방 할 때 가!
-  String get asIn => '$word 할 때 $text!';
+  /// 가방 할 때 가! (한 글자만 말하면 뭉개지기 쉬워 낱말과 함께 말한다)
+  String get asIn => '${word ?? '기차'} 할 때 $text!';
+
+  /// 글자만 들려도 또렷한지 (아니면 보기를 하나씩 읽는 첫 글자 찾기에 내지 않는다)
+  bool get clearAlone => this != ba && this != ha && this != cha;
 
   /// 가방 할 때 가를 찾아볼까요?
   String get findHeard => '$word 할 때 $text를 찾아볼까요?';
@@ -60,7 +63,8 @@ enum HangulLetter {
     findSameAgain,
     for (final l in values) ...[
       l.say,
-      if (l.word != null) ...[l.sayWord, l.asIn, l.findHeard, l.askFirst],
+      l.asIn,
+      if (l.word != null) ...[l.sayWord, l.findHeard, l.askFirst],
     ],
   ];
 }

@@ -9,8 +9,8 @@
 - **광고·추적·회원가입·서버·현금 결제 뽑기 없음.** 놀이 기록은 기기 안에만 저장합니다.
 - **이미지 에셋 0장.** 캐릭터 24종, 옷 71개, 탈것 7종을 모두 `CustomPainter`로 그립니다.
 - **온디바이스 눈 지킴이.** 앞카메라로 화면 거리와 고개 각도를 재고, 영상은 저장하거나 보내지 않습니다.
-- **오프라인 동작 + 녹음 음성 2,524개**(한국어 1,319 · 영어 1,205). Android · iOS · 웹이 한 코드베이스입니다.
-- **자동 테스트 1,005개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
+- **오프라인 동작 + 녹음 음성 2,525개**(한국어 1,320 · 영어 1,205). Android · iOS · 웹이 한 코드베이스입니다.
+- **자동 테스트 1,050개.** 설계와 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기관용 소개는 [docs/B2B.md](docs/B2B.md).
 
 ## 실행
 
@@ -121,7 +121,7 @@ assets/
 ## 음성 안내
 
 - 기본은 **녹음 목소리**입니다. 무료 오픈소스 음성 모델 MeloTTS(MIT 라이선스, 한국어·영어 모델)로 만든
-  문장과 조각(`assets/voice/ko/*.mp3` 1319개, `assets/voice/en/*.mp3` 1205개)으로 말합니다. 녹음은 언어별 폴더
+  문장과 조각(`assets/voice/ko/*.mp3` 1320개, `assets/voice/en/*.mp3` 1205개)으로 말합니다. 녹음은 언어별 폴더
   (`assets/voice/<언어>/` + `manifest.json`)에 두고, 녹음이 없는 언어·문장은 그 언어 기기 음성으로 읽습니다.
   - 목소리: 밝은 만화 캐릭터 느낌(한국어 약 310Hz, 영어 약 370Hz). 높이만 올리면 무섭게 들려서
     포먼트는 1.03~1.06만 올리고 억양으로 생동감을 낸다. 튐·전자음 깨짐을 막으려고 피치 옥타브 오류 보정,
@@ -169,6 +169,6 @@ assets/
 
 ## 저장 데이터
 
-`SharedPreferences` 키 `alokdalok_save`에 JSON 하나 (현재 `version: 10`)와 직전 값 백업 `alokdalok_save_backup`.
+`SharedPreferences` 키 `alokdalok_save`에 JSON 하나 (현재 `version: 11`)와 직전 값 백업 `alokdalok_save_backup`.
 Android/iOS는 앱 내부 저장소, Web은 브라우저 localStorage. 손상·누락 시 항목별 기본값으로 복구하고,
-`SaveData.migrate()`에 버전별 변환을 추가합니다. (연령 모드·프로필 기능은 아직 없습니다.)
+`SaveData.migrate()`에 버전별 변환을 추가합니다. 둘째·셋째 아이의 기록은 `alokdalok_save_2`, `alokdalok_save_3`에 따로 둡니다(최대 3명, 설정 → 아이 바꾸기와 추가). 연령 모드는 아직 없습니다.

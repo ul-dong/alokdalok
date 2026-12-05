@@ -128,6 +128,13 @@ void main() {
       _everyQuestion((g, _, q) {
         if (q is! HangulQuestion) return;
         expect(q.readsChoices, q.ask == HangulAsk.first);
+        // 또렷한지 확인하지 못한 소리는 낱말 없이 글자만 들려주지 않는다
+        if (q.readsChoices) {
+          expect(q.choices.every((l) => l.clearAlone), isTrue);
+        }
+        for (final line in [q.prompt, q.praise, q.wrongLine(0)]) {
+          expect(line, isNot(matches(RegExp('^(바|하|차)!'))));
+        }
         if (q.ask != HangulAsk.same) expect(q.answer.word, isNotNull);
         if (q.ask == HangulAsk.first) {
           // 문제는 낱말만 말하고 답 글자를 따로 말하지 않는다

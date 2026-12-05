@@ -14,6 +14,7 @@ import '../l10n/l10n.dart';
 import '../l10n/phrases.dart';
 import 'audio_service.dart';
 import 'backup_code.dart';
+import 'child_profile.dart';
 import 'entitlement.dart';
 import 'eye_guard.dart';
 import 'play_clock.dart';
@@ -242,6 +243,10 @@ class GameState extends ChangeNotifier {
 
   Future<void> load() async {
     _d = await storage.load();
+    _siblings.clear();
+    for (final id in storage.children) {
+      if (id != storage.current) _siblings[id] = await storage.read(id);
+    }
     // 결제가 꺼져 있으면 아래 두 줄은 아무 일도 하지 않는다 (스토어 연결 없음)
     entitlement.restoreCached(_d.unlocked);
     if (_keepOpenStages()) await storage.save(_d);
@@ -696,6 +701,118 @@ class GameState extends ChangeNotifier {
     }
   }
 
+  // ---------- 아이 프로필 (형제자매) ----------
+
+  /// 지금 놀지 않는 아이들의 기록 (저장 자리 → 기록)
+  final Map<int, SaveData> _siblings = {};
+
+  /// 이 기기의 아이들 (보여 주는 순서). 프로필을 쓰지 않으면 한 명.
+  List<ChildProfile> get children => [
+    for (final id in storage.children) _profile(id, _siblings[id] ?? _d),
+  ];
+
+  ChildProfile _profile(int id, SaveData d) => ChildProfile(
+    id,
+    d,
+    timeUp: id == storage.current
+        ? play.limitReached
+        : _d.playLimitMin > 0 &&
+              d.playDay == PlayClock.dayKey(play.now) &&
+              d.playSeconds >= (_d.playLimitMin + d.playBonusMin) * 60,
+  );
+
+  /// 지금 아이의 자리
+  int get currentChild => storage.current;
+
+  /// 아이가 둘 이상인지 (한 명뿐인 집에서는 아이 바꾸기를 보여 주지 않는다)
+  bool get hasSiblings => storage.children.length > 1;
+
+  bool get canAddChild => storage.freeSlot != null;
+
+  /// 화면을 모두 닫기 / 다시 열기 (앱이 채운다: `app.dart`). 앞 아이의 놀이 화면과 타이머가
+  /// 모두 사라진 뒤에 기록을 바꿔야 늦은 보상이 다음 아이에게 가지 않는다.
+  Future<void> Function()? closeScreens;
+  VoidCallback? openScreens;
+
+  bool _switching = false;
+  bool _welcome = false;
+
+  /// 아이가 막 바뀌었으면 홈에서 할 인사 (한 번만). 이름이 녹음에 있으면 이름으로,
+  /// 없으면 그 아이의 캐릭터가 인사한다 (모두 녹음된 말).
+  String? takeWelcome() {
+    if (!_welcome) return null;
+    _welcome = false;
+    final name = Phrases.current.nickname(_d.nickname);
+    return Phrases.current.randomNames.contains(name)
+        ? L10n.current.nickname_greetSay(name)
+        : '${L10n.current.poke_helloSay} ${_d.zodiac.hello}';
+  }
+
+  /// 다른 아이로 바꾼다. 부모 확인 뒤에만 부른다. 바꿨으면 true.
+  Future<bool> switchChild(int id) async {
+    final next = _siblings[id];
+    return next != null && await _openChild(id, next);
+  }
+
+  /// 새 아이를 만들고 그 아이로 바꾼다 (첫 실행처럼 친구 고르기부터). 자리가 없으면 false.
+  Future<bool> addChild() async {
+    final id = storage.freeSlot;
+    return id != null && await _openChild(id, SaveData.initial());
+  }
+
+  Future<bool> _openChild(int id, SaveData next) async {
+    if (_switching) return false;
+    _switching = true;
+    try {
+      await closeScreens?.call();
+      // 앞 아이의 저장이 끝나야 넘어간다 (저장하지 못하면 바꾸지 않는다)
+      play.tick();
+      _syncPlay();
+      if (!await storage.save(_d)) return false;
+
+      // 여기부터 자리를 바꿀 때까지는 기다림 없이 한 번에 한다
+      _syncPlay(force: true);
+      _siblings
+        ..[storage.current] = _d
+        ..remove(id);
+      _d = DeviceSettings.apply(DeviceSettings.of(_d), next);
+      final selected = storage.select(id);
+      play.handOver(
+        day: _d.playDay,
+        usedSeconds: _d.playSeconds,
+        bonusMinutes: _d.playBonusMin,
+      );
+      _savedPlaySeconds = play.used.inSeconds;
+      _keepOpenStages();
+      _welcome = _d.nicknameChosen;
+      eye.wake();
+      unawaited(audio.stopVoice());
+      await _commit();
+      await selected;
+      return true;
+    } finally {
+      _switching = false;
+      openScreens?.call();
+    }
+  }
+
+  /// 아이 한 명의 기록을 지운다 (되돌릴 수 없다). 마지막 한 명은 지우지 않는다.
+  /// 지금 아이를 지우면 먼저 남는 아이로 바꾼다.
+  Future<bool> deleteChild(int id) async {
+    if (!hasSiblings || _switching || !storage.children.contains(id)) {
+      return false;
+    }
+    if (id == currentChild) {
+      final stay = storage.children.firstWhere((c) => c != id);
+      if (!await switchChild(stay)) return false;
+    }
+    _siblings.remove(id);
+    final done = storage.delete(id);
+    notifyListeners();
+    await done;
+    return true;
+  }
+
   // ---------- 백업 ----------
 
   /// 다른 기기로 옮기는 'ALOK1-' 백업 글자
@@ -704,8 +821,10 @@ class GameState extends ChangeNotifier {
   /// 백업 글자로 복구한다. 잘못된 글자면 아무것도 바꾸지 않고 이유를 돌려준다.
   Future<BackupError?> restoreBackup(String text) async {
     final r = BackupCode.decode(text);
-    final data = r.data;
+    var data = r.data;
     if (data == null) return r.error;
+    // 아이가 둘 이상이면 지금 아이의 기록만 바꾸고, 함께 쓰는 설정은 이 기기 것을 지킨다
+    if (hasSiblings) data = DeviceSettings.apply(DeviceSettings.of(_d), data);
     // 이 기기에만 맞는 값(카메라 보정, 오늘 논 시간)은 지금 기기 것을 그대로 쓴다
     data
       ..eyeCalibration = _d.eyeCalibration
@@ -740,21 +859,23 @@ class GameState extends ChangeNotifier {
   ) {
     if (a == null || b == null) return a ?? b;
     return {
-      for (final k in {...a.keys, ...b.keys})
-        k: math.max(a[k] ?? 1, b[k] ?? 1),
+      for (final k in {...a.keys, ...b.keys}) k: math.max(a[k] ?? 1, b[k] ?? 1),
     };
   }
 
-  /// 부모용: 모든 진행 기록 지우기 (산 해금과 지켜 주는 단계는 기록이 아니라 그대로 둔다)
+  /// 부모용: 지금 아이의 기록 모두 지우기 (산 해금과 지켜 주는 단계는 기록이 아니라 그대로 둔다).
+  /// 아이가 한 명이면 설정도 처음으로 돌리고, 둘 이상이면 함께 쓰는 설정은 그대로 둔다.
   Future<void> resetAll() async {
-    await storage.clear();
-    final unlocked = _d.unlocked, keep = _d.keepStages;
-    _d = SaveData.initial()
-      ..unlocked = unlocked
-      ..keepStages = keep;
+    final fresh = SaveData.initial()
+      ..unlocked = _d.unlocked
+      ..keepStages = _d.keepStages;
+    _d = hasSiblings
+        ? DeviceSettings.apply(DeviceSettings.of(_d), fresh)
+        : fresh;
     _applyAudio();
     _applySafety();
     _applyEyeRunning();
     await _commit();
+    await storage.forgetBackup();
   }
 }

@@ -830,4 +830,53 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get shop_lockedHint => '부모님께 보여 주세요';
+
+  @override
+  String get children_title => '누가 놀까요?';
+
+  @override
+  String get children_note =>
+      '코인, 옷, 놀이 단계는 아이마다 따로 저장하고, 소리와 놀이 시간 같은 설정은 함께 써요.';
+
+  @override
+  String get children_open => '아이 바꾸기와 추가';
+
+  @override
+  String get children_openHint => '형제자매가 기록을 따로 써요 (3명까지)';
+
+  @override
+  String get children_add => '아이 추가';
+
+  @override
+  String children_delete(String name) {
+    return '$name 지우기';
+  }
+
+  @override
+  String children_deleteTitle(String name) {
+    return '$name의 기록을 지울까요?';
+  }
+
+  @override
+  String get children_deleteNote =>
+      '코인, 옷, 탈것, 놀이 단계가 모두 사라지고 되돌릴 수 없어요. 다른 아이의 기록은 그대로예요.';
+
+  @override
+  String get children_deleteOk => '지우기';
+
+  @override
+  String get children_deleteCancel => '그대로 두기';
+
+  @override
+  String get children_change => '부모님: 다른 아이로 바꾸기';
+
+  @override
+  String children_onlyThis(String name) {
+    return '백업과 복구는 $name의 기록만 바꿔요. 다른 아이의 기록과 이 기기의 설정은 그대로예요.';
+  }
+
+  @override
+  String children_reset(String name) {
+    return '$name의 기록 모두 지우기 (3초 꾹 누르기)';
+  }
 }

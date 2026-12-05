@@ -31,7 +31,11 @@ class _MoneyGameScreenState
 
   @override
   Widget face(MoneyQuestion q, int i) => q.ask == MoneyAsk.sum
-      ? BigText('${MoneyQuestion.total(q.choices[i])}', color: Palette.text)
+      ? BigText(
+          '${MoneyQuestion.total(q.choices[i])}',
+          color: Palette.text,
+          like: q.choices.map((c) => '${MoneyQuestion.total(c)}'),
+        )
       : MoneyRow(q.choices[i]);
 
   @override

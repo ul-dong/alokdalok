@@ -55,8 +55,11 @@ class _SumGameScreenState extends PickGameState<SumGameScreen, SumQuestion> {
   void picked() => _moved = true;
 
   @override
-  Widget face(SumQuestion q, int i) =>
-      BigText('${q.choices[i]}', color: NumberColors.of(q.choices[i]));
+  Widget face(SumQuestion q, int i) => BigText(
+    '${q.choices[i]}',
+    color: NumberColors.of(q.choices[i]),
+    like: q.choices.map((n) => '$n'),
+  );
 
   @override
   Widget picture(SumQuestion q) =>

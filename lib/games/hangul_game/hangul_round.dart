@@ -42,13 +42,11 @@ class HangulQuestion extends PickQuestion {
 
   @override
   String wrongLine(int i) => ask == HangulAsk.same
-      ? '${choices[i].say} ${HangulLetter.findSameAgain}'
+      ? '${choices[i].asIn} ${HangulLetter.findSameAgain}'
       : '${choices[i].asIn} ${HangulLetter.findAgain}';
 
   @override
-  String get praise =>
-      '${ask == HangulAsk.same ? answer.say : answer.asIn} '
-      '${HangulLetter.praise}';
+  String get praise => '${answer.asIn} ${HangulLetter.praise}';
 
   static HangulQuestion generate(
     HangulStage stage,
@@ -57,7 +55,12 @@ class HangulQuestion extends PickQuestion {
   }) {
     final letters = [
       for (final l in HangulLetter.values.take(stage.letters))
-        if (stage.ask == HangulAsk.same || l.word != null) l,
+        if (switch (stage.ask) {
+          HangulAsk.same => true,
+          HangulAsk.heard => l.word != null,
+          HangulAsk.first => l.clearAlone,
+        })
+          l,
     ]..shuffle(rng);
     // 바로 앞 문제와 같은 글자를 정답으로 내지 않는다
     if (letters.first == previous?.answer) letters.add(letters.removeAt(0));

@@ -15,6 +15,7 @@ import 'package:alokdalok/l10n/phrases.dart';
 import 'package:alokdalok/screens/bag_screen.dart';
 import 'package:alokdalok/screens/camera_notice_screen.dart';
 import 'package:alokdalok/screens/character_screen.dart';
+import 'package:alokdalok/screens/children_screen.dart';
 import 'package:alokdalok/screens/home_screen.dart';
 import 'package:alokdalok/screens/nickname_screen.dart';
 import 'package:alokdalok/screens/playground_screen.dart';
@@ -163,6 +164,7 @@ final l10nScreens = <L10nScreen>[
   L10nScreen('settings_sound', () => const SettingsScreen(), scroll: 650),
   L10nScreen('settings_language', () => const SettingsScreen(), scroll: 1150),
   L10nScreen('settings_end', () => const SettingsScreen(), scroll: 5000),
+  L10nScreen('children', () => const ChildrenScreen()),
   L10nScreen('nickname', () => const NicknameScreen(onboarding: true)),
   L10nScreen('zodiac', () => const ZodiacPickerScreen(onboarding: true)),
   L10nScreen('camera_notice', () => CameraNoticeScreen(onDone: (_) {})),

@@ -16,6 +16,7 @@ import '../../services/game_state.dart';
 import '../../widgets/common.dart';
 import '../common/game_frame.dart';
 import '../common/number_colors.dart';
+import '../common/pick_game.dart' show BigText;
 import '../common/object_art.dart';
 import '../common/quiz_widgets.dart';
 import '../common/scene_game.dart';
@@ -426,7 +427,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                               horizontal: 3,
                               vertical: 5,
                             ),
-                            child: _ChoiceFace(value: ch),
+                            child: _ChoiceFace(value: ch, choices: q.choices),
                           ),
                         );
                         final choices = Column(
@@ -677,28 +678,17 @@ class CountBoard extends StatelessWidget {
 /// 숫자를 모르는 아이는 세는 소리·큰 숫자판·틀리면 힌트·두 번 틀리면 정답 빛남으로 돕는다.
 /// 숫자는 버튼 안쪽(높이 78%·폭 72%)에 꽉 차게 키운다 (작은 휴대폰에서도, 태블릿에서도).
 class _ChoiceFace extends StatelessWidget {
-  const _ChoiceFace({required this.value});
+  const _ChoiceFace({required this.value, required this.choices});
   final int value;
+  final List<int> choices;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) => Center(
-      child: SizedBox(
-        width: c.maxWidth * .72,
-        height: c.maxHeight * .78,
-        child: FittedBox(
-          child: Text(
-            '$value',
-            style: TextStyle(
-              fontSize: 46,
-              color: NumberColors.of(value),
-              height: 1.05,
-              shadows: const [Shadow(color: Colors.white, blurRadius: 2)],
-            ),
-          ),
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => BigText(
+    '$value',
+    color: NumberColors.of(value),
+    like: choices.map((n) => '$n'),
+    widthFactor: .72,
+    heightFactor: .78,
   );
 }
 

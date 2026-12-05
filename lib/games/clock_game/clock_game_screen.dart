@@ -32,7 +32,11 @@ class _ClockGameScreenState
   Widget face(ClockQuestion q, int i) => q.find
       // 찾기에서 틀리면 보기마다 시침이 가리키는 숫자를 보여 준다
       ? ClockFace(q.choices[i], showHour: round.showHint)
-      : BigText(Phrases.current.timeLabel(q.choices[i]), color: Palette.text);
+      : BigText(
+          Phrases.current.timeLabel(q.choices[i]),
+          color: Palette.text,
+          like: q.choices.map(Phrases.current.timeLabel),
+        );
 
   @override
   int get pictureFlex => 5;

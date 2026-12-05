@@ -51,6 +51,9 @@ class PlayClock {
 
   final DateTime Function() _now;
 
+  /// 기기 시간
+  DateTime get now => _now();
+
   /// 하루 놀이 시간 (분, 0이면 제한 없음)
   int limitMinutes;
 
@@ -96,6 +99,16 @@ class PlayClock {
       _used = Duration.zero;
       _bonusMinutes = 0;
     }
+  }
+
+  /// 다른 아이로 바뀌었다: 그 아이의 오늘 기록으로 세기를 처음부터 시작한다.
+  /// 앞 아이가 이어서 논 시간·눈 쉬기는 넘기지 않고, 바꾸는 동안 흐른 시간도 세지 않는다.
+  void handOver({String? day, int usedSeconds = 0, int bonusMinutes = 0}) {
+    restore(day: day, usedSeconds: usedSeconds, bonusMinutes: bonusMinutes);
+    endBreak();
+    _limitIdle = Duration.zero;
+    _last = null;
+    _awaySince = null;
   }
 
   /// 오늘 놀 수 있는 전체 시간 (제한 없음이면 null)

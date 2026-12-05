@@ -37,7 +37,7 @@ class _HangulGameScreenState
 
   Widget _letter(HangulLetter l) => QuizHintBox(
     label: l.text,
-    say: l.say,
+    say: l.asIn,
     child: BigText(l.text, color: GameKind.hangul.color),
   );
 
@@ -108,8 +108,8 @@ class HangulStageArt extends StatelessWidget {
           _letter(letters[stage.id], Palette.text),
         ],
         HangulAsk.first => [
-          const PicIcon(PicKind.banana, size: 66),
-          _letter(HangulLetter.ba, Palette.text),
+          const PicIcon(PicKind.apple, size: 66),
+          _letter(HangulLetter.sa, Palette.text),
         ],
       },
     );

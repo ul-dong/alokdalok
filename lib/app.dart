@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/app_theme.dart';
+import 'core/palette.dart';
 import 'core/slow_clock.dart';
 import 'l10n/l10n.dart';
 import 'screens/camera_notice_screen.dart';
@@ -14,20 +15,60 @@ import 'widgets/eye_guard_overlay.dart';
 import 'widgets/play_guard_overlay.dart';
 import 'widgets/screen_fit.dart';
 
-class AlokdalokApp extends StatelessWidget {
+class AlokdalokApp extends StatefulWidget {
   const AlokdalokApp({super.key, required this.state});
 
   final GameState state;
 
   @override
+  State<AlokdalokApp> createState() => _AlokdalokAppState();
+}
+
+class _AlokdalokAppState extends State<AlokdalokApp> {
+  GameState get state => widget.state;
+
+  /// 아이를 바꾸는 동안 화면을 모두 치운다. 앞 아이의 놀이 화면·창·타이머가 하나도 남지 않고,
+  /// 다시 열리면 그 아이의 홈(새 아이는 친구 고르기)부터 시작한다.
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    state
+      ..closeScreens = _close
+      ..openScreens = _open;
+  }
+
+  @override
+  void dispose() {
+    state
+      ..closeScreens = null
+      ..openScreens = null;
+    super.dispose();
+  }
+
+  Future<void> _close() async {
+    if (!mounted) return;
+    setState(() => _closed = true);
+    // 한 장을 다 그리고 나면 옛 화면은 모두 dispose된 뒤다
+    await WidgetsBinding.instance.endOfFrame;
+  }
+
+  void _open() {
+    if (mounted) setState(() => _closed = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AppScope(
       state: state,
-      // 언어 설정(자동/한국어/English)이 바뀌면 앱 전체를 그 언어로 다시 그린다
-      child: ValueListenableBuilder<String>(
-        valueListenable: state.languageSetting,
-        builder: (context, language, _) => _app(language),
-      ),
+      child: _closed
+          ? const ColoredBox(color: Palette.skyTop)
+          // 언어 설정(자동/한국어/English)이 바뀌면 앱 전체를 그 언어로 다시 그린다
+          : ValueListenableBuilder<String>(
+              valueListenable: state.languageSetting,
+              builder: (context, language, _) => _app(language),
+            ),
     );
   }
 

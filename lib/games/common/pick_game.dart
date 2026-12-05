@@ -314,28 +314,61 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
   }
 }
 
-/// 보기 칸에 크게 쓰는 글자·숫자
+/// 보기 칸에 크게 쓰는 글자·숫자. [like]에 한 문제의 보기를 모두 주면 가장 긴 글에 맞춰
+/// 모두 같은 크기로 쓴다 (하나만 커 보이면 정답 힌트가 된다).
 class BigText extends StatelessWidget {
-  const BigText(this.text, {super.key, required this.color});
+  const BigText(
+    this.text, {
+    super.key,
+    required this.color,
+    this.like = const [],
+    this.widthFactor = .82,
+    this.heightFactor = .92,
+  });
+
   final String text;
   final Color color;
+  final Iterable<String> like;
+  final double widthFactor;
+  final double heightFactor;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: FractionallySizedBox(
-      widthFactor: .82,
-      heightFactor: .92,
-      child: FittedBox(
-        // Jua는 글자가 줄 위쪽에 붙어 있어 위를 비워야 가운데로 보인다
-        child: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            text,
-            maxLines: 1,
-            style: TextStyle(fontSize: 60, height: 1, color: color),
+  Widget build(BuildContext context) {
+    // FittedBox가 칸에 맞추므로 기기 글자 크기는 따르지 않는다
+    const scaler = TextScaler.noScaling;
+    final style = TextStyle(fontSize: 60, height: 1, color: color);
+    var width = 0.0;
+    for (final t in like) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: t,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      width = max(width, tp.width);
+      tp.dispose();
+    }
+    return Center(
+      child: FractionallySizedBox(
+        widthFactor: widthFactor,
+        heightFactor: heightFactor,
+        child: FittedBox(
+          // Jua는 글자가 줄 위쪽에 붙어 있어 위를 비워야 가운데로 보인다
+          child: Container(
+            constraints: BoxConstraints(minWidth: width),
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              text,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              textScaler: scaler,
+              style: style,
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
