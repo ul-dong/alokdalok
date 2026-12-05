@@ -94,6 +94,7 @@ class EnglishPhrases extends Phrases {
     GameKind.hangul => 'Hangul', // 영어에서는 보이지 않는다
     GameKind.sum => 'Adding',
     GameKind.clock => 'Clocks',
+    GameKind.money => 'Money',
   };
 
   /// 문장 속 동물 이름 (소문자)
@@ -450,6 +451,38 @@ class EnglishPhrases extends Phrases {
 
   @override
   String get halfHint => 'The long hand on six means thirty.';
+
+  // ---------- 동전 놀이 ----------
+
+  static const _tens = [
+    ...['', 'ten', 'twenty', 'thirty', 'forty'],
+    ...['fifty', 'sixty', 'seventy', 'eighty', 'ninety'],
+  ];
+
+  /// one hundred fifty won
+  String _won(int won) => [
+    if (won >= 100) '${numberWord(won ~/ 100)} hundred',
+    if (won % 100 > 0) _tens[won % 100 ~/ 10],
+    'won',
+  ].join(' ');
+
+  @override
+  String wonLabel(int won) => '$won won';
+
+  @override
+  String sayWon(int won) => '${cap(_won(won))}!';
+
+  @override
+  String findWon(int won) => 'Can you find ${_won(won)}?';
+
+  @override
+  String thisIsWon(int won) => 'This is ${_won(won)}.';
+
+  @override
+  String get findSameWon => 'Can you find the same amount?';
+
+  @override
+  String get askWon => 'How much is it all together?';
 
   // ---------- 탈것 색칠 ----------
 

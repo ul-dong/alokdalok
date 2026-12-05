@@ -207,6 +207,27 @@ abstract class Phrases {
   /// 긴 바늘이 여섯에 있으면 반이에요. / The long hand on six means thirty.
   String get halfHint;
 
+  // ---------- 동전 놀이 ----------
+  // 앱 안의 코인과 섞이지 않게 "동전"과 "원"만 쓴다.
+
+  /// 보기에 쓰는 글: 150원 / 150 won
+  String wonLabel(int won);
+
+  /// 백오십 원! / One hundred fifty won!
+  String sayWon(int won);
+
+  /// 백 원을 찾아볼까요? / Can you find one hundred won?
+  String findWon(int won);
+
+  /// 이건 백 원이에요. / This is one hundred won.
+  String thisIsWon(int won);
+
+  /// 똑같은 돈을 찾아볼까요? / Can you find the same amount?
+  String get findSameWon;
+
+  /// 모두 얼마일까요? / How much is it all together?
+  String get askWon;
+
   // ---------- 탈것 색칠 ----------
 
   /// 빨간색으로 칠했어요! / Painted red!

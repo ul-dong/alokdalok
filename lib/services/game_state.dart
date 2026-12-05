@@ -29,7 +29,8 @@ enum GameKind {
   match,
   hangul,
   sum,
-  clock;
+  clock,
+  money;
 
   /// [code] 언어('ko'/'en')에서 놀 수 있는 놀이. 한글 놀이는 한국어에서만 보인다
   /// (진행 기록은 그대로 남아 있어 한국어로 돌아오면 이어서 논다).
@@ -53,6 +54,7 @@ extension GameKindInfo on GameKind {
     GameKind.hangul => Stages.hangul.length,
     GameKind.sum => Stages.sum.length,
     GameKind.clock => Stages.clock.length,
+    GameKind.money => Stages.money.length,
   };
 }
 

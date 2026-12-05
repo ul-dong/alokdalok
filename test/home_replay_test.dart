@@ -336,7 +336,7 @@ void main() {
       final lines = VoiceLines.all();
       expect(
         [for (final k in GameKind.values) k.nameLine],
-        ['숫자 놀이야!', '색깔 놀이야!', '모양 놀이야!', '크기 놀이야!', '짝 맞추기야!', '한글 놀이야!', '셈 놀이야!', '시계 놀이야!'],
+        ['숫자 놀이야!', '색깔 놀이야!', '모양 놀이야!', '크기 놀이야!', '짝 맞추기야!', '한글 놀이야!', '셈 놀이야!', '시계 놀이야!', '동전 놀이야!'],
       );
       for (final k in GameKind.values) {
         expect(lines, contains(k.nameLine));

@@ -124,6 +124,7 @@ class SaveData {
     'hangul': Stages.hangul.length,
     'sum': Stages.sum.length,
     'clock': Stages.clock.length,
+    'money': Stages.money.length,
   };
   int stars;
   bool voiceOn;

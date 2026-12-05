@@ -8,6 +8,7 @@ import '../data/clock_time.dart';
 import '../data/pic_kinds.dart';
 import '../games/clock_game/clock_art.dart';
 import '../games/common/pic_art.dart';
+import '../games/money_game/money_art.dart';
 import '../l10n/ko/hangul_letters.dart';
 import '../services/game_state.dart';
 
@@ -133,6 +134,8 @@ class PlayItemPainter extends CustomPainter {
         _sum(c);
       case GameKind.clock:
         _clock(c);
+      case GameKind.money:
+        _money(c);
     }
     c.restore();
   }
@@ -313,6 +316,20 @@ class PlayItemPainter extends CustomPainter {
     const ClockPainter(ClockTime(3)).paint(c, const Size(72, 72));
   }
 
+  /// 동전: 숫자가 크게 적힌 색종이 동전 세 닢
+  void _money(Canvas c) {
+    for (final (won, x, y, size) in [
+      (500, 26.0, 2.0, 50.0),
+      (100, 0.0, 49.0, 49.0),
+      (10, 53.0, 52.0, 46.0),
+    ]) {
+      c.save();
+      c.translate(x, y);
+      MoneyPainter(won).paint(c, Size.square(size));
+      c.restore();
+    }
+  }
+
   static Path _plus(Offset o, double size, double w) => Path.combine(
     PathOperation.union,
     Path()..addRRect(
@@ -442,6 +459,9 @@ class GameBadgePainter extends CustomPainter {
           PlayItemPainter._rr(18.4, 18.4, 28, 21.6, 1.6),
           paper(Colors.white),
         );
+      case GameKind.money:
+        c.translate(6, 6);
+        const MoneyPainter(10).paint(c, const Size.square(28));
     }
     c.restore();
   }

@@ -58,14 +58,14 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
 
   /// 쪽 넘기는 큰 화살표. 놀이 그림 자리를 줄이지 않게 빈 하늘에 놓는다
   /// (다음 쪽은 오른쪽, 앞 쪽은 왼쪽 캐릭터 위. 두 줄 화면은 덜 찬 아랫줄 옆).
-  Widget _arrow({required bool forward, bool bottom = false}) => Positioned(
-    top: bottom ? null : 0,
-    bottom: bottom ? 24 : null,
+  Widget _arrow({required bool forward, required bool twoRows}) => Positioned(
+    top: forward && twoRows ? null : 0,
+    bottom: forward && twoRows ? 24 : null,
     left: forward ? null : 0,
     right: forward ? 0 : null,
     child: PageArrow(
       forward: forward,
-      size: bottom ? 88 : 62,
+      size: twoRows ? 88 : 62,
       speak: forward
           ? context.l10n.playground_moreSay
           : context.l10n.playground_firstSay,
@@ -200,9 +200,9 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
                 return Stack(
                   children: [
                     Positioned.fill(child: rides),
-                    if (_page > 0) _arrow(forward: false),
+                    if (_page > 0) _arrow(forward: false, twoRows: twoRows),
                     if (_page < pages.length - 1)
-                      _arrow(forward: true, bottom: twoRows),
+                      _arrow(forward: true, twoRows: twoRows),
                   ],
                 );
               },

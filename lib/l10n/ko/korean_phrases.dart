@@ -132,6 +132,7 @@ class KoreanPhrases extends Phrases {
     GameKind.hangul => '한글 놀이',
     GameKind.sum => '셈 놀이',
     GameKind.clock => '시계 놀이',
+    GameKind.money => '동전 놀이',
   };
 
   @override
@@ -353,6 +354,35 @@ class KoreanPhrases extends Phrases {
 
   @override
   String get halfHint => '긴 바늘이 여섯에 있으면 반이에요.';
+
+  // ---------- 동전 놀이 ----------
+
+  static const _digits = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+
+  /// 백오십 원 (한자어 수: 앞의 "일"은 읽지 않는다)
+  static String _won(int won) {
+    String unit(int digit, String name) =>
+        digit == 0 ? '' : '${digit == 1 ? '' : _digits[digit]}$name';
+    return '${unit(won ~/ 100 % 10, '백')}${unit(won ~/ 10 % 10, '십')} 원';
+  }
+
+  @override
+  String wonLabel(int won) => '$won원';
+
+  @override
+  String sayWon(int won) => '${_won(won)}!';
+
+  @override
+  String findWon(int won) => '${_won(won)}을 찾아볼까요?';
+
+  @override
+  String thisIsWon(int won) => '이건 ${_won(won)}이에요.';
+
+  @override
+  String get findSameWon => '똑같은 돈을 찾아볼까요?';
+
+  @override
+  String get askWon => '모두 얼마일까요?';
 
   // ---------- 탈것 색칠 ----------
 

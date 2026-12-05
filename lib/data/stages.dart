@@ -243,6 +243,34 @@ class ClockStage {
   final bool half;
 }
 
+enum MoneyAsk {
+  /// 들은 동전 찾기
+  find,
+
+  /// 견본과 같은 금액 찾기
+  same,
+
+  /// 동전을 합치면 얼마인지 고르기
+  sum,
+}
+
+/// 동전 놀이 단계. 앱 안의 코인·상점·결제와 이어지지 않는다 (사고파는 장면 없음).
+class MoneyStage {
+  const MoneyStage({
+    required this.id,
+    required this.ask,
+    required this.coins,
+    required this.choiceCount,
+  });
+
+  final int id;
+  final MoneyAsk ask;
+
+  /// 한 번에 놓는 동전 수
+  final int coins;
+  final int choiceCount;
+}
+
 class Stages {
   Stages._();
 
@@ -271,6 +299,15 @@ class Stages {
     ClockStage(id: 3, choiceCount: 3, apart: 2, find: true),
     ClockStage(id: 4, choiceCount: 3, apart: 2, half: true),
     ClockStage(id: 5, choiceCount: 4, apart: 1, find: true, half: true),
+  ];
+
+  /// 동전 놀이: 들은 동전 찾기 → 같은 금액 찾기 → 두세 개 합치기
+  static const money = [
+    MoneyStage(id: 1, ask: MoneyAsk.find, coins: 1, choiceCount: 2),
+    MoneyStage(id: 2, ask: MoneyAsk.find, coins: 1, choiceCount: 4),
+    MoneyStage(id: 3, ask: MoneyAsk.same, coins: 2, choiceCount: 3),
+    MoneyStage(id: 4, ask: MoneyAsk.sum, coins: 2, choiceCount: 3),
+    MoneyStage(id: 5, ask: MoneyAsk.sum, coins: 3, choiceCount: 3),
   ];
 
   static const number = [

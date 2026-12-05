@@ -1,5 +1,6 @@
 // 한글·셈·시계·동전 놀이: 문제 생성, 판정, 저장(v11), 언어별 숨김, 화면 흐름
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:alokdalok/data/stages.dart';
@@ -9,6 +10,7 @@ import 'package:alokdalok/games/common/pick_game.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/hangul_game/hangul_round.dart';
+import 'package:alokdalok/games/money_game/money_round.dart';
 import 'package:alokdalok/games/number_game/choice_reader.dart';
 import 'package:alokdalok/games/sum_game/sum_round.dart';
 import 'package:alokdalok/l10n/l10n.dart';
@@ -204,6 +206,65 @@ void main() {
       expect(p.thisIsTime(t), '이건 열두 시 반이에요.');
       expect(Phrases.en.sayTime(const ClockTime(3)), "Three o'clock!");
       expect(Phrases.en.findTime(t), 'Can you find twelve thirty?');
+    });
+  });
+
+  group('동전 놀이', () {
+    test('보기의 금액은 모두 다르고 정답 금액은 하나뿐', () {
+      _everyQuestion((g, stage, q) {
+        if (q is! MoneyQuestion) return;
+        final st = Stages.money[stage - 1];
+        expect((q.ask, q.coins.length), (st.ask, st.coins));
+        final totals = q.choices.map(MoneyQuestion.total).toList();
+        expect(totals.toSet(), hasLength(st.choiceCount));
+        final sum = q.coins.fold(0, (a, b) => a + b);
+        expect(totals[q.answerIndex], sum);
+        expect(totals.where((t) => t == sum), hasLength(1));
+        expect(q.coins.every(MoneyQuestion.units.contains), isTrue);
+        // 이름을 말해 주는 문제와 그림을 맞춰 보는 문제는 읽어 주지 않는다
+        expect(q.readsChoices, q.ask == MoneyAsk.sum);
+        if (q.ask == MoneyAsk.sum) {
+          expect(q.steps, hasLength(q.coins.length));
+          expect(q.steps.last, Phrases.current.sayWon(sum));
+        }
+      });
+    });
+
+    test('읽기: 백 원, 백오십 원 (일백 원이 아니다)', () {
+      final ko = Phrases.ko, en = Phrases.en;
+      expect([10, 50, 100, 500].map(ko.sayWon), [
+        '십 원!',
+        '오십 원!',
+        '백 원!',
+        '오백 원!',
+      ]);
+      expect(ko.sayWon(110), '백십 원!');
+      expect(ko.thisIsWon(660), '이건 육백육십 원이에요.');
+      expect(ko.findWon(100), '백 원을 찾아볼까요?');
+      expect(en.sayWon(150), 'One hundred fifty won!');
+      expect(en.findWon(10), 'Can you find ten won?');
+    });
+
+    test('앱 안의 코인·상점·결제와 이어지지 않는다', () {
+      for (final f in Directory('lib/games/money_game').listSync()) {
+        final src = File(f.path).readAsStringSync();
+        for (final word in [
+          'CoinIcon',
+          'shop',
+          'billing',
+          'entitlement',
+          'state.coins',
+          'spend',
+        ]) {
+          expect(src, isNot(contains(word)), reason: '${f.path}: $word');
+        }
+      }
+      for (final code in ['ko', 'en']) {
+        final lines = pickGameLines(code).join(' ').toLowerCase();
+        for (final word in ['코인', '사 ', '살까요', '가격', 'coin', 'buy', 'price']) {
+          expect(lines, isNot(contains(word)));
+        }
+      }
     });
   });
 

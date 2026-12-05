@@ -5,6 +5,7 @@ import 'package:alokdalok/data/stages.dart';
 import 'package:alokdalok/games/clock_game/clock_round.dart';
 import 'package:alokdalok/games/common/pick_game.dart';
 import 'package:alokdalok/games/hangul_game/hangul_round.dart';
+import 'package:alokdalok/games/money_game/money_round.dart';
 import 'package:alokdalok/games/sum_game/sum_round.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/widgets/common.dart';
@@ -49,6 +50,10 @@ Map<(GameKind, int), List<PickQuestion>> pickQuestions(
     for (final s in Stages.clock)
       (GameKind.clock, s.id): chain<ClockQuestion>(
         (p) => ClockQuestion.generate(s, rng, previous: p),
+      ),
+    for (final s in Stages.money)
+      (GameKind.money, s.id): chain<MoneyQuestion>(
+        (p) => MoneyQuestion.generate(s, rng, previous: p),
       ),
   };
 }

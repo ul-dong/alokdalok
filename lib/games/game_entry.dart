@@ -9,6 +9,7 @@ import 'clock_game/clock_game_screen.dart';
 import 'color_game/color_game_screen.dart';
 import 'hangul_game/hangul_game_screen.dart';
 import 'match_game/match_game_screen.dart';
+import 'money_game/money_game_screen.dart';
 import 'number_game/number_game_screen.dart';
 import 'shape_game/shape_game_screen.dart';
 import 'size_game/size_game_screen.dart';
@@ -25,6 +26,7 @@ Widget gameScreen(GameKind kind, int stageId, {Random? random}) =>
       GameKind.hangul => HangulGameScreen(stageId: stageId, random: random),
       GameKind.sum => SumGameScreen(stageId: stageId, random: random),
       GameKind.clock => ClockGameScreen(stageId: stageId, random: random),
+      GameKind.money => MoneyGameScreen(stageId: stageId, random: random),
     };
 
 /// 지금 화면을 놀이 화면으로 바꾼다 (짧은 페이드).
@@ -40,5 +42,6 @@ Widget? stageArt(GameKind kind, int stageId) => switch (kind) {
   GameKind.hangul => HangulStageArt(Stages.hangul[stageId - 1]),
   GameKind.sum => SumStageArt(Stages.sum[stageId - 1]),
   GameKind.clock => ClockStageArt(Stages.clock[stageId - 1]),
+  GameKind.money => MoneyStageArt(Stages.money[stageId - 1]),
   GameKind.number || GameKind.color => null,
 };
