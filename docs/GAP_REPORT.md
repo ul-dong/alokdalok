@@ -157,7 +157,7 @@
 | 모든 그림 CustomPainter | 있음 | 이미지 에셋 없음 (`assets/`에 폰트·오디오만) |
 | 계절 배경 | 있음 | `scene_game.dart` |
 | Jua 글꼴 내장 | 있음 | `assets/fonts/Jua-Regular.ttf` + OFL |
-| 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1320개 + `assets/voice/en` 1205개 + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
+| 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1365개 + `assets/voice/en` 1250개 (2026-12-06 동물 소리 48개씩 추가, 옛 콕 말 3개씩 뺌) + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
 | 음악: 홈·상점·계절별 | 있음 | home·shop·계절 4곡 (`assets/audio/music/`, `tool/generate_music.py`). 2026-12-06 잔잔하게 다시 만듦("귀 아프다" 의견): 멜로디 음·리듬은 그대로 한 옥타브 낮게, 72~88 BPM, 둥근 음색·4분음표 반주·높은 타악기 없음, 3.4kHz 저역 통과, -26 LUFS(예전 -20). 1~2kHz 소리 힘 45~62% → 1% 아래. 반복 길이 `AudioService.musicLoopSeconds` 함께 바꿈 |
 | 효과음 7종 직접 합성 | 있음 | `tool/generate_sfx.py`, `assets/audio/sfx/` 8개 (사양 7종 + `poke`). 2026-12-06: 4kHz 저역 통과, 코인·사기 한 옥타브 낮춤, 팡파르 끝 3kHz 반짝임 뺌 |
 
@@ -170,7 +170,7 @@
 | Google Play 출시 준비 (AAB·targetSdk 36·권한·개인정보처리방침·스크린샷) | 있음 (2026-11-15) | `tool/build_android.sh`(AAB, 출시 키 없으면 멈춤, `--debug-signed`는 점검용), `build.gradle.kts` compileSdk·targetSdk 36·minSdk 24 고정, ABI에 x86_64 추가(크롬북), 매니페스트에서 INTERNET·RECORD_AUDIO·저장소·AD_ID 제거 + `camera.any` 선택 + `allowBackup=false` + Android 16 큰 화면 가로 유지 속성, `web/privacy.html`, `tool/store_shots.sh`(→ `tool/out/store_shots/`), `test_preview/insets_preview_test.dart`, `test/release_test.dart`. 콘솔 입력값·남은 일은 `docs/RELEASE.md`. 2026-11-15: 데이터 안전성 B안(ML Kit 진단 정보 신고) 확정, 개인정보처리방침에 ML Kit 진단 정보 문장, 문의 연락처는 앱 전용 이메일 자리표시 `[앱 전용 문의 이메일 — 출시 전 입력]` |
 | ML Kit Play 서비스 버전(용량 줄이기) | 있음 | `com.google.mlkit:face-detection` 제외 → `play-services-mlkit-face-detection:17.1.0`, 매니페스트 `com.google.mlkit.vision.DEPENDENCIES=face`. APK 89.6MB → 42.0MB. 2026-10-22 arm 전용 release APK(debug 키 서명) **43.3MB** 빌드 성공 (armeabi-v7a, arm64-v8a) |
 | 음성 `gen_voice.command` | 있음 | `tool/gen_voice.command` (목록 내보내기 → 없는 문장만 `assets/voice`에 녹음, manifest 합치기). 2026-10-22 `~/alokdev/melo-venv`로 135문장 녹음(69초) |
-| 테스트 142개 | 있음 | 908개 (2026-12-04 실행, 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
+| 테스트 142개 | 있음 | 1,083개 (2026-12-06 실행, 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
 
 ## 12. iOS 준비 상태
 
@@ -339,3 +339,15 @@
 | 새싹/반짝 모드, 난이도 자동 조절, 계절 지도, 부모 화면 | 없음 | 이번 범위가 아님 |
 
 테스트는 `test/children_test.dart`, 그림은 `test_preview/children_preview_test.dart`. 실기기에서는 아직 확인하지 않았다.
+
+## 21. 캐릭터를 누르면 동물 소리 (2026-12-06, sound1)
+
+| 사양 | 상태 | 코드 |
+|---|---|---|
+| 캐릭터를 콕 누르면 "간지러워!" 같은 말 대신 그 동물의 소리 | 있음 | `widgets/poke_character.dart` `PokeCharacter.lineFor`: 두 번에 한 번(예전과 같은 막기), 동물마다 두 가지 소리를 번갈아. 몸짓·poke.wav·음악 낮추기 그대로. 홈·놀이터·내 캐릭터·상점·결과 화면이 모두 이 위젯을 쓴다 |
+| 동물 소리 24마리 × 2 (한국어·영어) | 있음 | `Phrases.animalSounds` (`l10n/ko/korean_phrases.dart`, `l10n/en/english_phrases.dart`), `Zodiac.sounds`. 예: 호랑이 어흥!·어흥 어흥!, 소 음매~, 돼지 꿀꿀!, 브라키오사우루스 우우웅~, 프테라노돈 끼약! / Roar!, Moo!, Oink! |
+| 이름 소개 "나는 호랑이야!" | 있음 | 친구 고르기(처음 만날 때), 아이가 바뀐 뒤 인사, 캐릭터를 꾹(길게) 누를 때 (`PokeCharacterState._introduce`, 소리 차례는 건드리지 않음) |
+| 옛 콕 말 "간지러워!"·"같이 놀자!"·"또 만져 줘!" (영어 3개) | 뺌 | 다른 곳에서 안 써서 문구·녹음·manifest에서 지움 |
+| 녹음 | 있음 | 한국어·영어 48개씩 새로 (Supertonic F3, 씨앗 3개). 흉내말은 받아쓰기가 자주 틀려서 억양·목소리 맑기로 고르고, 잘 안 나온 것은 다른 철자로 다시 만들어 고름(예: "크아앙!"은 "크앙!"으로 합성, "Hmph!"는 "Humph!"). `tool/voice_report/report_<언어>.tsv`의 pick이 a로 시작하는 줄 |
+
+테스트는 `test/ux_test.dart` '캐릭터 콕 누르기' (24마리 소리 ko·en, 녹음 팩에 있음, 누르면 소리, 꾹 누르면 이름). 소리는 사람이 아직 듣지 않았다 (특히 쿠아앙·캬오·꼬꼬댁·Baa).

@@ -518,15 +518,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get poke_helloSay => '안녕!';
 
   @override
-  String get poke_ticklesSay => '간지러워!';
-
-  @override
-  String get poke_playSay => '같이 놀자!';
-
-  @override
-  String get poke_againSay => '또 만져 줘!';
-
-  @override
   String get shop_vehicles => '탈것';
 
   @override

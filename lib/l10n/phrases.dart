@@ -95,6 +95,9 @@ abstract class Phrases {
   /// 친구 인사: 나는 호랑이야! / I'm a tiger!
   String friendHello(Zodiac z);
 
+  /// 캐릭터를 콕 눌렀을 때 내는 동물 소리 (두 가지를 번갈아): 어흥! / Roar!
+  List<String> animalSounds(Zodiac z);
+
   // ---------- 숫자 놀이 ----------
 
   /// 사과가 몇 개 있을까요? / How many apples?

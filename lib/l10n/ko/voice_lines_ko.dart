@@ -77,10 +77,6 @@ class KoVoiceLines {
     '다시 듣기',
     '뭘 하고 놀까요?', // 놀이터에 들어왔을 때
     '꾹 누르고 있어요.',
-    // 캐릭터를 콕 눌렀을 때 (widgets/poke_character.dart, "나는 ○○야!"는 친구 고르기 문장)
-    '간지러워!',
-    '같이 놀자!',
-    '또 만져 줘!',
   ];
 
   static String _subject(String w) => '$w${hasBatchim(w) ? '이' : '가'}';
@@ -159,9 +155,12 @@ class KoVoiceLines {
         ..add(_topic(p.nameKo));
     }
 
-    // 친구 고르기
+    // 친구 고르기·길게 누르기: "나는 호랑이야!" / 콕 누르기: 동물 소리 "어흥!"
     for (final z in Zodiac.values) {
       out.add(Phrases.ko.friendHello(z));
+    }
+    for (final z in Zodiac.values) {
+      out.addAll(Phrases.ko.animalSounds(z));
     }
 
     // 놀이터 그림·이름표: "숫자 놀이!", "짝 맞추기!"

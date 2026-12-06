@@ -1034,24 +1034,6 @@ abstract class AppLocalizations {
   /// **'안녕!'**
   String get poke_helloSay;
 
-  /// [음성] 말한다
-  ///
-  /// In ko, this message translates to:
-  /// **'간지러워!'**
-  String get poke_ticklesSay;
-
-  /// [음성] 말한다
-  ///
-  /// In ko, this message translates to:
-  /// **'같이 놀자!'**
-  String get poke_playSay;
-
-  /// [음성] 말한다
-  ///
-  /// In ko, this message translates to:
-  /// **'또 만져 줘!'**
-  String get poke_againSay;
-
   /// No description provided for @shop_vehicles.
   ///
   /// In ko, this message translates to:

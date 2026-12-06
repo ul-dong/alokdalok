@@ -532,15 +532,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get poke_helloSay => 'Hi!';
 
   @override
-  String get poke_ticklesSay => 'That tickles!';
-
-  @override
-  String get poke_playSay => 'Let\'s play!';
-
-  @override
-  String get poke_againSay => 'Do it again!';
-
-  @override
   String get shop_vehicles => 'Rides';
 
   @override

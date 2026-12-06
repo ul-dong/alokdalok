@@ -26,9 +26,6 @@ v0022.mp3	Look far away out the window.	Look far away out the window.	s1	pass	Lo
 v0023.mp3	Good rest! Let's play again.	Good rest! Let's play again!	s2	pass	Good rest. Let's play again.	0.00	2.30	165.84	8.21	0	0.28	-13.18	17.04	-16.00	pass	Good rest. Let's play again.	s0:pass:Good rest. Let's play again.:j0:sl-19 | s1:pass:Good rest, let's play again.:j0:sl-15 | s2:pass:Good rest. Let's play again.:j0:sl-14
 v0024.mp3	You can play 15 more minutes.	You can play 15 more minutes!	s2	pass	You can play 15 more minutes.	0.00	2.70	205.62	8.41	0	0.13	-17.61	20.82	-16.00	pass	You can play 15 more minutes.	s0:pass:You can play 15 more minutes.:j0:sl-21 | s1:pass:You can play 15 more minutes.:j0:sl-49 | s2:pass:You can play 15 more minutes.:j0:sl-17
 v0025.mp3	Hi!	Hi!	s1	pass	Hi.	0.00	0.97	155.76	9.51	0	0.11	-21.06	19.64	-16.00	pass	Hi!	s0:pass:Hi.:j0:sl-22 | s1:pass:Hi.:j0:sl-21 | s2:pass:Hi.:j0:sl-23
-v0026.mp3	That tickles!	That tickles!	s0	pass	That tickles.	0.00	1.18	184.42	10.01	0	0.26	-32.88	15.97	-16.00	pass	That tickles.	s0:pass:That tickles.:j0:sl-29 | s1:pass:That tickles.:j0:sl-41 | s2:pass:That tickles.:j0:sl-61
-v0027.mp3	Let's play!	Let's play!	s1	pass	Let's play.	0.00	1.45	172.63	8.98	0	0.12	-4.59	18.54	-16.00	pass	Let's play.	s0:pass:Let's play.:j0:sl-17 | s1:pass:Let's play.:j0:sl-5 | s2:pass:Let's play.:j0:sl-55
-v0028.mp3	Do it again!	Do it again!	s2	pass	Do it again.	0.00	1.51	174.75	10.89	0	0.30	-9.86	20.90	-16.00	pass	Do it again.	s0:pass:Do it again.:j0:sl-16 | s1:pass:Do it again.:j0:sl-15 | s2:pass:Do it again.:j0:sl-10
 v0029.mp3	Home	Home	s2	pass	Home	0.00	1.01	153.80	9.35	0	0.14	-20.81	24.74	-16.00	pass	home.	s0:pass:home:j0:sl-28 | s1:pass:home:j0:sl-20 | s2:pass:Home:j0:sl-19
 v0030.mp3	Back	Back	s1	pass	Back	0.00	0.88	158.89	5.37	0	0.07	-32.05	18.89	-16.04	pass	Back.	s0:pass:Back:j0:sl-47 | s1:pass:Back:j0:sl-33 | s2:pass:Back:j0:sl-42
 v0031.mp3	Listen again	Listen again	s0	pass	Listen again.	0.00	1.53	171.63	7.42	0	0.16	-6.77	20.17	-16.00	pass	Listen again.	s0:pass:Listen again.:j0:sl-7 | s1:pass:Listen again.:j0:sl-12 | s2:pass:Listen again.:j0:sl-12
@@ -436,6 +433,54 @@ v0432.mp3	I'm a velociraptor!	I'm a velociraptor!	s0	pass	I'm a velociraptor.	0.
 v0433.mp3	I'm a spinosaurus!	I'm a spinosaurus!	s1	pass	I'm a spinosaurus.	0.00	1.57	251.63	6.35	0	0.11	-0.15	18.74	-16.00	pass	I'm a Spinosaurus.	s0:pass:I'm a spinosaurus.:j0:sl-7 | s1:pass:I'm a spinosaurus.:j0:sl-1 | s2:pass:I'm a spinosaurus.:j0:sl-4
 v0434.mp3	I'm an iguanodon!	I'm an iguanodon!	s0	pass	I'm an iguanodon.	0.00	1.37	201.56	10.22	0	0.33	-2.89	20.58	-16.00	pass	I'm an iguanodon.	s0:pass:I'm an iguanodon.:j0:sl-1 | s1:fail:I'm Aniguendon.:j0:sl-8 | s2:pass:I'm an iguanodon.:j0:sl-7
 v0435.mp3	I'm a dilophosaurus!	I'm a dilophosaurus!	s0	near	I'm Adelophosaurus.	0.06	1.67	192.16	6.22	0	0.17	-12.15	16.49	-16.00	near	I'm Adelophosaurus.	s0:near:I'm Adelophosaurus.:j0:sl-12 | s1:fail:I'm Adela Fosaris.:j0:sl-14 | s2:fail:I'm Adela Fosaurus.:j0:sl-3
+v1206.mp3	Squeak!	Squeak!	s1	pass	Squeak.	0.00	0.90	309.34	1.09	0	0.07	5.38	20.78	-16.00	pass	Squeak!	s0:pass:Squeak:j0:sl-66 | s1:pass:Squeak.:j0:sl6 | s2:pass:Squeak:j0:sl-60
+v1207.mp3	Squeak squeak!	Squeak squeak!	s2	pass	Squeak, squeak.	0.00	1.56	198.19	12.51	0	0.21	-32.46	16.23	-16.00	pass	Squeak Squeak	s0:pass:Squeak Squeak:j0:sl-45 | s1:pass:Squeak Squeak:j0:sl-85 | s2:pass:Squeak, squeak.:j0:sl-35
+v1208.mp3	Moo!	Moo!	s2	pass	Moo	0.00	1.26	212.90	8.24	0	0.18	-37.46	26.63	-16.00	fail	move	s0:fail:Move.:j0:sl-51 | s1:pass:Moo:j0:sl-53 | s2:pass:Moo:j0:sl-38
+v1209.mp3	Moo moo!	Moo moo!	s2	pass	Moo Moo	0.00	1.46	225.55	10.32	0	0.12	-31.67	28.01	-16.00	pass	Moo Moo	s0:pass:Moo Moo:j0:sl-34 | s1:pass:Moo Moo:j0:sl-69 | s2:pass:Moo Moo:j0:sl-33
+v1210.mp3	Roar!	Roar!	s1	pass	Roar.	0.00	0.96	197.97	9.79	0	0.16	-20.15	22.46	-16.00	fail	Roller	s0:pass:Roar.:j0:sl-26 | s1:pass:Roar.:j0:sl-20 | s2:pass:Roar.:j0:sl-26
+v1211.mp3	Roar roar!	Roar roar!	s1	pass	Roar Roar.	0.00	1.53	176.08	10.06	0	0.13	-10.09	21.10	-16.00	pass	Roar Roar	s0:fail:Roar!:j0:sl-20 | s1:pass:Roar Roar.:j0:sl-9 | s2:pass:Roar Roar:j0:sl-15
+v1212.mp3	Hop hop!	Hop hop!	s0	pass	hop hop	0.00	1.00	209.32	7.93	0	0.46	-42.83	16.67	-16.00	pass	Hop Hop!	s0:pass:hop hop:j0:sl-41 | s1:pass:Hop Hop:j1:sl-95 | s2:pass:Hop Hop:j0:sl-87
+v1213.mp3	Hippity hop!	Hippity hop!	s2	pass	Hippity hop.	0.00	1.10	196.84	11.39	0	0.30	4.15	16.99	-16.00	pass	Hippity hop.	s0:pass:Hippity Hop.:j0:sl-8 | s1:pass:Hippity Hop.:j0:sl-18 | s2:pass:Hippity hop.:j0:sl2
+v1214.mp3	Grrr!	Grrr!	s1	fail	Grr.	0.25	0.98	167.16	9.42	0	0.08	-20.81	21.68	-16.00	fail	Grr.	s0:fail:Grr.:j0:sl-23 | s1:fail:Grr.:j0:sl-20 | s2:fail:Grr.:j0:sl-21
+v1215.mp3	Whoosh!	Whoosh!	s2	pass	Whoosh.	0.00	0.99	211.06	7.35	0	0.44	-42.43	14.14	-16.00	pass	Whoosh.	s0:fail:Woosh.:j0:sl-5 | s1:fail:woosh:j0:sl-42 | s2:pass:Whoosh.:j0:sl-46
+v1216.mp3	Hiss!	Hiss!	s1	fail	His.	0.25	0.97	198.74	9.01	0	0.14	-51.45	12.53	-16.00	fail	His.	s0:fail:His.:j0:sl-77 | s1:fail:His.:j0:sl-56 | s2:fail:His.:j0:sl-66
+v1217.mp3	Hiss hiss!	Hiss hiss!	s0	pass	Hiss, hiss.	0.00	1.01	263.13	13.11	0	0.27	-91.16	11.43	-16.00	pass	Hiss, hiss.	s0:pass:Hiss, hiss.:j0:sl-94 | s1:near:His Hiss.:j0:sl-39 | s2:near:His Hiss:j0:sl-59
+v1218.mp3	Neigh!	Neigh!	s1	fail	nay	0.80	1.41	206.00	9.61	0	0.14	-22.16	24.98	-16.00	fail	nay	s0:fail:nay:j0:sl-24 | s1:fail:nay:j0:sl-21 | s2:fail:nay:j0:sl-23
+v1219.mp3	Clip clop!	Clip clop!	s0	pass	Clip Clop	0.00	1.03	212.67	24.10	0	0.28	-37.77	15.64	-16.00	pass	Clip Clop	s0:pass:Clip Clop:j0:sl-39 | s1:pass:Clip Clop:j0:sl-103 | s2:pass:Clip Clop:j0:sl-52
+v1220.mp3	Baa!	Baah! (다른 철자로 다시 고름)	a2_s0	fail	bath	0.67	0.86	165.25	6.17	0	0.11	-16.81	21.15	-16.00	fail	Ba	s0:fail:bath:j0:sl-17 | s1:fail:Bye.:j1:sl-49 | s2:fail:Bah!:j0:sl-46
+v1221.mp3	Baa baa!	Baa baa!	s1	fail	Baba	0.33	1.16	182.80	10.08	0	0.55	-14.36	20.30	-16.00	fail	Bye bye.	s0:fail:Bye-bye.:j0:sl-20 | s1:fail:Baba:j0:sl-14 | s2:fail:Bye-bye.:j0:sl-40
+v1222.mp3	Ooh ooh ah ah!	Ooh ooh ah ah!	s1	fail	Ooh, ah.	0.50	1.54	244.76	4.06	0	0.16	-4.88	27.56	-16.00	fail	Ooh-ah!	s0:fail:Ooh, ooh, ah!:j2:sl4 | s1:fail:Ooh, ah.:j0:sl-6 | s2:fail:Ooh, ooh, ah.:j0:sl-65
+v1223.mp3	Ooh ooh!	Ooh ooh!	s0	pass	Ooh, ooh.	0.00	1.44	226.37	10.04	0	0.12	-38.68	25.51	-16.00	pass	Ooh, ooh.	s0:pass:Ooh, ooh.:j0:sl-41 | s1:pass:Ooh ooh.:j1:sl-72 | s2:fail:Ooh.:j0:sl-25
+v1224.mp3	Cock-a-doodle-doo!	Cock-a-doodle-doo!	s2	pass	Cock-a-doodle-doo.	0.00	1.41	204.84	4.86	0	0.21	8.74	21.16	-16.00	pass	Cock-a-doodle-doo.	s0:pass:Cock-a-doodle-doo.:j0:sl-7 | s1:pass:Cock-a-doodle-doo.:j0:sl-18 | s2:pass:Cock-a-doodle-doo.:j0:sl10
+v1225.mp3	Cluck cluck!	Cluck cluck!	s0	pass	Cluck, cluck.	0.00	1.07	279.76	5.21	0	0.12	-60.72	17.41	-16.00	pass	Cluck, cluck.	s0:pass:Cluck, cluck.:j0:sl-63 | s1:pass:Cluck, cluck.:j0:sl-92 | s2:pass:Cluck, cluck.:j0:sl-79
+v1226.mp3	Woof!	Woof!	s1	pass	woof	0.00	0.96	270.80	11.34	0	0.45	-14.78	20.55	-16.00	pass	Woof!	s0:pass:Woof.:j0:sl-7 | s1:pass:woof:j0:sl56 | s2:pass:woof.:j0:sl-27
+v1227.mp3	Woof woof!	Woof woof!	s1	pass	Woof woof!	0.00	1.45	346.93	7.54	0	0.22	-30.96	22.09	-16.00	pass	Woof woof!	s0:pass:Woof woof!:j0:sl-33 | s1:pass:Woof woof!:j0:sl-31 | s2:pass:Woof woof.:j0:sl-44
+v1228.mp3	Oink!	Oink!	s1	pass	Oink.	0.00	0.99	226.02	9.34	0	0.11	-42.67	25.98	-16.00	pass	Oink!	s0:pass:Oink.:j0:sl-54 | s1:pass:Oink.:j0:sl-45 | s2:pass:Oink!:j0:sl-46
+v1229.mp3	Oink oink!	Oink oink!	s2	pass	Oink oink.	0.00	1.08	174.78	10.64	0	0.10	-23.10	22.54	-16.00	pass	Oink oink.	s0:pass:oink oink:j0:sl-25 | s1:pass:oink oink:j0:sl-30 | s2:pass:Oink oink.:j0:sl-23
+v1230.mp3	Rawr!	Rawr!	s1	pass	Rawr	0.00	0.96	189.68	9.72	0	0.15	-16.56	21.37	-16.00	pass	Rawr	s0:fail:Rar:j0:sl-35 | s1:pass:Rawr:j0:sl-20 | s2:pass:Rawr.:j0:sl-26
+v1231.mp3	Stomp stomp!	Stomp stomp!	s2	pass	Stomp Stomp	0.00	1.05	194.51	13.03	0	0.11	-27.09	15.07	-16.00	pass	Stomp Stomp	s0:pass:stomp stomp:j0:sl-34 | s1:pass:Stomp Stomp:j0:sl-28 | s2:pass:Stomp Stomp:j0:sl-29
+v1232.mp3	Harrumph!	Harrumph!	s2	near	hair umph	0.12	1.01	187.32	5.33	0	0.08	-20.25	22.94	-16.00	fail	Hair umf.	s0:near:hair umph:j0:sl-52 | s1:fail:hair rumpf:j0:sl-23 | s2:near:hair umph:j0:sl-21
+v1233.mp3	Snort snort!	Snort snort!	s0	pass	Snort Snort	0.00	1.09	185.41	8.25	0	0.11	-33.98	15.50	-16.00	pass	Snort Snort	s0:pass:Snort Snort:j0:sl-35 | s1:pass:snort snort:j0:sl-49 | s2:pass:Snort snort.:j0:sl-56
+v1234.mp3	Rumble rumble!	Rumble rumble!	s1	pass	Rumble Rumble	0.00	1.01	203.56	11.58	0	0.54	-5.62	21.27	-16.00	pass	rumble rumble	s0:pass:Rumble Rumble:j0:sl-38 | s1:pass:rumble rumble:j0:sl-26 | s2:pass:Rumble Rumble:j0:sl-6
+v1235.mp3	Thud thud!	Thud thud!	s2	pass	Thud, thud.	0.00	1.43	198.42	6.11	0	0.27	-12.12	20.49	-16.00	pass	Thud, thud.	s0:pass:thud thud:j0:sl-40 | s1:fail:The dud.:j0:sl-19 | s2:pass:Thud, thud.:j0:sl-12
+v1236.mp3	Hoooo!	Hoooo!	s0	fail	Hoo-woo.	0.20	0.84	175.52	12.03	0	0.11	-16.13	23.55	-16.00	fail	hoo-hoo.	s0:fail:Hoo-woo.:j0:sl-19 | s1:fail:Who?:j0:sl-26 | s2:fail:Cool.:j0:sl-21
+v1237.mp3	Hooo hooo!	Hooo hooo!	s1	fail	hoo hoo	0.25	1.04	160.36	11.78	0	0.14	-12.79	25.00	-16.00	fail	hoo hoo	s0:fail:Who, who?:j0:sl-35 | s1:fail:hoo hoo:j0:sl-13 | s2:fail:Who, who?:j0:sl-14
+v1238.mp3	Hmph!	Humph! (다른 철자로 다시 고름)	a1_s0	fail	hers.	0.75	0.85	210.18	11.70	0	0.14	-52.72	18.78	-16.00	fail	hers.	s0:fail:hers.:j0:sl-53 | s1:fail:Hymns:j0:sl-72 | s2:fail:Hems:j0:sl-62
+v1239.mp3	Thump thump!	Thump thump!	s2	pass	Thump thump!	0.00	1.40	267.79	5.81	0	0.15	-42.40	20.23	-16.00	pass	Thump thump!	s0:fail:Tump, tump.:j0:sl-20 | s1:pass:Thump thump.:j0:sl-48 | s2:pass:Thump thump!:j0:sl24
+v1240.mp3	Caw caw!	Caw caw! (다른 철자로 다시 고름)	a0_s1	fail	car car	0.33	1.04	161.52	10.17	0	0.10	-13.90	18.18	-16.00	fail	Kaka	s0:fail:Ca-caw.:j1:sl-17 | s1:fail:car car:j0:sl-14 | s2:fail:Ka-Kaw.:j0:sl-30
+v1241.mp3	Screech!	Screech!	s1	pass	Screech	0.00	0.98	293.74	6.17	0	0.29	-23.88	12.53	-16.00	pass	Screech.	s0:pass:Screech:j0:sl-67 | s1:pass:Screech:j0:sl-31 | s2:pass:Screech:j0:sl-70
+v1242.mp3	Toot toot!	Toot toot!	s2	pass	Toot Toot	0.00	0.88	234.79	12.18	0	0.21	-53.16	17.52	-16.00	pass	Toot Toot!	s0:pass:Toot Toot:j0:sl-48 | s1:pass:Toot Toot:j1:sl-41 | s2:pass:Toot Toot:j0:sl-58
+v1243.mp3	Toooot!	Toooot!	s1	fail	Toot	0.33	1.41	214.36	9.16	0	0.09	-39.32	20.63	-16.00	fail	to what?	s0:fail:Toot:j0:sl-56 | s1:fail:Toot:j0:sl-37 | s2:fail:toot:j0:sl-48
+v1244.mp3	Bonk!	Bonk!	s0	pass	Bonk?	0.00	0.76	222.35	5.39	0	0.08	22.31	23.54	-16.00	pass	Bonk!	s0:pass:Bonk?:j0:sl22 | s1:pass:Bonk:j0:sl-37 | s2:pass:Bonk:j0:sl-59
+v1245.mp3	Bonk bonk!	Bonk bonk!	s2	pass	Bonk Bonk	0.00	1.46	176.72	7.53	0	0.10	-16.86	20.50	-16.00	pass	Bonk Bonk	s0:pass:Bonk Bonk:j0:sl-19 | s1:pass:Bonk Bonk:j0:sl-15 | s2:pass:Bonk Bonk:j0:sl50
+v1246.mp3	Skree!	Skree!	s2	fail	Scree.	0.20	0.97	226.26	0.67	0	0.07	-3.28	22.72	-16.00	fail	Scree.	s0:fail:Scree:j0:sl-31 | s1:fail:Scree:j0:sl-34 | s2:fail:Scree.:j0:sl-3
+v1247.mp3	Chirp chirp!	Chirp chirp!	s0	pass	chirp chirp	0.00	1.09	257.09	4.16	0	0.47	-4.47	14.62	-16.00	pass	Chirp chirp.	s0:pass:chirp chirp:j0:sl-5 | s1:pass:chirp chirp:j0:sl-51 | s2:pass:chirp chirp:j0:sl-46
+v1248.mp3	Splash splash!	Splash splash!	s2	pass	splash splash	0.00	1.45	217.12	2.14	0	0.19	2.45	14.38	-16.00	pass	Splash Splash	s0:pass:Splash Splash:j0:sl-36 | s1:pass:splash splash:j0:sl-22 | s2:pass:splash splash:j0:sl2
+v1249.mp3	Grr, splash!	Grr, splash!	s0	near	Gor Splash	0.11	1.52	176.15	8.36	0	0.13	-4.22	15.81	-16.00	near	GAR Splash	s0:near:Gor Splash:j0:sl-5 | s1:fail:Guar Splash:j0:sl-45 | s2:near:Gor Splash:j0:sl-26
+v1250.mp3	Munch munch!	Munch munch!	s2	pass	munch munch	0.00	1.49	203.00	8.92	0	0.25	-27.90	15.95	-16.00	pass	Munch munch.	s0:pass:Munch Munch:j0:sl-37 | s1:pass:Munch munch.:j0:sl-41 | s2:pass:munch munch:j0:sl-29
+v1251.mp3	Yum yum!	Yum yum!	s2	pass	Yum yum	0.00	1.45	234.09	4.29	0	0.15	-2.30	27.93	-16.00	pass	Yum yum.	s0:pass:Yum yum!:j0:sl-19 | s1:pass:Yum yum.:j0:sl-13 | s2:pass:Yum yum:j0:sl-3
+v1252.mp3	Rattle rattle!	Rattle rattle!	s2	pass	rattle rattle	0.00	1.53	196.48	11.59	0	0.43	-6.15	19.85	-16.00	pass	rattle rattle	s0:pass:rattle rattle:j0:sl-28 | s1:pass:Rattle Rattle:j0:sl-26 | s2:pass:rattle rattle:j0:sl-5
+v1253.mp3	Squawk!	Squawk!	s1	pass	Squawk	0.00	0.99	200.06	8.81	0	0.17	-40.28	13.97	-16.00	pass	Squawk	s0:pass:Squawk:j0:sl-54 | s1:pass:Squawk:j0:sl-41 | s2:pass:Squawk:j0:sl-45
 v0436.mp3	Numbers!	Numbers!	s2	pass	Numbers	0.00	1.01	185.26	4.68	0	0.55	-19.31	20.43	-16.00	pass	Numbers	s0:pass:Numbers:j0:sl-32 | s1:pass:Numbers:j0:sl-32 | s2:pass:Numbers:j0:sl-19
 v0437.mp3	It's Numbers!	It's Numbers!	s2	pass	It's numbers.	0.00	1.02	198.37	9.10	0	0.25	-26.59	17.03	-16.00	pass	It's numbers.	s0:pass:It's numbers.:j0:sl-46 | s1:pass:It's numbers.:j0:sl-47 | s2:pass:It's numbers.:j0:sl-25
 v0438.mp3	Colors!	Colors!	s1	pass	Colors	0.00	1.00	173.68	9.56	0	0.12	-28.41	18.75	-16.00	pass	Colors	s0:pass:Colors:j0:sl-37 | s1:pass:Colors:j0:sl-30 | s2:pass:Colors:j0:sl-55

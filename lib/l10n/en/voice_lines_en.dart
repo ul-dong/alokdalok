@@ -63,9 +63,6 @@ class EnVoiceLines {
       l.play_restedSay,
       l.play_moreSay,
       l.poke_helloSay,
-      l.poke_ticklesSay,
-      l.poke_playSay,
-      l.poke_againSay,
       // 버튼 이름 (누르면 말해 준다)
       l.common_home,
       l.common_back,
@@ -139,6 +136,9 @@ class EnVoiceLines {
     // 친구 인사, 놀이 이름
     for (final z in Zodiac.values) {
       out.add(p.friendHello(z));
+    }
+    for (final z in Zodiac.values) {
+      out.addAll(p.animalSounds(z));
     }
     for (final g in GameKind.playable('en')) {
       out

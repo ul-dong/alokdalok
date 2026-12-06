@@ -243,6 +243,9 @@ extension ZodiacInfo on Zodiac {
   /// "나는 호랑이야!" / "I'm a tiger!" (지금 언어)
   String get hello => Phrases.current.friendHello(this);
 
+  /// 콕 눌렀을 때 내는 동물 소리 두 가지 (지금 언어): 어흥! · 어흥 어흥! / Roar! · Roar roar!
+  List<String> get sounds => Phrases.current.animalSounds(this);
+
   static List<Zodiac> of(FriendGroup g) =>
       Zodiac.values.where((z) => z.group == g).toList(growable: false);
 

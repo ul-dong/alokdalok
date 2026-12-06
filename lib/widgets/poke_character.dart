@@ -25,7 +25,9 @@ enum PokeMotion {
 /// - 누를 때마다 [PokeMotion]이 폴짝 → 흔들 → 쭉 순서로 번갈아 나온다.
 /// - 약 0.8초 동안 한 번만 움직이고 멈춘다 (계속 도는 움직임 없음).
 ///   움직임은 공용 20fps 시계([SlowClock])의 박자로만 그린다.
-/// - 누를 때마다 `poke.wav`를 내고, 두 번에 한 번은 "안녕!", "나는 호랑이야!" 같은 짧은 말을 한다.
+/// - 누를 때마다 `poke.wav`를 내고, 두 번에 한 번은 그 동물의 소리("어흥!" ↔ "어흥 어흥!")를 번갈아 낸다
+///   (자꾸 눌러도 말이 쏟아지지 않게 두 번에 한 번만).
+/// - 꾹 누르면(길게 누르기) 이름을 알려 준다: "나는 호랑이야!" (처음 만날 때 친구 고르기에서 하는 말과 같다).
 /// - 터치 칸은 감싼 그림 전체이고, 그림이 작아도 [minTouch] 이상으로 잡는다.
 ///   몸짓은 그림만 움직이고 터치 칸은 그대로라서 옆 버튼과 겹치지 않는다.
 /// - 그림 코드(CharacterView)는 건드리지 않는다.
@@ -43,13 +45,13 @@ class PokeCharacter extends StatefulWidget {
   final Widget child;
   final String? semanticLabel;
 
-  /// "나는 ○○야!"에 쓸 동물 (없으면 지금 고른 동물)
+  /// 소리와 "나는 ○○야!"에 쓸 동물 (없으면 지금 고른 동물)
   final Zodiac? zodiac;
 
   /// 누를 때 더 할 일 (없어도 된다)
   final VoidCallback? onPoke;
 
-  /// false면 말은 하지 않고 소리만 낸다
+  /// false면 동물 소리·이름 말은 하지 않고 poke.wav만 낸다
   final bool talk;
 
   /// 한 번 움직이는 시간
@@ -58,27 +60,20 @@ class PokeCharacter extends StatefulWidget {
   /// 가장 작은 터치 칸 (사양: 60px 이상)
   static const minTouch = 60.0;
 
-  /// 가끔 하는 짧은 말 (녹음 문장 목록에도 들어 있다). 동물 이름 인사는 [Zodiac.hello].
-  static List<String> get lines => [
-    L10n.current.poke_helloSay,
-    L10n.current.poke_ticklesSay,
-    L10n.current.poke_playSay,
-    L10n.current.poke_againSay,
-  ];
-
   /// [n]번째(0부터) 누름의 몸짓
   static PokeMotion motionFor(int n) =>
       PokeMotion.values[n % PokeMotion.values.length];
 
-  /// [n]번째(0부터) 누름에 하는 말. 두 번에 한 번만 말하고(null이면 소리만),
-  /// 말할 때는 "안녕!" → "나는 ○○야!" → "간지러워!" → "같이 놀자!" → "또 만져 줘!" 순서로 돈다.
+  /// [n]번째(0부터) 누름에 내는 동물 소리. 두 번에 한 번만 내고(null이면 poke.wav만),
+  /// 낼 때는 그 동물의 소리 두 가지를 번갈아 낸다: 어흥! → 어흥 어흥! → 어흥! …
   static String? lineFor(int n, Zodiac zodiac) {
     if (n.isOdd) return null;
-    final k = (n ~/ 2) % (lines.length + 1);
-    if (k == 0) return lines[0];
-    if (k == 1) return zodiac.hello;
-    return lines[k - 1];
+    final sounds = zodiac.sounds;
+    return sounds[(n ~/ 2) % sounds.length];
   }
+
+  /// 꾹 눌렀을 때 하는 말: 이름 소개 "나는 호랑이야!"
+  static String longPressLine(Zodiac zodiac) => zodiac.hello;
 
   @override
   State<PokeCharacter> createState() => PokeCharacterState();
@@ -136,8 +131,25 @@ class PokeCharacterState extends State<PokeCharacter> {
       if (line != null) state.audio.say(line);
     }
     widget.onPoke?.call();
+    _move(PokeCharacter.motionFor(n));
+  }
+
+  /// 꾹 누르면 폴짝 뛰며 이름을 알려 준다 (누른 횟수·소리 차례는 그대로)
+  void _introduce() {
+    final state = AppScope.read(context);
+    state.audio.playPoke();
+    if (widget.talk) {
+      state.audio.say(
+        PokeCharacter.longPressLine(widget.zodiac ?? state.zodiac),
+      );
+    }
+    widget.onPoke?.call();
+    _move(PokeMotion.hop);
+  }
+
+  void _move(PokeMotion m) {
     final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    _motion = PokeCharacter.motionFor(n);
+    _motion = m;
     if (calm) return;
     _tick = 0;
     _listen(true);
@@ -192,6 +204,7 @@ class PokeCharacterState extends State<PokeCharacter> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _poke,
+        onLongPress: _introduce,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minWidth: PokeCharacter.minTouch,

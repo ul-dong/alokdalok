@@ -322,18 +322,6 @@
   "@poke_helloSay": {
     "description": "[음성] 말한다"
   },
-  "poke_ticklesSay": "간지러워!",
-  "@poke_ticklesSay": {
-    "description": "[음성] 말한다"
-  },
-  "poke_playSay": "같이 놀자!",
-  "@poke_playSay": {
-    "description": "[음성] 말한다"
-  },
-  "poke_againSay": "또 만져 줘!",
-  "@poke_againSay": {
-    "description": "[음성] 말한다"
-  },
   "shop_vehicles": "탈것",
   "shop_tileOwned": "{name}, 가지고 있음",
   "@shop_tileOwned": {
