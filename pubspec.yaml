@@ -68,8 +68,6 @@ flutter:
   assets:
     - assets/audio/sfx/
     - assets/audio/music/
-    # 캐릭터를 누르면 나는 진짜 동물 소리 (출처: assets/licenses/animal_sounds_sources.txt)
-    - assets/audio/animals/
     # 녹음 음성은 언어별 폴더 (manifest.json + v0001.mp3 …). 영어는 아직 비어 있다(기기 음성).
     - assets/voice/ko/
     - assets/voice/en/

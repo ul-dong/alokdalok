@@ -150,37 +150,8 @@ void main() {
       );
     });
 
-    test('두 번에 한 번 진짜 동물 소리를 두 가지로 번갈아 낸다 (호랑이)', () {
-      expect(
-        [for (var n = 0; n < 6; n++) PokeCharacter.soundFor(n, Zodiac.tiger)],
-        [
-          'audio/animals/tiger_1.mp3',
-          null,
-          'audio/animals/tiger_2.mp3',
-          null,
-          'audio/animals/tiger_1.mp3',
-          null,
-        ],
-      );
-    });
-
-    test('24마리 모두 진짜 소리 파일 두 개가 있다 (언어와 상관없음, 출처 기록)', () {
-      final sources = File('assets/licenses/animal_sounds_sources.txt')
-          .readAsStringSync();
-      final all = <String>{};
-      for (final z in Zodiac.values) {
-        expect(z.sounds, hasLength(2), reason: '$z');
-        for (final a in z.sounds) {
-          final f = File('assets/$a');
-          expect(f.existsSync(), isTrue, reason: a);
-          // 짧은 mp3 (0.6~1.5초쯤): 너무 작거나 크지 않다
-          expect(f.lengthSync(), inInclusiveRange(4000, 60000), reason: a);
-          expect(sources, contains(a.split('/').last), reason: '출처: $a');
-          all.add(a);
-        }
-      }
-      expect(all, hasLength(48));
-      // 소리는 녹음 문장(말)이 아니다
+    test('누를 때 하는 말·동물 소리가 없다 (녹음 문장·소리 파일에도 없음)', () {
+      expect(Directory('assets/audio/animals').existsSync(), isFalse);
       for (final code in ['ko', 'en']) {
         final lines = VoiceLines.forLocale(code);
         for (final old in [
@@ -190,12 +161,15 @@ void main() {
           'That tickles!',
           'Do it again!',
           '어흥!',
+          '음매~',
+          '꿀꿀!',
           'Roar!',
+          'Moo!',
+          'Oink!',
         ]) {
           expect(lines, isNot(contains(old)), reason: '$code $old');
         }
       }
-      expect(sources, isNot(contains('CC BY')));
     });
 
     test('poke.wav 소리 자리가 있다', () {
@@ -203,7 +177,7 @@ void main() {
       expect(File('assets/audio/sfx/poke.wav').existsSync(), isTrue);
     });
 
-    testWidgets('누르면 소리를 내고 0.8초 한 번만 움직인 뒤 멈춘다 (공용 시계)', (t) async {
+    testWidgets('누르면 poke.wav만 내고 0.8초 한 번만 움직인 뒤 멈춘다 (공용 시계)', (t) async {
       t.view.physicalSize = const Size(844, 390);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -213,7 +187,6 @@ void main() {
       final listenersBefore = SlowClock.instance.listenerCount;
       audioOf(s).played.clear();
       audioOf(s).spoken.clear();
-      audioOf(s).animals.clear();
 
       final poke = find.byType(PokeCharacter);
       expect(poke, findsOneWidget);
@@ -231,7 +204,6 @@ void main() {
       await t.tap(poke);
       await t.pump();
       expect(audioOf(s).played, [Sfx.poke]);
-      expect(audioOf(s).animals, [s.zodiac.sounds[0]]);
       expect(audioOf(s).spoken, isEmpty, reason: '말은 하지 않는다');
       expect(st.moving, isTrue);
       expect(st.motion, PokeMotion.hop);
@@ -248,24 +220,24 @@ void main() {
         reason: '멈추면 시계를 놓는다',
       );
 
-      // 두 번째: 흔들기, 말은 하지 않고 소리만
+      // 두 번째: 흔들기
       await t.tap(poke);
       await t.pump();
       await t.pump(const Duration(milliseconds: 150));
       expect(st.motion, PokeMotion.wiggle);
       expect(matrix(), isNot(Matrix4.identity()));
       expect(audioOf(s).played, [Sfx.poke, Sfx.poke]);
-      expect(audioOf(s).animals, [s.zodiac.sounds[0]]);
       await settle(t, 1000);
 
-      // 세 번째: 쭉 늘리기 + 다른 동물 소리
+      // 세 번째: 쭉 늘리기, 여전히 말 없음
       await t.tap(poke);
       await t.pump();
       expect(st.motion, PokeMotion.stretch);
-      expect(audioOf(s).animals.last, s.zodiac.sounds[1]);
+      expect(audioOf(s).played, [Sfx.poke, Sfx.poke, Sfx.poke]);
       expect(audioOf(s).spoken, isEmpty);
       await settle(t, 1000);
       expect(st.moving, isFalse);
+      expect(audioOf(s).spoken, isEmpty);
     });
 
     testWidgets('꾹 눌러도 이름을 말하지 않는다 (이름 소개는 친구 고를 때만)', (t) async {
@@ -283,18 +255,15 @@ void main() {
         await settle(t);
         final poke = find.byType(PokeCharacter);
         audioOf(s).spoken.clear();
-        audioOf(s).animals.clear();
         await t.longPress(poke);
+        await settle(t, 1000);
+        await t.tap(poke);
         await settle(t, 1000);
         expect(
           audioOf(s).spoken,
           isNot(contains('나는 돼지야!')),
           reason: '${screen.runtimeType}',
         );
-        await t.tap(poke);
-        await t.pump();
-        expect(audioOf(s).animals.last, 'audio/animals/pig_1.mp3');
-        await settle(t, 1000);
         await t.pumpWidget(const SizedBox());
       }
     });
@@ -314,47 +283,27 @@ void main() {
       );
       await t.pump();
       expect(audioOf(s).spoken, ['나는 호랑이야!']);
-      expect(audioOf(s).animals, isEmpty);
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('고른 친구의 소리를 낸다 (공룡 포함), 효과음을 끄면 내지 않는다', (t) async {
+    testWidgets('효과음을 끄면 눌러도 소리가 없고 몸짓만 한다', (t) async {
       final s = await makeState();
-      for (final z in [Zodiac.tiger, Zodiac.brachiosaurus, Zodiac.pteranodon]) {
-        audioOf(s).animals.clear();
-        await t.pumpWidget(
-          wrap(
-            s,
-            Center(
-              child: PokeCharacter(
-                key: ValueKey(z),
-                zodiac: z,
-                child: const SizedBox(width: 80, height: 96),
-              ),
-            ),
-          ),
-        );
-        await t.tap(find.byType(PokeCharacter));
-        await t.pump();
-        expect(audioOf(s).animals, ['audio/animals/${z.name}_1.mp3']);
-        await settle(t, 1000);
-      }
       s.audio.sfxOn = false;
-      audioOf(s).animals.clear();
+      audioOf(s).played.clear();
       await t.pumpWidget(
         wrap(
           s,
           const Center(
-            child: PokeCharacter(
-              key: ValueKey('off'),
-              child: SizedBox(width: 80, height: 96),
-            ),
+            child: PokeCharacter(child: SizedBox(width: 80, height: 96)),
           ),
         ),
       );
-      await t.tap(find.byType(PokeCharacter));
+      final poke = find.byType(PokeCharacter);
+      await t.tap(poke);
       await t.pump();
-      expect(audioOf(s).animals, isEmpty);
+      expect(audioOf(s).played, isEmpty);
+      expect(audioOf(s).spoken, isEmpty);
+      expect(t.state<PokeCharacterState>(poke).moving, isTrue);
       await settle(t, 1000);
     });
 

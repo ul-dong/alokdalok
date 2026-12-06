@@ -170,7 +170,7 @@
 | Google Play 출시 준비 (AAB·targetSdk 36·권한·개인정보처리방침·스크린샷) | 있음 (2026-11-15) | `tool/build_android.sh`(AAB, 출시 키 없으면 멈춤, `--debug-signed`는 점검용), `build.gradle.kts` compileSdk·targetSdk 36·minSdk 24 고정, ABI에 x86_64 추가(크롬북), 매니페스트에서 INTERNET·RECORD_AUDIO·저장소·AD_ID 제거 + `camera.any` 선택 + `allowBackup=false` + Android 16 큰 화면 가로 유지 속성, `web/privacy.html`, `tool/store_shots.sh`(→ `tool/out/store_shots/`), `test_preview/insets_preview_test.dart`, `test/release_test.dart`. 콘솔 입력값·남은 일은 `docs/RELEASE.md`. 2026-11-15: 데이터 안전성 B안(ML Kit 진단 정보 신고) 확정, 개인정보처리방침에 ML Kit 진단 정보 문장, 문의 연락처는 앱 전용 이메일 자리표시 `[앱 전용 문의 이메일 — 출시 전 입력]` |
 | ML Kit Play 서비스 버전(용량 줄이기) | 있음 | `com.google.mlkit:face-detection` 제외 → `play-services-mlkit-face-detection:17.1.0`, 매니페스트 `com.google.mlkit.vision.DEPENDENCIES=face`. APK 89.6MB → 42.0MB. 2026-10-22 arm 전용 release APK(debug 키 서명) **43.3MB** 빌드 성공 (armeabi-v7a, arm64-v8a) |
 | 음성 `gen_voice.command` | 있음 | `tool/gen_voice.command` (목록 내보내기 → 없는 문장만 `assets/voice`에 녹음, manifest 합치기). 2026-10-22 `~/alokdev/melo-venv`로 135문장 녹음(69초) |
-| 테스트 142개 | 있음 | 1,083개 (2026-12-06 실행, 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
+| 테스트 142개 | 있음 | 1,082개 (2026-12-07 실행, 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
 
 ## 12. iOS 준비 상태
 
@@ -340,16 +340,13 @@
 
 테스트는 `test/children_test.dart`, 그림은 `test_preview/children_preview_test.dart`. 실기기에서는 아직 확인하지 않았다.
 
-## 21. 캐릭터를 누르면 진짜 동물 소리 (2026-12-06, sound1)
+## 21. 캐릭터를 콕 누르면 몸짓과 효과음만 (2026-12-06~07, sound1)
 
 | 사양 | 상태 | 코드 |
 |---|---|---|
-| 캐릭터를 콕 누르면 "간지러워!" 같은 말 대신 그 동물의 진짜 소리 | 있음 | `widgets/poke_character.dart` `PokeCharacter.soundFor`: 두 번에 한 번(예전과 같은 막기), 동물마다 두 가지 소리를 번갈아. 몸짓·poke.wav·음악 낮추기 그대로. 홈·놀이터·내 캐릭터·상점·결과 화면이 모두 이 위젯을 쓴다. 소리 재생은 `AudioService.playAnimal` (효과음 끄면 안 남) |
-| 소리 24마리 × 2 = 48개 (한국어·영어 같음) | 있음 | `assets/audio/animals/<id>_1.mp3`, `_2.mp3` (`Zodiac.sounds`). 0.5~1.5초, 부드러운 시작·끝, 4~6kHz 위·아주 낮은 소리 깎음, -19 LUFS(호랑이 -22, 토끼 -21, 용 -20 등 더 작게), 모노 44.1kHz mp3, 전체 0.7MB. 만드는 도구 `tool/animal_sounds.py` (원본은 저장소 밖) |
-| 원본: Wikimedia Commons 퍼블릭 도메인·CC0만 | 있음 | 원본 25개, 파일·작가·라이선스·자른 곳은 `assets/licenses/animal_sounds_sources.txt`, 라이선스 화면에 'Animal sounds (Wikimedia Commons, PD/CC0)' (`lib/core/credits.dart`) |
-| 공룡·용 | 있음 | 진짜 동물 녹음(악어·사자·들소·코끼리·엘크·갈매기·칠면조·두루미·거위·방울뱀·불꽃 바람)을 낮추고 느리게 겹쳐서 만듦. 목 긴 공룡은 깊게, 하늘 공룡은 새 울음, 파라사우롤로푸스는 나팔처럼 |
-| 대신 쓴 동물 | 있음 | 소(Commons에 PD/CC0 소 울음이 없어 들소), 쥐(기니피그), 원숭이(시아망 긴팔원숭이), 뱀(고양이 쉿 소리), 돼지(새끼 돼지 꽥 소리를 낮춤) |
-| 이름 소개 "나는 호랑이야!" | 있음 | 친구 고르기에서만 (꾹 누르기 이름 소개는 뺌). 아이가 바뀐 뒤 인사(`GameState.takeWelcome` "안녕! 나는 호랑이야!")는 예전 그대로 |
-| 옛 콕 말 "간지러워!"·"같이 놀자!"·"또 만져 줘!" (영어 3개) | 뺌 | 다른 곳에서 안 써서 문구·녹음·manifest에서 지움 |
+| 캐릭터를 콕 누르면 몸짓 + `poke.wav`만 (말·동물 소리 없음) | 있음 | `widgets/poke_character.dart` `PokeCharacterState._poke`: 누를 때마다 폴짝 → 흔들 → 쭉, `Sfx.poke`. 홈·놀이터·내 캐릭터·상점·결과 화면이 모두 이 위젯을 쓴다. 효과음을 끄면 몸짓만 |
+| 동물 소리 | 뺌 (2026-12-07 사용자 결정) | 흉내말 녹음(12-06 1차)도, Commons 진짜 동물 녹음(12-06 2차)도 모두 뺐다. 녹음·소리 파일·출처 글·만드는 도구 없음 |
+| 이름 소개 "나는 호랑이야!" | 있음 | 친구 고르기에서만 (꾹 누르기 이름 소개 없음). 아이가 바뀐 뒤 인사(`GameState.takeWelcome` "안녕! 나는 호랑이야!")는 예전 그대로 |
+| 옛 콕 말 "안녕!"·"나는 ○○야!"·"간지러워!"·"같이 놀자!"·"또 만져 줘!" | 뺌 | "간지러워!"·"같이 놀자!"·"또 만져 줘!"(영어 3개)는 다른 곳에서 안 써서 문구·녹음·manifest에서도 지움. "안녕!"·"나는 ○○야!"는 인사·친구 고르기에서 계속 씀 |
 
-테스트는 `test/ux_test.dart` '캐릭터 콕 누르기' (소리 차례, 24마리 × 2 파일과 출처 글, 누르면 소리·말 없음, 꾹 눌러도 이름 없음, 친구 고르기는 이름, 효과음 끄면 없음). 소리는 사람이 아직 듣지 않았다 (특히 호랑이·용·소·토끼).
+테스트는 `test/ux_test.dart` '캐릭터 콕 누르기' (누르면 poke.wav와 몸짓만·말 없음, 꾹 눌러도 이름 없음, 친구 고르기는 이름, 효과음 끄면 몸짓만, 옛 말·흉내말이 녹음 목록에 없음).

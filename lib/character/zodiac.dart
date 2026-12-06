@@ -243,12 +243,6 @@ extension ZodiacInfo on Zodiac {
   /// "나는 호랑이야!" / "I'm a tiger!" (지금 언어)
   String get hello => Phrases.current.friendHello(this);
 
-  /// 콕 눌렀을 때 내는 진짜 동물 소리 두 가지 (언어와 상관없음, assets/ 아래 경로).
-  /// 출처·라이선스: assets/licenses/animal_sounds_sources.txt
-  List<String> get sounds => [
-    for (var i = 1; i <= 2; i++) 'audio/animals/${name}_$i.mp3',
-  ];
-
   static List<Zodiac> of(FriendGroup g) =>
       Zodiac.values.where((z) => z.group == g).toList(growable: false);
 

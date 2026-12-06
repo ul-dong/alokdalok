@@ -68,10 +68,6 @@ abstract class AudioService {
   /// 캐릭터를 콕 눌렀을 때 나는 귀여운 소리 (assets/audio/sfx/poke.wav)
   Future<void> playPoke() => play(Sfx.poke);
 
-  /// 진짜 동물 소리 한 번 (assets/ 아래 경로, 예: audio/animals/tiger_1.mp3).
-  /// 효과음 설정을 따르고, 목소리처럼 나오는 동안 음악을 줄이며 앞의 말은 멈춘다.
-  Future<void> playAnimal(String asset);
-
   /// 배경 음악 켜기/끄기 (설정)
   bool _musicOn = true;
   bool get musicOn => _musicOn;
@@ -224,7 +220,6 @@ class DeviceAudio extends AudioService {
 
   /// 앱 배경 음악 플레이어 (쓸 때 만든다)
   late final AudioPlayer _music = AudioPlayer();
-
   /// 곡 파일은 -26 LUFS(tool/generate_music.py). 0.3배면 약 -36 LUFS로 목소리(-16 LUFS)보다 20dB 작다.
   static const double _musicVolume = .3;
 
@@ -515,23 +510,6 @@ class DeviceAudio extends AudioService {
     }
   }
 
-  @override
-  Future<void> playAnimal(String asset) async {
-    if (!sfxOn) return;
-    _voiceToken++;
-    try {
-      await _tts.stop();
-    } catch (_) {}
-    if (kIsWeb) {
-      await _web.playClips([_voiceUrl(asset)], [0]);
-      return;
-    }
-    final i = asset.lastIndexOf('/');
-    await _clips.play([
-      VoiceClip(asset.substring(i + 1), folder: asset.substring(0, i)),
-    ], duck: _duck);
-  }
-
   /// 웹: 녹음 조각 주소 (voice/ko/v0001.mp3 → assets/assets/voice/ko/v0001.mp3)
   static String _voiceUrl(String asset) => 'assets/assets/$asset';
 
@@ -767,14 +745,6 @@ class ClipQueue {
 class RecordingAudio extends AudioService {
   final List<Sfx> played = [];
   final List<String> spoken = [];
-
-  /// 낸 동물 소리 (assets/ 아래 경로)
-  final List<String> animals = [];
-
-  @override
-  Future<void> playAnimal(String asset) async {
-    if (sfxOn) animals.add(asset);
-  }
 
   @override
   bool get voiceAvailable => true;
