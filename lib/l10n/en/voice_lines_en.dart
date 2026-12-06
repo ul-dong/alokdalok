@@ -137,9 +137,6 @@ class EnVoiceLines {
     for (final z in Zodiac.values) {
       out.add(p.friendHello(z));
     }
-    for (final z in Zodiac.values) {
-      out.addAll(p.animalSounds(z));
-    }
     for (final g in GameKind.playable('en')) {
       out
         ..add(p.gameInvite(g))

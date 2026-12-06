@@ -155,12 +155,9 @@ class KoVoiceLines {
         ..add(_topic(p.nameKo));
     }
 
-    // 친구 고르기·길게 누르기: "나는 호랑이야!" / 콕 누르기: 동물 소리 "어흥!"
+    // 친구 고르기
     for (final z in Zodiac.values) {
       out.add(Phrases.ko.friendHello(z));
-    }
-    for (final z in Zodiac.values) {
-      out.addAll(Phrases.ko.animalSounds(z));
     }
 
     // 놀이터 그림·이름표: "숫자 놀이!", "짝 맞추기!"

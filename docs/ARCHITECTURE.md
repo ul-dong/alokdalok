@@ -17,7 +17,7 @@
 
 ### 무엇을 했나
 
-- `assets/`에는 이미지가 한 장도 없다. 들어 있는 것은 글꼴 1개(Jua, OFL), 효과음 wav 8개, 배경 음악 mp3 6개, 녹음 음성 mp3 2,525개(ko 1,320 + en 1,205)와 음성 목록 `manifest.json` 2개, 라이선스 글 1개뿐이다.
+- `assets/`에는 이미지가 한 장도 없다. 들어 있는 것은 글꼴 1개(Jua, OFL), 효과음 wav 8개, 배경 음악 mp3 6개, 녹음 음성 mp3 2,519개(ko 1,317 + en 1,202)와 음성 목록 `manifest.json` 2개, 캐릭터를 누르면 나는 동물 소리 mp3 48개(`assets/audio/animals/`, Wikimedia Commons의 퍼블릭 도메인·CC0 녹음을 다듬은 것, `tool/animal_sounds.py`), 라이선스·출처 글뿐이다.
 - 코드 안에서도 `Image.asset`·`AssetImage`·`Image.network`를 쓰는 곳이 없다.
 - 캐릭터, 옷, 탈것, 스티커, 놀이 물건, 놀이터, 배경, 앱 아이콘까지 코드로 그린다. `CustomPainter`를 상속한 클래스가 24개 파일에 33개 있고, Flame 장면(`games/common/scene_game.dart`)은 `render(Canvas)`로 그린다.
 - 앱 아이콘 PNG(웹·Android·iOS)도 `lib/branding/app_icon_painter.dart`를 `tool/gen_icons_test.dart`로 렌더해서 만든다. 플랫폼이 PNG를 요구해서 생긴 결과물일 뿐 원본 이미지 파일은 없다.
@@ -75,15 +75,15 @@
 ### 무엇을 했나
 
 - 모든 안내는 미리 녹음한 mp3로 말한다. 녹음은 음성 합성 모델 Supertonic 3(Supertone, OpenRAIL-M) 화자 F3로 만든 AI 합성 음성이다(2026-12-05). `tool/voice/supertonic_voice.py`가 문장마다 3번 만들어 받아쓰기·억양으로 고르고, +1반음·부드러운 EQ·-16 LUFS로 다듬는다. 라이선스가 요구하는 AI 합성 음성 고지는 부모님 화면(설정 '부모님께')과 라이선스 화면에 글자로 있다.
-- 녹음은 언어별 폴더에 둔다: `assets/voice/ko/` 1,365개, `assets/voice/en/` 1,250개. 각 폴더의 `manifest.json`이 "문장 → 파일 이름"을 적는다(ko 1,063항목, en 996항목, mp3 개수와 같다).
+- 녹음은 언어별 폴더에 둔다: `assets/voice/ko/` 1,317개, `assets/voice/en/` 1,202개. 각 폴더의 `manifest.json`이 "문장 → 파일 이름"을 적는다(ko 1,063항목, en 996항목, mp3 개수와 같다).
 - 녹음할 문장 목록은 코드가 만든다: `lib/l10n/ko/voice_lines_ko.dart`, `lib/l10n/en/voice_lines_en.dart` (`lib/services/voice_lines.dart`의 `VoiceLines.forLocale`).
 
 | 언어 | 녹음 파일 | 통째로 쓰는 고정 문장 | 놀이 문제 통문장 | 나머지(조각·이름) |
 |---|---|---|---|---|
-| ko | 1,320 | 54 | 464 | 802 |
-| en | 1,205 | 37 | 553 | 615 |
+| ko | 1,317 | 51 | 464 | 802 |
+| en | 1,202 | 34 | 553 | 615 |
 
-나머지 조각은 숫자 세기("하나", "둘"…), 셈("세 개!"), 조사를 붙인 물건 이름("빨간 풍선이"), 색·모양 이름, 옷 71개·탈것 7종·색칠 9색 이름, 친구 24마리 인사와 동물 소리(48개), 놀이 이름, 버튼 이름("또 하기"), 랜덤 닉네임 같은 것이다.
+나머지 조각은 숫자 세기("하나", "둘"…), 셈("세 개!"), 조사를 붙인 물건 이름("빨간 풍선이"), 색·모양 이름, 옷 71개·탈것 7종·색칠 9색 이름, 친구 24마리 인사, 놀이 이름, 버튼 이름("또 하기"), 랜덤 닉네임 같은 것이다.
 
 ### 재생 방식: `VoicePack.plan`
 

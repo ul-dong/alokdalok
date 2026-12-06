@@ -307,34 +307,6 @@ class EnglishPhrases extends Phrases {
     return "I'm ${article(w)} $w!";
   }
 
-  @override
-  List<String> animalSounds(Zodiac z) => switch (z) {
-    Zodiac.rat => const ['Squeak!', 'Squeak squeak!'],
-    Zodiac.ox => const ['Moo!', 'Moo moo!'],
-    Zodiac.tiger => const ['Roar!', 'Roar roar!'],
-    Zodiac.rabbit => const ['Hop hop!', 'Hippity hop!'],
-    Zodiac.dragon => const ['Grrr!', 'Whoosh!'],
-    Zodiac.snake => const ['Hiss!', 'Hiss hiss!'],
-    Zodiac.horse => const ['Neigh!', 'Clip clop!'],
-    Zodiac.sheep => const ['Baa!', 'Baa baa!'],
-    Zodiac.monkey => const ['Ooh ooh ah ah!', 'Ooh ooh!'],
-    Zodiac.rooster => const ['Cock-a-doodle-doo!', 'Cluck cluck!'],
-    Zodiac.dog => const ['Woof!', 'Woof woof!'],
-    Zodiac.pig => const ['Oink!', 'Oink oink!'],
-    Zodiac.trex => const ['Rawr!', 'Stomp stomp!'],
-    Zodiac.triceratops => const ['Harrumph!', 'Snort snort!'],
-    Zodiac.stegosaurus => const ['Rumble rumble!', 'Thud thud!'],
-    Zodiac.brachiosaurus => const ['Hoooo!', 'Hooo hooo!'],
-    Zodiac.ankylosaurus => const ['Hmph!', 'Thump thump!'],
-    Zodiac.pteranodon => const ['Caw caw!', 'Screech!'],
-    Zodiac.parasaurolophus => const ['Toot toot!', 'Toooot!'],
-    Zodiac.pachycephalosaurus => const ['Bonk!', 'Bonk bonk!'],
-    Zodiac.velociraptor => const ['Skree!', 'Chirp chirp!'],
-    Zodiac.spinosaurus => const ['Splash splash!', 'Grr, splash!'],
-    Zodiac.iguanodon => const ['Munch munch!', 'Yum yum!'],
-    Zodiac.dilophosaurus => const ['Rattle rattle!', 'Squawk!'],
-  };
-
   // ---------- 숫자 놀이 ----------
 
   @override

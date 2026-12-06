@@ -15,16 +15,21 @@ const supertonicLicenseAsset = 'assets/licenses/Supertonic-OpenRAIL-M.txt';
 /// 라이선스 화면 이름표
 const supertonicLicenseName = 'Supertonic (AI voice)';
 
+/// 캐릭터를 누르면 나는 진짜 동물 소리 (Wikimedia Commons의 퍼블릭 도메인·CC0 녹음을 다듬음).
+/// 라이선스가 표시를 요구하지 않지만, 어떤 파일을 어떻게 잘랐는지 출처를 적어 둔다.
+const animalSoundsSourcesAsset = 'assets/licenses/animal_sounds_sources.txt';
+
+/// 라이선스 화면 이름표
+const animalSoundsName = 'Animal sounds (Wikimedia Commons, PD/CC0)';
+
 /// 앱 라이선스 화면(showLicensePage)에 번들 자료 라이선스를 등록한다. main()에서 한 번 부른다.
 void registerLicenses() {
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(
-      ['Jua font'],
-      await rootBundle.loadString(juaLicenseAsset),
-    );
-    yield LicenseEntryWithLineBreaks(
-      [supertonicLicenseName],
-      await rootBundle.loadString(supertonicLicenseAsset),
-    );
+    yield LicenseEntryWithLineBreaks([
+      'Jua font',
+    ], await rootBundle.loadString(juaLicenseAsset));
+    yield LicenseEntryWithLineBreaks([
+      supertonicLicenseName,
+    ], await rootBundle.loadString(supertonicLicenseAsset));
   });
 }

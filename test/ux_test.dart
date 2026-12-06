@@ -1,11 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:alokdalok/character/character_view.dart';
 import 'package:alokdalok/character/zodiac.dart';
 import 'package:alokdalok/core/slow_clock.dart';
 import 'package:alokdalok/games/common/game_frame.dart';
-import 'package:alokdalok/l10n/phrases.dart';
+import 'package:alokdalok/screens/zodiac_picker_screen.dart';
 import 'package:alokdalok/screens/character_screen.dart';
 import 'package:alokdalok/screens/home_screen.dart';
 import 'package:alokdalok/screens/playground_screen.dart';
@@ -151,76 +150,52 @@ void main() {
       );
     });
 
-    test('두 번에 한 번 동물 소리를 두 가지로 번갈아 낸다 (호랑이: 어흥)', () {
-      final lines = [
-        for (var n = 0; n < 8; n++) PokeCharacter.lineFor(n, Zodiac.tiger),
-      ];
-      expect(lines, ['어흥!', null, '어흥 어흥!', null, '어흥!', null, '어흥 어흥!', null]);
+    test('두 번에 한 번 진짜 동물 소리를 두 가지로 번갈아 낸다 (호랑이)', () {
+      expect(
+        [for (var n = 0; n < 6; n++) PokeCharacter.soundFor(n, Zodiac.tiger)],
+        [
+          'audio/animals/tiger_1.mp3',
+          null,
+          'audio/animals/tiger_2.mp3',
+          null,
+          'audio/animals/tiger_1.mp3',
+          null,
+        ],
+      );
     });
 
-    test('24마리 모두 제 소리가 두 가지씩 있다 (한국어·영어, 옛 말 없음)', () {
-      for (final code in ['ko', 'en']) {
-        final p = Phrases.of(code);
-        final firsts = <String>{};
-        for (final z in Zodiac.values) {
-          final sounds = p.animalSounds(z);
-          expect(sounds, hasLength(2), reason: '$code $z');
-          expect(sounds.toSet(), hasLength(2), reason: '$code $z');
-          for (final l in sounds) {
-            expect(l.trim(), isNotEmpty);
-            expect(l, isNot(p.friendHello(z)));
-          }
-          firsts.add(sounds.first);
-        }
-        expect(
-          firsts,
-          hasLength(Zodiac.values.length),
-          reason: '$code: 동물마다 다른 소리',
-        );
-      }
+    test('24마리 모두 진짜 소리 파일 두 개가 있다 (언어와 상관없음, 출처 기록)', () {
+      final sources = File('assets/licenses/animal_sounds_sources.txt')
+          .readAsStringSync();
+      final all = <String>{};
       for (final z in Zodiac.values) {
-        expect([
-          for (var n = 0; n < 4; n += 2) PokeCharacter.lineFor(n, z),
-        ], z.sounds);
-      }
-      expect(Zodiac.tiger.sounds.first, '어흥!');
-      expect(Zodiac.pig.sounds.first, '꿀꿀!');
-      expect(Zodiac.ox.sounds.first, '음매~');
-      for (final z in Zodiac.values) {
-        for (final old in ['간지러워!', '같이 놀자!', '또 만져 줘!']) {
-          expect(z.sounds, isNot(contains(old)));
+        expect(z.sounds, hasLength(2), reason: '$z');
+        for (final a in z.sounds) {
+          final f = File('assets/$a');
+          expect(f.existsSync(), isTrue, reason: a);
+          // 짧은 mp3 (0.6~1.5초쯤): 너무 작거나 크지 않다
+          expect(f.lengthSync(), inInclusiveRange(4000, 60000), reason: a);
+          expect(sources, contains(a.split('/').last), reason: '출처: $a');
+          all.add(a);
         }
       }
-    });
-
-    test('하는 말(동물 소리·이름)은 모두 녹음 문장 목록과 녹음 팩에 있다', () {
+      expect(all, hasLength(48));
+      // 소리는 녹음 문장(말)이 아니다
       for (final code in ['ko', 'en']) {
-        final p = Phrases.of(code);
-        final all = VoiceLines.forLocale(code);
-        final manifest = (jsonDecode(
-          File('assets/voice/$code/manifest.json').readAsStringSync(),
-        ) as Map).cast<String, String>();
-        for (final z in Zodiac.values) {
-          for (final l in [...p.animalSounds(z), p.friendHello(z)]) {
-            expect(all, contains(l), reason: '$code $l');
-            final f = manifest[l];
-            expect(f, isNotNull, reason: '$code 녹음 없음: $l');
-            expect(
-              File('assets/voice/$code/$f').existsSync(),
-              isTrue,
-              reason: '$code $l',
-            );
-          }
-        }
+        final lines = VoiceLines.forLocale(code);
         for (final old in [
           '간지러워!',
+          '같이 놀자!',
           '또 만져 줘!',
           'That tickles!',
           'Do it again!',
+          '어흥!',
+          'Roar!',
         ]) {
-          expect(all, isNot(contains(old)), reason: '안 쓰는 옛 말은 뺐다');
+          expect(lines, isNot(contains(old)), reason: '$code $old');
         }
       }
+      expect(sources, isNot(contains('CC BY')));
     });
 
     test('poke.wav 소리 자리가 있다', () {
@@ -238,6 +213,7 @@ void main() {
       final listenersBefore = SlowClock.instance.listenerCount;
       audioOf(s).played.clear();
       audioOf(s).spoken.clear();
+      audioOf(s).animals.clear();
 
       final poke = find.byType(PokeCharacter);
       expect(poke, findsOneWidget);
@@ -255,7 +231,8 @@ void main() {
       await t.tap(poke);
       await t.pump();
       expect(audioOf(s).played, [Sfx.poke]);
-      expect(audioOf(s).spoken, [s.zodiac.sounds[0]]);
+      expect(audioOf(s).animals, [s.zodiac.sounds[0]]);
+      expect(audioOf(s).spoken, isEmpty, reason: '말은 하지 않는다');
       expect(st.moving, isTrue);
       expect(st.motion, PokeMotion.hop);
       expect(SlowClock.instance.listenerCount, listenersBefore + 1);
@@ -278,20 +255,20 @@ void main() {
       expect(st.motion, PokeMotion.wiggle);
       expect(matrix(), isNot(Matrix4.identity()));
       expect(audioOf(s).played, [Sfx.poke, Sfx.poke]);
-      expect(audioOf(s).spoken, [s.zodiac.sounds[0]]);
+      expect(audioOf(s).animals, [s.zodiac.sounds[0]]);
       await settle(t, 1000);
 
       // 세 번째: 쭉 늘리기 + 다른 동물 소리
       await t.tap(poke);
       await t.pump();
       expect(st.motion, PokeMotion.stretch);
-      expect(audioOf(s).spoken.last, s.zodiac.sounds[1]);
-      expect(audioOf(s).spoken, isNot(contains(s.zodiac.hello)));
+      expect(audioOf(s).animals.last, s.zodiac.sounds[1]);
+      expect(audioOf(s).spoken, isEmpty);
       await settle(t, 1000);
       expect(st.moving, isFalse);
     });
 
-    testWidgets('꾹 누르면 이름을 알려 준다 ("나는 호랑이야!"), 소리 차례는 그대로', (t) async {
+    testWidgets('꾹 눌러도 이름을 말하지 않는다 (이름 소개는 친구 고를 때만)', (t) async {
       t.view.physicalSize = const Size(844, 390);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -305,28 +282,46 @@ void main() {
         await t.pumpWidget(wrap(s, screen));
         await settle(t);
         final poke = find.byType(PokeCharacter);
-        final st = t.state<PokeCharacterState>(poke);
-        audioOf(s).played.clear();
         audioOf(s).spoken.clear();
+        audioOf(s).animals.clear();
         await t.longPress(poke);
-        await t.pump();
-        expect(audioOf(s).spoken, ['나는 돼지야!'], reason: '${screen.runtimeType}');
-        expect(audioOf(s).played, [Sfx.poke]);
-        expect(st.moving, isTrue);
-        expect(st.pokes, 0, reason: '콕 누른 횟수에는 넣지 않는다');
         await settle(t, 1000);
+        expect(
+          audioOf(s).spoken,
+          isNot(contains('나는 돼지야!')),
+          reason: '${screen.runtimeType}',
+        );
         await t.tap(poke);
         await t.pump();
-        expect(audioOf(s).spoken.last, '꿀꿀!', reason: '${screen.runtimeType}');
+        expect(audioOf(s).animals.last, 'audio/animals/pig_1.mp3');
         await settle(t, 1000);
         await t.pumpWidget(const SizedBox());
       }
     });
 
-    testWidgets('친구를 고른 캐릭터는 그 동물 소리를 낸다 (공룡 포함)', (t) async {
+    testWidgets('친구 고르기에서 고르면 이름을 소개한다 ("나는 호랑이야!")', (t) async {
+      t.view.physicalSize = const Size(844, 390);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final s = await makeState();
+      await t.pumpWidget(wrap(s, const ZodiacPickerScreen()));
+      await settle(t);
+      audioOf(s).spoken.clear();
+      await t.tap(
+        find.byWidgetPredicate(
+          (w) => w is ZodiacTile && w.zodiac == Zodiac.tiger,
+        ),
+      );
+      await t.pump();
+      expect(audioOf(s).spoken, ['나는 호랑이야!']);
+      expect(audioOf(s).animals, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('고른 친구의 소리를 낸다 (공룡 포함), 효과음을 끄면 내지 않는다', (t) async {
       final s = await makeState();
       for (final z in [Zodiac.tiger, Zodiac.brachiosaurus, Zodiac.pteranodon]) {
-        audioOf(s).spoken.clear();
+        audioOf(s).animals.clear();
         await t.pumpWidget(
           wrap(
             s,
@@ -341,11 +336,26 @@ void main() {
         );
         await t.tap(find.byType(PokeCharacter));
         await t.pump();
-        expect(audioOf(s).spoken, [z.sounds.first]);
+        expect(audioOf(s).animals, ['audio/animals/${z.name}_1.mp3']);
         await settle(t, 1000);
       }
-      expect(Zodiac.brachiosaurus.sounds.first, '우우웅~');
-      expect(Zodiac.pteranodon.sounds.first, '끼약!');
+      s.audio.sfxOn = false;
+      audioOf(s).animals.clear();
+      await t.pumpWidget(
+        wrap(
+          s,
+          const Center(
+            child: PokeCharacter(
+              key: ValueKey('off'),
+              child: SizedBox(width: 80, height: 96),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.byType(PokeCharacter));
+      await t.pump();
+      expect(audioOf(s).animals, isEmpty);
+      await settle(t, 1000);
     });
 
     testWidgets('홈·놀이터·내 캐릭터 화면의 캐릭터: 터치 칸 60px 이상, 누르면 소리', (t) async {

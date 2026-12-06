@@ -1,0 +1,212 @@
+Animal sounds in assets/audio/animals/ (character tap sounds)
+
+All source recordings come from Wikimedia Commons and are in the public domain or CC0
+(checked on each file page). No attribution is required; this list is kept so anyone can
+check where each sound came from and how it was changed.
+Processing for every sound: cut, noise reduction where needed, high-pass/low-pass filter,
+soft fade in/out, loudness -19 LUFS (tiger, rabbit, dragon and a few gentle ones quieter, -20 to -22), peak -3 dBFS or lower, mono 44.1 kHz mp3 (tool/animal_sounds.py).
+Dinosaurs and the dragon are not real recordings of those animals: they are made by lowering,
+slowing and layering the real animal recordings below.
+
+== Source files ==
+
+[alligator_bellow2] 27alligator2bellow.ogg
+  page: https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg
+  author: unknown (see file page)
+  license: Public domain
+  used in: spinosaurus_1.mp3, trex_1.mp3, trex_2.mp3
+
+[bison_wav] Bison.wav
+  page: https://commons.wikimedia.org/wiki/File:Bison.wav
+  author: National Park Service
+  license: Public domain
+  used in: ankylosaurus_1.mp3, iguanodon_1.mp3, ox_1.mp3, ox_2.mp3, triceratops_1.mp3, triceratops_2.mp3
+
+[cat_hiss] Cat hissing - Zabuhailo.wav
+  page: https://commons.wikimedia.org/wiki/File:Cat_hissing_-_Zabuhailo.wav
+  author: Zabuhailo
+  license: CC0
+  used in: snake_1.mp3, snake_2.mp3
+
+[crane] Yellowstone sound library - Sandhill Crane - 002.mp3
+  page: https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Sandhill_Crane_-_002.mp3
+  author: NPS / Shan Burson
+  license: Public domain
+  used in: spinosaurus_1.mp3, spinosaurus_2.mp3, velociraptor_2.mp3
+
+[dog_a] Lisa talking.ogg
+  page: https://commons.wikimedia.org/wiki/File:Lisa_talking.ogg
+  author: Jono0221
+  license: Public domain
+  used in: dog_1.mp3, dog_2.mp3
+
+[elephant] Elephant voice - trumpeting.ogg
+  page: https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg
+  author: தகவலுழவன்
+  license: CC0
+  used in: brachiosaurus_1.mp3, brachiosaurus_2.mp3, stegosaurus_1.mp3
+
+[elk] American Elk Bugling.ogg
+  page: https://commons.wikimedia.org/wiki/File:American_Elk_Bugling.ogg
+  author: Jim Pisarowicz
+  license: Public domain
+  used in: parasaurolophus_2.mp3
+
+[elk_bellow] Elkbellow.ogg
+  page: https://commons.wikimedia.org/wiki/File:Elkbellow.ogg
+  author: unknown (see file page)
+  license: Public domain
+  used in: brachiosaurus_2.mp3, parasaurolophus_1.mp3, parasaurolophus_2.mp3
+
+[fire_whoosh] Pressurized fire.ogg
+  page: https://commons.wikimedia.org/wiki/File:Pressurized_fire.ogg
+  author: gregoryweir
+  license: Public domain
+  used in: dragon_1.mp3, dragon_2.mp3
+
+[geese_loud] Geese Honking (loud).ogg
+  page: https://commons.wikimedia.org/wiki/File:Geese_Honking_(loud).ogg
+  author: U.S. Fish and Wildlife Service
+  license: Public domain
+  used in: iguanodon_2.mp3, stegosaurus_2.mp3
+
+[gpig_happy] Guinea Pig Happy.ogg
+  page: https://commons.wikimedia.org/wiki/File:Guinea_Pig_Happy.ogg
+  author: myself
+  license: Public domain
+  used in: rat_1.mp3
+
+[gpig_wheek] Guinea Pig Feeding Wheek.ogg
+  page: https://commons.wikimedia.org/wiki/File:Guinea_Pig_Feeding_Wheek.ogg
+  author: myself
+  license: Public domain
+  used in: rat_2.mp3
+
+[gull1] Gull 1.ogg
+  page: https://commons.wikimedia.org/wiki/File:Gull_1.ogg
+  author: avphillips
+  license: Public domain
+  used in: pteranodon_1.mp3
+
+[gull2] Gull 2.ogg
+  page: https://commons.wikimedia.org/wiki/File:Gull_2.ogg
+  author: avphillips
+  license: Public domain
+  used in: pteranodon_2.mp3
+
+[hen_a] Hen announcing shes lain an egg.ogg
+  page: https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg
+  author: alys
+  license: Public domain
+  used in: rooster_2.mp3
+
+[horse_a] Wiehern.ogg
+  page: https://commons.wikimedia.org/wiki/File:Wiehern.ogg
+  author: Hü.
+  license: Public domain
+  used in: horse_1.mp3, horse_2.mp3
+
+[lion] Lion raring-sound1TamilNadu178.ogg
+  page: https://commons.wikimedia.org/wiki/File:Lion_raring-sound1TamilNadu178.ogg
+  author: த*உழவன்
+  license: Public domain
+  used in: dragon_1.mp3, dragon_2.mp3, trex_1.mp3
+
+[piglet] 618483 foleyhaven piglet-squeal-01.flac
+  page: https://commons.wikimedia.org/wiki/File:618483_foleyhaven_piglet-squeal-01.flac
+  author: Foleyhaven  https://freesound.org/people/Foleyhaven/
+  license: CC0
+  used in: ankylosaurus_2.mp3, pig_1.mp3, pig_2.mp3
+
+[rabbit] Rabbit oinks and squeaks.wav
+  page: https://commons.wikimedia.org/wiki/File:Rabbit_oinks_and_squeaks.wav
+  author: kessir
+  license: CC0
+  used in: rabbit_1.mp3, rabbit_2.mp3
+
+[rattlesnake] Rattlesnake.ogg
+  page: https://commons.wikimedia.org/wiki/File:Rattlesnake.ogg
+  author: unknown (see file page)
+  license: Public domain
+  used in: dilophosaurus_1.mp3, dilophosaurus_2.mp3
+
+[rooster_b] Small rooster crowing.ogg
+  page: https://commons.wikimedia.org/wiki/File:Small_rooster_crowing.ogg
+  author: alys
+  license: Public domain
+  used in: rooster_1.mp3
+
+[sheep_a] Sheep bleating.ogg
+  page: https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg
+  author: earthcalling
+  license: Public domain
+  used in: sheep_1.mp3, sheep_2.mp3
+
+[siamang] Hylobates syndactylus calling 3588.ogg
+  page: https://commons.wikimedia.org/wiki/File:Hylobates_syndactylus_calling_3588.ogg
+  author: Dori
+  license: Public domain
+  used in: monkey_1.mp3, monkey_2.mp3
+
+[tiger] 439280 schots angry-tiger.wav
+  page: https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav
+  author: schots
+  license: CC0
+  used in: tiger_1.mp3, tiger_2.mp3
+
+[turkey] Gobbler.ogg
+  page: https://commons.wikimedia.org/wiki/File:Gobbler.ogg
+  author: bod
+  license: Public domain
+  used in: dilophosaurus_1.mp3, pachycephalosaurus_1.mp3, pachycephalosaurus_2.mp3, velociraptor_1.mp3
+
+== What was cut / changed ==
+
+  rat_1.mp3 <- gpig_happy 1.85-2.55s, +7 semitones
+  rat_2.mp3 <- gpig_wheek 0.90-1.65s, +3 semitones
+  ox_1.mp3 <- bison_wav 0.15-1.75s, +3 semitones, tempo x1.15
+  ox_2.mp3 <- bison_wav 2.80-3.55s, +4 semitones
+  tiger_1.mp3 <- tiger 23.40-24.30s
+  tiger_2.mp3 <- tiger 16.64-17.24s, +2 semitones
+  rabbit_1.mp3 <- rabbit 20.20-21.50s
+  rabbit_2.mp3 <- rabbit 33.00-34.30s
+  dragon_1.mp3 <- lion 0.55-1.75s, -5 semitones, tempo x0.9 + fire_whoosh 0.20-1.50s
+  dragon_2.mp3 <- fire_whoosh 0.20-1.40s + lion 5.00-6.10s, -6 semitones, tempo x0.95
+  monkey_1.mp3 <- siamang 2.00-3.30s
+  monkey_2.mp3 <- siamang 14.20-15.60s
+  horse_1.mp3 <- horse_a 0.10-1.55s
+  horse_2.mp3 <- horse_a 0.10-1.10s, +1 semitones, tempo x1.1
+  sheep_1.mp3 <- sheep_a 0.60-1.65s
+  sheep_2.mp3 <- sheep_a 5.60-7.10s, tempo x1.05
+  rooster_1.mp3 <- rooster_b 2.65-4.15s
+  rooster_2.mp3 <- hen_a 4.30-5.80s
+  dog_1.mp3 <- dog_a 0.00-1.10s
+  dog_2.mp3 <- dog_a 11.10-12.30s
+  snake_1.mp3 <- cat_hiss 1.30-2.05s
+  snake_2.mp3 <- cat_hiss 1.30-2.05s, -2 semitones, tempo x0.75
+  pig_1.mp3 <- piglet 0.45-1.40s, -4 semitones
+  pig_2.mp3 <- piglet 0.45-1.05s, -7 semitones
+  trex_1.mp3 <- alligator_bellow2 1.00-2.30s, +5 semitones + lion 0.60-2.10s, -6 semitones, tempo x1.1
+  trex_2.mp3 <- alligator_bellow2 5.00-6.30s, +7 semitones, tempo x1.1
+  triceratops_1.mp3 <- bison_wav 2.80-3.55s, -5 semitones, tempo x1.2
+  triceratops_2.mp3 <- bison_wav 0.15-1.35s, -4 semitones, tempo x1.25
+  stegosaurus_1.mp3 <- elephant 0.12-0.92s, -8 semitones
+  stegosaurus_2.mp3 <- geese_loud 4.60-5.30s, -10 semitones
+  brachiosaurus_1.mp3 <- elephant 0.12-0.92s, -12 semitones, tempo x0.9
+  brachiosaurus_2.mp3 <- elk_bellow 0.40-1.60s, -15 semitones + elephant 0.12-0.92s, -14 semitones, tempo x0.85
+  ankylosaurus_1.mp3 <- bison_wav 2.80-3.40s, -7 semitones, tempo x1.3
+  ankylosaurus_2.mp3 <- piglet 0.45-1.05s, -12 semitones, tempo x1.2
+  pteranodon_1.mp3 <- gull1 0.08-0.68s, -3 semitones
+  pteranodon_2.mp3 <- gull2 0.05-0.80s, -3 semitones
+  parasaurolophus_1.mp3 <- elk_bellow 0.40-1.70s, -7 semitones
+  parasaurolophus_2.mp3 <- elk 0.75-1.65s, -12 semitones, tempo x1.2 + elk_bellow 2.20-3.00s, -9 semitones
+  pachycephalosaurus_1.mp3 <- turkey 0.05-0.65s, -6 semitones
+  pachycephalosaurus_2.mp3 <- turkey 4.35-4.95s, -8 semitones
+  velociraptor_1.mp3 <- turkey 0.05-0.95s, -1 semitones, tempo x1.2
+  velociraptor_2.mp3 <- crane 8.60-9.40s, -2 semitones
+  spinosaurus_1.mp3 <- alligator_bellow2 9.00-10.30s, +8 semitones, tempo x1.2 + crane 8.60-9.40s, -7 semitones
+  spinosaurus_2.mp3 <- crane 9.60-10.60s, -6 semitones
+  iguanodon_1.mp3 <- bison_wav 2.80-3.50s, -2 semitones
+  iguanodon_2.mp3 <- geese_loud 3.55-4.05s, -9 semitones
+  dilophosaurus_1.mp3 <- turkey 4.35-5.15s, +2 semitones + rattlesnake 1.00-1.60s
+  dilophosaurus_2.mp3 <- rattlesnake 1.00-1.70s

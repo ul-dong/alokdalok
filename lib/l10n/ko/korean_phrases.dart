@@ -213,35 +213,6 @@ class KoreanPhrases extends Phrases {
     return '나는 $b${hasBatchim(b) ? '이야' : '야'}!';
   }
 
-  /// 아이들이 따라 하기 쉬운 흉내말. 공룡은 생김새에 맞춰 (목 긴 공룡은 낮게 우우웅, 하늘 공룡은 끼약)
-  @override
-  List<String> animalSounds(Zodiac z) => switch (z) {
-    Zodiac.rat => const ['찍찍!', '찍찍찍!'],
-    Zodiac.ox => const ['음매~', '음매애~'],
-    Zodiac.tiger => const ['어흥!', '어흥 어흥!'],
-    Zodiac.rabbit => const ['깡충깡충!', '깡충!'],
-    Zodiac.dragon => const ['크르릉!', '화르르~'],
-    Zodiac.snake => const ['쉬이익~', '쉭쉭!'],
-    Zodiac.horse => const ['히히힝!', '따그닥 따그닥!'],
-    Zodiac.sheep => const ['메에~', '메에에~'],
-    Zodiac.monkey => const ['끼끼!', '우끼끼!'],
-    Zodiac.rooster => const ['꼬끼오!', '꼬꼬댁!'],
-    Zodiac.dog => const ['멍멍!', '왈왈!'],
-    Zodiac.pig => const ['꿀꿀!', '꿀꿀꿀!'],
-    Zodiac.trex => const ['크아앙!', '쿠아앙!'],
-    Zodiac.triceratops => const ['우워어!', '우워 우워!'],
-    Zodiac.stegosaurus => const ['그르릉~', '쿵쿵!'],
-    Zodiac.brachiosaurus => const ['우우웅~', '우우우웅~'],
-    Zodiac.ankylosaurus => const ['꾸웅!', '꾸웅 꾸웅!'],
-    Zodiac.pteranodon => const ['끼약!', '끼약 끼약!'],
-    Zodiac.parasaurolophus => const ['뿌우~', '뿌우우~'],
-    Zodiac.pachycephalosaurus => const ['쿵!', '박치기 쿵!'],
-    Zodiac.velociraptor => const ['캬악!', '끼익끼익!'],
-    Zodiac.spinosaurus => const ['크와아!', '첨벙첨벙!'],
-    Zodiac.iguanodon => const ['냠냠!', '우물우물!'],
-    Zodiac.dilophosaurus => const ['캬오!', '캬오 캬오!'],
-  };
-
   // ---------- 숫자 놀이 ----------
 
   @override

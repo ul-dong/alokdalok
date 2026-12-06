@@ -157,7 +157,7 @@
 | 모든 그림 CustomPainter | 있음 | 이미지 에셋 없음 (`assets/`에 폰트·오디오만) |
 | 계절 배경 | 있음 | `scene_game.dart` |
 | Jua 글꼴 내장 | 있음 | `assets/fonts/Jua-Regular.ttf` + OFL |
-| 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1365개 + `assets/voice/en` 1250개 (2026-12-06 동물 소리 48개씩 추가, 옛 콕 말 3개씩 뺌) + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
+| 녹음 mp3 + 없는 문장만 TTS | 있음 | `assets/voice/ko` 1317개 + `assets/voice/en` 1202개 (2026-12-06 옛 콕 말 3개씩 뺌) + `flutter_tts`. 아이 이름 등 목록 밖 문장만 TTS |
 | 음악: 홈·상점·계절별 | 있음 | home·shop·계절 4곡 (`assets/audio/music/`, `tool/generate_music.py`). 2026-12-06 잔잔하게 다시 만듦("귀 아프다" 의견): 멜로디 음·리듬은 그대로 한 옥타브 낮게, 72~88 BPM, 둥근 음색·4분음표 반주·높은 타악기 없음, 3.4kHz 저역 통과, -26 LUFS(예전 -20). 1~2kHz 소리 힘 45~62% → 1% 아래. 반복 길이 `AudioService.musicLoopSeconds` 함께 바꿈 |
 | 효과음 7종 직접 합성 | 있음 | `tool/generate_sfx.py`, `assets/audio/sfx/` 8개 (사양 7종 + `poke`). 2026-12-06: 4kHz 저역 통과, 코인·사기 한 옥타브 낮춤, 팡파르 끝 3kHz 반짝임 뺌 |
 
@@ -340,14 +340,16 @@
 
 테스트는 `test/children_test.dart`, 그림은 `test_preview/children_preview_test.dart`. 실기기에서는 아직 확인하지 않았다.
 
-## 21. 캐릭터를 누르면 동물 소리 (2026-12-06, sound1)
+## 21. 캐릭터를 누르면 진짜 동물 소리 (2026-12-06, sound1)
 
 | 사양 | 상태 | 코드 |
 |---|---|---|
-| 캐릭터를 콕 누르면 "간지러워!" 같은 말 대신 그 동물의 소리 | 있음 | `widgets/poke_character.dart` `PokeCharacter.lineFor`: 두 번에 한 번(예전과 같은 막기), 동물마다 두 가지 소리를 번갈아. 몸짓·poke.wav·음악 낮추기 그대로. 홈·놀이터·내 캐릭터·상점·결과 화면이 모두 이 위젯을 쓴다 |
-| 동물 소리 24마리 × 2 (한국어·영어) | 있음 | `Phrases.animalSounds` (`l10n/ko/korean_phrases.dart`, `l10n/en/english_phrases.dart`), `Zodiac.sounds`. 예: 호랑이 어흥!·어흥 어흥!, 소 음매~, 돼지 꿀꿀!, 브라키오사우루스 우우웅~, 프테라노돈 끼약! / Roar!, Moo!, Oink! |
-| 이름 소개 "나는 호랑이야!" | 있음 | 친구 고르기(처음 만날 때), 아이가 바뀐 뒤 인사, 캐릭터를 꾹(길게) 누를 때 (`PokeCharacterState._introduce`, 소리 차례는 건드리지 않음) |
+| 캐릭터를 콕 누르면 "간지러워!" 같은 말 대신 그 동물의 진짜 소리 | 있음 | `widgets/poke_character.dart` `PokeCharacter.soundFor`: 두 번에 한 번(예전과 같은 막기), 동물마다 두 가지 소리를 번갈아. 몸짓·poke.wav·음악 낮추기 그대로. 홈·놀이터·내 캐릭터·상점·결과 화면이 모두 이 위젯을 쓴다. 소리 재생은 `AudioService.playAnimal` (효과음 끄면 안 남) |
+| 소리 24마리 × 2 = 48개 (한국어·영어 같음) | 있음 | `assets/audio/animals/<id>_1.mp3`, `_2.mp3` (`Zodiac.sounds`). 0.5~1.5초, 부드러운 시작·끝, 4~6kHz 위·아주 낮은 소리 깎음, -19 LUFS(호랑이 -22, 토끼 -21, 용 -20 등 더 작게), 모노 44.1kHz mp3, 전체 0.7MB. 만드는 도구 `tool/animal_sounds.py` (원본은 저장소 밖) |
+| 원본: Wikimedia Commons 퍼블릭 도메인·CC0만 | 있음 | 원본 25개, 파일·작가·라이선스·자른 곳은 `assets/licenses/animal_sounds_sources.txt`, 라이선스 화면에 'Animal sounds (Wikimedia Commons, PD/CC0)' (`lib/core/credits.dart`) |
+| 공룡·용 | 있음 | 진짜 동물 녹음(악어·사자·들소·코끼리·엘크·갈매기·칠면조·두루미·거위·방울뱀·불꽃 바람)을 낮추고 느리게 겹쳐서 만듦. 목 긴 공룡은 깊게, 하늘 공룡은 새 울음, 파라사우롤로푸스는 나팔처럼 |
+| 대신 쓴 동물 | 있음 | 소(Commons에 PD/CC0 소 울음이 없어 들소), 쥐(기니피그), 원숭이(시아망 긴팔원숭이), 뱀(고양이 쉿 소리), 돼지(새끼 돼지 꽥 소리를 낮춤) |
+| 이름 소개 "나는 호랑이야!" | 있음 | 친구 고르기에서만 (꾹 누르기 이름 소개는 뺌). 아이가 바뀐 뒤 인사(`GameState.takeWelcome` "안녕! 나는 호랑이야!")는 예전 그대로 |
 | 옛 콕 말 "간지러워!"·"같이 놀자!"·"또 만져 줘!" (영어 3개) | 뺌 | 다른 곳에서 안 써서 문구·녹음·manifest에서 지움 |
-| 녹음 | 있음 | 한국어·영어 48개씩 새로 (Supertonic F3, 씨앗 3개). 흉내말은 받아쓰기가 자주 틀려서 억양·목소리 맑기로 고르고, 잘 안 나온 것은 다른 철자로 다시 만들어 고름(예: "크아앙!"은 "크앙!"으로 합성, "Hmph!"는 "Humph!"). `tool/voice_report/report_<언어>.tsv`의 pick이 a로 시작하는 줄 |
 
-테스트는 `test/ux_test.dart` '캐릭터 콕 누르기' (24마리 소리 ko·en, 녹음 팩에 있음, 누르면 소리, 꾹 누르면 이름). 소리는 사람이 아직 듣지 않았다 (특히 쿠아앙·캬오·꼬꼬댁·Baa).
+테스트는 `test/ux_test.dart` '캐릭터 콕 누르기' (소리 차례, 24마리 × 2 파일과 출처 글, 누르면 소리·말 없음, 꾹 눌러도 이름 없음, 친구 고르기는 이름, 효과음 끄면 없음). 소리는 사람이 아직 듣지 않았다 (특히 호랑이·용·소·토끼).
