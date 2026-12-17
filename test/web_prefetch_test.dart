@@ -171,5 +171,22 @@ void main() {
         ),
       );
     });
+
+    test('첫 로딩 화면: 앱과 같은 바탕색, 첫 장면이 그려지면 걷는다', () {
+      expect(index, contains('id="loading"'));
+      expect(
+        RegExp(
+          r'#loading \{[^}]*background: #e6f4fc',
+          dotAll: true,
+        ).hasMatch(index),
+        isTrue,
+      );
+      expect(index, contains('<svg'));
+      expect(index, contains("addEventListener('flutter-first-frame'"));
+      expect(index, contains('prefers-reduced-motion'));
+      // 안전 영역 장치는 그대로
+      expect(index, contains('id="safe-area-probe"'));
+      expect(index, contains('safeArea='));
+    });
   });
 }
