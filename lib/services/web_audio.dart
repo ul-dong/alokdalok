@@ -10,13 +10,34 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+import 'prefetch_queue.dart';
+import 'web_offline.dart';
+
 class WebAudioEngine {
   web.AudioContext? _ctx;
   web.GainNode? _voiceGain;
   web.GainNode? _musicGain;
 
-  /// 받아 둔 소리 파일 (압축된 MP3 그대로: 녹음 조각 전부 합쳐 약 12MB)
-  final Map<String, Future<Uint8List?>> _files = {};
+  /// 받아 둔 소리 파일 (압축된 MP3 그대로). 서비스 워커가 이 화면을 맡으면 워커 캐시가 대신 쥐므로
+  /// 여기에는 담지 않는다. 워커를 못 쓰는 브라우저에서만 쌓인다(한 언어 녹음 약 28MB).
+  final Map<String, Uint8List> _bytes = {};
+
+  /// 모든 소리 파일 받기는 이 줄 하나를 지난다 (동시에 4개까지, 지금 틀 소리가 먼저, 실패하면 다시)
+  late final PrefetchQueue<Uint8List> _queue = PrefetchQueue<Uint8List>(
+    _download,
+    onDone: (url, bytes) {
+      if (!WebOffline.controlled) _bytes[url] = bytes;
+    },
+  );
+
+  /// 서비스 워커 캐시에 이미 있는 것으로 아는 녹음 (다시 미리 받지 않는다)
+  final Set<String> _cached = {};
+
+  /// 소리 하나를 틀 때 파일이 늦으면 이만큼까지만 기다리고 건너뛴다 (화면·놀이가 멈추지 않게)
+  static const playWait = Duration(seconds: 5);
+
+  /// 파일 하나를 받는 데 이보다 오래 걸리면 끊고 다시 받는다
+  static const fetchTimeout = Duration(seconds: 20);
 
   /// 풀어 둔(디코딩한) 소리. 녹음 조각은 최근 [_maxDecodedVoice]개만 둔다:
   /// 1044개를 모두 풀어 두면 약 35분 분량의 PCM(약 400MB)이 메모리에 쌓여 렉·탭 새로고침이 난다.
@@ -27,6 +48,7 @@ class WebAudioEngine {
   web.GainNode? _trackGain; // 곡마다 따로: 부드럽게 커지고 작아지기
   String? _musicUrl;
   double? _musicLoop;
+
   /// 곡 파일 -26 LUFS × 0.32 ≈ -36 LUFS (앱의 0.3과 거의 같다, 목소리는 -16 LUFS)
   final double _musicVolume = .32;
   bool _ducked = false;
@@ -104,8 +126,11 @@ class WebAudioEngine {
   /// 풀어 둔 소리 개수 (진단 칸)
   int get decodedCount => _cache.length;
 
-  /// 받아 둔 소리 파일 개수 (진단 칸)
-  int get fileCount => _files.length;
+  /// 받은 소리 파일 개수 (진단 칸)
+  int get fileCount => _queue.doneCount;
+
+  /// 받기 줄 (진단·시험)
+  PrefetchQueue<Uint8List> get queue => _queue;
 
   Future<web.AudioBuffer?> _load(String url) {
     final hit = _cache.remove(url);
@@ -139,28 +164,80 @@ class WebAudioEngine {
     }
   }
 
-  Future<Uint8List?> _file(String url) => _files[url] ??= _fetch(url);
+  /// 지금 틀 소리: 받아 둔 것이 있으면 그것, 없으면 줄 맨 앞으로 끼어들어 받는다
+  Future<Uint8List?> _file(String url) {
+    final b = _bytes[url];
+    if (b != null) return Future.value(b);
+    return _queue.get(url, priority: FetchPriority.urgent);
+  }
 
-  Future<Uint8List?> _fetch(String url) async {
+  /// 한 번 받아 보려 한 파일 (다시 받을 때는 브라우저에 남은 실패 응답을 믿지 않는다)
+  final Set<String> _tried = {};
+
+  /// 네트워크(또는 서비스 워커 캐시)에서 파일 하나. 실패하면 [FetchFailure]를 던져 줄이 다시 받게 한다.
+  Future<Uint8List> _download(String url) async {
+    final retry = !_tried.add(url);
+    final abort = web.AbortController();
+    final timer = Timer(fetchTimeout, () => abort.abort());
     try {
-      final res = await web.window.fetch(url.toJS).toDart;
-      if (!res.ok) {
-        _files.remove(url);
-        return null;
+      final web.Response res;
+      try {
+        res = await web.window
+            .fetch(
+              url.toJS,
+              web.RequestInit(
+                signal: abort.signal,
+                cache: retry ? 'no-cache' : 'default',
+              ),
+            )
+            .toDart;
+      } catch (_) {
+        throw const FetchFailure(); // 네트워크 오류·시간 초과
       }
-      final ab = await res.arrayBuffer().toDart;
-      return ab.toDart.asUint8List();
-    } catch (_) {
-      _files.remove(url);
-      return null;
+      if (!res.ok) throw FetchFailure(res.status);
+      _tried.remove(url);
+      try {
+        final ab = await res.arrayBuffer().toDart;
+        return ab.toDart.asUint8List();
+      } catch (_) {
+        throw const FetchFailure();
+      }
+    } finally {
+      timer.cancel();
     }
   }
 
-  /// 녹음 조각 파일을 미리 받아 둔다 (조금씩, 놀이를 방해하지 않게). 풀어 두지는 않는다.
-  Future<void> preload(List<String> urls) async {
-    for (var i = 0; i < urls.length; i += 6) {
-      await Future.wait(urls.skip(i).take(6).map(_file));
+  int _preloadToken = 0;
+
+  /// 지금 언어의 녹음 조각을 뒤에서 천천히 받아 둔다 (풀어 두지는 않는다).
+  /// 서비스 워커가 이 화면을 맡을 때까지 기다렸다가(첫 방문이면 설치가 끝난 뒤), 워커 캐시에 없는 것만 받는다.
+  /// 다른 언어의 녹음은 받지 않는다 (필요할 때 [playClips]가 받는다).
+  Future<void> preload(List<String> urls, {String locale = 'ko'}) async {
+    final token = ++_preloadToken;
+    _queue.drop(FetchPriority.background);
+    await WebOffline.settled();
+    if (token != _preloadToken) return; // 그 사이 언어가 바뀌었다
+    var want = urls;
+    final st = await WebOffline.status(locale);
+    if (token != _preloadToken) return;
+    final missing = st.missing;
+    if (st.controlled && missing != null) {
+      final need = missing.toSet();
+      _cached.addAll(urls.where((u) => !need.contains(u)));
+      want = urls.where(need.contains).toList();
     }
+    _queue.prefetch(
+      want.where((u) => !_bytes.containsKey(u)),
+      FetchPriority.background,
+    );
+  }
+
+  /// 지금 들어간 놀이의 녹음을 먼저 받는다 (뒤에서 받던 것보다 앞에)
+  void prefetchGame(List<String> urls) {
+    _queue.prefetch(
+      urls.where((u) => !_bytes.containsKey(u) && !_cached.contains(u)),
+      FetchPriority.game,
+    );
   }
 
   /// 조각들을 [pauses] 간격으로 이어 재생한다. 하나라도 못 불러오면 false.
@@ -171,7 +248,13 @@ class WebAudioEngine {
     // 아직 한 번도 터치하지 않아 소리가 잠겨 있으면 미뤄 두지 않고 건너뛴다
     // (미뤄 두면 한참 뒤 엉뚱한 때에 나온다)
     if (!await _ready()) return true;
-    final buffers = await Future.wait(urls.map(_load));
+    // 파일이 아직 없으면 바로 받되, 오래 걸리면 이번 말은 건너뛴다 (받은 것은 다음에 쓴다)
+    final List<web.AudioBuffer?> buffers;
+    try {
+      buffers = await Future.wait(urls.map(_load)).timeout(playWait);
+    } on TimeoutException {
+      return true;
+    }
     if (token != _token) return true; // 그 사이 다른 말이 시작됨
     if (buffers.any((b) => b == null)) return false;
     if (ctx.state != 'running') return true;

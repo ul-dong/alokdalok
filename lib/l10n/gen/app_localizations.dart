@@ -560,6 +560,24 @@ abstract class AppLocalizations {
   /// **'앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.'**
   String get settings_note6;
 
+  /// No description provided for @settings_offlineReady.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인 사용 준비: 완료'**
+  String get settings_offlineReady;
+
+  /// No description provided for @settings_offlineLoading.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인 사용 준비: 받는 중 {percent}%'**
+  String settings_offlineLoading(int percent);
+
+  /// No description provided for @settings_offlineUnavailable.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인 사용 준비: 사용 불가'**
+  String get settings_offlineUnavailable;
+
   /// No description provided for @bag_title.
   ///
   /// In ko, this message translates to:

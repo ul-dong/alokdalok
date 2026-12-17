@@ -162,11 +162,14 @@ class EnVoiceLines {
   }
 
   /// 놀이 문제에서 나올 수 있는 문장 전부 (단계 자료에서 만든다)
-  static List<String> sentences() {
+  /// [game]을 주면 그 놀이의 문장만 (웹에서 지금 놀이의 녹음을 먼저 받을 때 쓴다).
+  static List<String> sentences({GameKind? game}) {
     final p = _p;
     final out = <String>{};
+    bool want(GameKind k) => game == null || game == k;
 
-    for (final st in Stages.number) {
+    for (final st
+        in want(GameKind.number) ? Stages.number : const <NumberStage>[]) {
       final colored =
           st.mode == NumberMode.mixColors || st.mode == NumberMode.mixBoth;
       for (final k in st.objects) {
@@ -181,7 +184,8 @@ class EnVoiceLines {
       }
     }
 
-    for (final st in Stages.color) {
+    for (final st
+        in want(GameKind.color) ? Stages.color : const <ColorStage>[]) {
       for (final c in st.colors) {
         for (final k in st.objects.where((k) => k.tintable)) {
           out.add(p.findColored(c, k));
@@ -189,7 +193,7 @@ class EnVoiceLines {
       }
     }
 
-    for (final st in Stages.size) {
+    for (final st in want(GameKind.size) ? Stages.size : const <SizeStage>[]) {
       for (final k in st.objects) {
         for (final a in SizeAsk.values) {
           out
@@ -199,7 +203,8 @@ class EnVoiceLines {
       }
     }
 
-    for (final st in Stages.match) {
+    for (final st
+        in want(GameKind.match) ? Stages.match : const <MatchStage>[]) {
       final faces = st.colorVariant
           ? [
               for (final k in st.objects.where((k) => k.tintable))

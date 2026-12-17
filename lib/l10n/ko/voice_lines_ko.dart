@@ -193,13 +193,16 @@ class KoVoiceLines {
 
   /// 놀이 문제에서 나올 수 있는 문장 전부 (단계 자료에서 만든다).
   /// 숫자 세기("하나, 둘")는 도장 박자에 맞춰 한 마디씩 말하므로 여기 넣지 않는다.
-  static List<String> sentences() {
+  /// [game]을 주면 그 놀이의 문장만 (웹에서 지금 놀이의 녹음을 먼저 받을 때 쓴다).
+  static List<String> sentences({GameKind? game}) {
     final out = <String>{};
+    bool want(GameKind k) => game == null || game == k;
     String ask(String what) => '$what 찾아볼까요?';
     String askAgain(String what) => '$what 다시 찾아볼까요?';
 
     // 숫자: "사과가 몇 개 있을까요?" / "빨간 풍선은 몇 개 있을까요?" / "빨간 풍선이 세 개!"
-    for (final st in Stages.number) {
+    for (final st
+        in want(GameKind.number) ? Stages.number : const <NumberStage>[]) {
       final colored =
           st.mode == NumberMode.mixColors || st.mode == NumberMode.mixBoth;
       for (final k in st.objects) {
@@ -220,7 +223,8 @@ class KoVoiceLines {
     }
 
     // 색깔: "빨간 자동차를 찾아볼까요?"
-    for (final st in Stages.color) {
+    for (final st
+        in want(GameKind.color) ? Stages.color : const <ColorStage>[]) {
       for (final c in st.colors) {
         for (final k in st.objects.where((k) => k.tintable)) {
           out.add(ask('${c.adjective} ${k.object}'));
@@ -229,14 +233,15 @@ class KoVoiceLines {
     }
 
     // 모양: "동그라미를 찾아볼까요?" / "동그라미를 다시 찾아볼까요?"
-    for (final sh in ShapeKind.values) {
+    for (final sh
+        in want(GameKind.shape) ? ShapeKind.values : const <ShapeKind>[]) {
       out
         ..add(ask(sh.object))
         ..add(askAgain(sh.object));
     }
 
     // 크기: "큰 사과를 찾아볼까요?" / "가장 작은 오리를 다시 찾아볼까요?"
-    for (final st in Stages.size) {
+    for (final st in want(GameKind.size) ? Stages.size : const <SizeStage>[]) {
       for (final k in st.objects) {
         for (final a in SizeAsk.values) {
           final t = '${st.superlative ? '가장 ' : ''}${a.adjective} ${k.object}';
@@ -248,7 +253,8 @@ class KoVoiceLines {
     }
 
     // 짝 맞추기: "똑같은 사과를 찾아볼까요?" / "똑같은 빨간 자동차를 다시 찾아볼까요?"
-    for (final st in Stages.match) {
+    for (final st
+        in want(GameKind.match) ? Stages.match : const <MatchStage>[]) {
       final labels = st.colorVariant
           ? [
               for (final k in st.objects.where((k) => k.tintable))
@@ -261,6 +267,8 @@ class KoVoiceLines {
           ..add(askAgain('똑같은 ${_object(l)}'));
       }
     }
+
+    if (game != null) return out.toList();
 
     // 색칠 물감이 모자랄 때: "분홍색은 코인 10개가 필요해요."
     for (final p in Vehicles.paints) {

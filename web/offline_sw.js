@@ -1,7 +1,12 @@
 // 알록달록 꼬마 놀이터 - 오프라인 서비스 워커
 // - 워커마다 자기 빌드 번호(BUILD)를 알고, 자기 캐시(alokdalok-<번호>)만 쓴다. 다른 버전과 섞이지 않는다.
-// - 설치할 때 offline_files.json 에 적힌 파일을 모두 담는다. 기기에 이미 있는 파일은 내용(SHA-256)이 같으면
-//   새 캐시로 옮겨 담고, 바뀐 것만 네트워크에서 받는다. 중간에 끊기면 다음에 열 때 이어서 받는다.
+// - 설치할 때는 앱 뼈대(offline_files.json 에서 녹음 음성을 뺀 것)만 담는다. 기기에 이미 있는 파일은
+//   내용(SHA-256)이 같으면 새 캐시로 옮겨 담고, 바뀐 것만 네트워크에서 받는다. 중간에 끊기면 다음에 열 때 이어서 받는다.
+//   한 번에 [PARALLEL]개씩만 받고, 서버가 바쁘다(5xx·429)거나 네트워크가 끊기면 1·2·4초 쉬었다가 세 번까지 다시 받는다.
+// - 녹음 음성(assets/assets/voice/<언어>/, 2,500개쯤)은 설치 때 받지 않는다. 앱이 줄을 세워 받으면
+//   (lib/services/prefetch_queue.dart, 지금 놀이·지금 언어 먼저) 워커는 지나가는 파일을 확인(SHA-256)해 캐시에 담는다.
+//   예전 버전 캐시에 같은 내용이 있으면 설치 때 옮겨 담는다(네트워크 없이). 그래서 같은 파일을 두 번 받지 않는다.
+// - 화면이 묻는 오프라인 준비 상태(message 'status')에 답한다 (web/offline.js, 부모님 설정 화면).
 // - 새 버전은 다 받은 뒤 다음에 여는 화면(새로고침 포함)부터 쓴다. 그때 이미 열려 있던 화면은 닫힐 때까지
 //   예전 캐시로 계속 돌려준다(pins). 화면을 새로고침시키지 않는다.
 'use strict';
@@ -15,7 +20,12 @@ const CACHE = PREFIX + BUILD;
 const LIST = 'offline_files.json';
 const INDEX = new URL('index.html', self.registration.scope).href;
 const PINS = new URL('offline_pins', self.registration.scope).href;
-const PARALLEL = 8;
+const LIST_KEY = new URL('offline_list', self.registration.scope).href;
+// 앱의 받기 줄(최대 4개)과 합쳐 6개를 넘지 않게
+const PARALLEL = 2;
+const RETRIES = 3;
+const VOICE = 'assets/assets/voice/';
+const VOICE_LOCALE = /^assets\/assets\/voice\/([a-z]+)\//;
 
 // 녹음 음성이 언어별 폴더(assets/voice/ko/, en/)로 옮겨졌다. 새 버전이 깔리는 동안 아직 떠 있는
 // 예전 앱은 옛 자리(assets/assets/voice/v0001.mp3, manifest.json)를 찾으므로 한국어 폴더로 돌려준다.
@@ -42,54 +52,109 @@ async function holds(cache, url, hash) {
   }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 서버가 바쁘거나(5xx·429) 네트워크가 끊긴 것은 1·2·4초 쉬었다가 다시 받는다. 내용이 목록과 다르면
+// 브라우저에 남은 사본을 믿지 않고(reload) 한 번 더 받는다. 404 같은 것은 바로 실패.
 async function download(cache, url, hash) {
   let error;
-  // 두 번째는 브라우저에 남은 사본을 믿지 않고 처음부터 다시 받는다.
-  for (const mode of ['no-cache', 'reload']) {
+  let mode = 'no-cache';
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    if (attempt > 0) await sleep(1000 * (1 << (attempt - 1)));
+    let res;
     try {
-      const res = await fetch(url, { cache: mode });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const copy = res.clone();
-      if ((await sha256(res)) !== hash) throw new Error('내용이 목록과 다름 (배포 중?)');
-      await cache.put(url, copy);
-      return;
+      res = await fetch(url, { cache: mode });
     } catch (e) {
-      error = e;
+      error = e; // 네트워크 오류: 다시
+      continue;
     }
+    if (!res.ok) {
+      error = new Error('HTTP ' + res.status);
+      if (res.status >= 500 || res.status === 429) continue;
+      break;
+    }
+    const copy = res.clone();
+    if ((await sha256(res)) !== hash) {
+      error = new Error('내용이 목록과 다름 (배포 중?)');
+      if (mode === 'reload') break;
+      mode = 'reload';
+      continue;
+    }
+    await cache.put(url, copy);
+    return;
   }
   throw new Error(url + ': ' + error);
 }
 
+// 이 버전의 파일 목록 (설치 때 캐시에 적어 둔다): 주소 → SHA-256
+let listLoaded = null;
+
+function fileList() {
+  return listLoaded || (listLoaded = (async () => {
+    const hit = await (await caches.open(CACHE)).match(LIST_KEY);
+    if (!hit) {
+      listLoaded = null;
+      return null;
+    }
+    const list = await hit.json();
+    return new Map(list.files.map((f, i) => [new URL(f, self.registration.scope).href, list.sha256[i]]));
+  })());
+}
+
+async function fetchList() {
+  let error;
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    if (attempt > 0) await sleep(1000 * (1 << (attempt - 1)));
+    try {
+      const res = await fetch(LIST, { cache: 'no-store' });
+      if (res.ok) return await res.json();
+      error = new Error('HTTP ' + res.status);
+    } catch (e) {
+      error = e;
+    }
+  }
+  throw error;
+}
+
 async function install() {
-  const res = await fetch(LIST, { cache: 'no-store' });
-  const list = res.ok ? await res.json() : {};
+  const list = await fetchList();
   // 배포 중간이라 목록이 다른 빌드 것이면 그만두고, 다음에 열 때 다시 한다.
   if (list.version !== BUILD) throw new Error('목록 버전이 다름: ' + list.version + ' / ' + BUILD);
 
   const cache = await caches.open(CACHE);
+  await cache.put(LIST_KEY, new Response(JSON.stringify(list)));
+  listLoaded = null;
   const others = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE).reverse();
   const olds = await Promise.all(others.map((k) => caches.open(k)));
-  const jobs = list.files.map((f, i) => [new URL(f, self.registration.scope).href, list.sha256[i]]);
+  const all = list.files.map((f, i) => [new URL(f, self.registration.scope).href, list.sha256[i], f]);
+  const core = all.filter(([, , f]) => !f.startsWith(VOICE));
+  const voices = all.filter(([, , f]) => f.startsWith(VOICE));
 
-  async function store([url, hash]) {
-    if (await holds(cache, url, hash)) return; // 끊긴 설치가 이미 담아 둔 것
+  // 예전 캐시에 같은 내용이 있으면 옮겨 담는다 (네트워크 없이)
+  async function reuse(url, hash) {
     for (const old of olds) {
       if (!(await holds(old, url, hash))) continue;
       const hit = await old.match(url, { ignoreVary: true });
       if (!hit) continue;
       await cache.put(url, hit);
-      return;
+      return true;
     }
+    return false;
+  }
+
+  async function store([url, hash]) {
+    if (await holds(cache, url, hash)) return; // 끊긴 설치가 이미 담아 둔 것
+    if (await reuse(url, hash)) return;
     await download(cache, url, hash);
   }
 
-  // 한꺼번에 메모리에 올리지 않게 몇 개씩만. 하나라도 실패하면 멈추고, 담은 것은 다음 설치가 이어 쓴다.
+  // 한꺼번에 메모리에 올리지 않게 몇 개씩만. 하나라도 끝내 실패하면 멈추고, 담은 것은 다음 설치가 이어 쓴다.
   let next = 0;
   let failed = null;
   await Promise.all(Array.from({ length: PARALLEL }, async () => {
-    while (!failed && next < jobs.length) {
+    while (!failed && next < core.length) {
       try {
-        await store(jobs[next++]);
+        await store(core[next++]);
       } catch (e) {
         failed = failed || e;
       }
@@ -97,9 +162,65 @@ async function install() {
   }));
   if (failed) throw failed;
 
+  // 녹음 음성: 예전 캐시에 있던 것만 옮긴다. 없는 것은 앱이 받을 때 담는다.
+  if (olds.length) {
+    const have = new Set((await cache.keys()).map((r) => r.url));
+    for (const [url, hash] of voices) {
+      if (!have.has(url)) await reuse(url, hash);
+    }
+  }
+
   // 설치하는 동안 예전 워커가 이 캐시를 지웠을 수 있다. 빠진 것이 있으면 설치를 실패시킨다.
   const have = new Set((await (await caches.open(CACHE)).keys()).map((r) => r.url));
-  if (!jobs.every(([url]) => have.has(url))) throw new Error('담은 파일이 지워짐');
+  if (!core.every(([url]) => have.has(url))) throw new Error('담은 파일이 지워짐');
+}
+
+// 화면이 묻는 오프라인 준비 상태: 앱 뼈대 + [locale] 언어 녹음 중 몇 개를 담았는지, 빠진 녹음 주소(scope 기준)
+async function status(locale) {
+  const files = await fileList();
+  if (!files) return { ready: true, done: 0, total: 1, missing: [] };
+  const have = new Set((await (await caches.open(CACHE)).keys()).map((r) => r.url));
+  const scope = self.registration.scope;
+  let done = 0;
+  let total = 0;
+  const missing = [];
+  for (const url of files.keys()) {
+    const rel = url.slice(scope.length);
+    const m = rel.match(VOICE_LOCALE);
+    if (m && m[1] !== locale) continue; // 다른 언어 녹음은 필요할 때만 받는다
+    total++;
+    if (have.has(url)) done++;
+    else if (m) missing.push(rel);
+  }
+  return { ready: true, done, total, missing };
+}
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  const port = event.ports && event.ports[0];
+  if (data.type !== 'status' || !port) return;
+  event.waitUntil((async () => {
+    if (!READY) return port.postMessage({ ready: false });
+    try {
+      port.postMessage(await status(String(data.locale || 'ko')));
+    } catch (e) {
+      port.postMessage({ ready: true, done: 0, total: 1, missing: null });
+    }
+  })());
+});
+
+// 화면이 네트워크에서 받은 목록 속 파일(녹음 음성 등)을 확인해 캐시에 담는다
+async function keep(url, res) {
+  try {
+    const files = await fileList();
+    const hash = files && files.get(url);
+    if (!hash) return;
+    const copy = res.clone();
+    if ((await sha256(res)) !== hash) return; // 배포 중이라 다른 버전 파일
+    await (await caches.open(CACHE)).put(url, copy);
+  } catch (e) {
+    // 캐시에 못 담아도 화면은 이미 받았다
+  }
 }
 
 // ---- 예전 버전으로 열려 있는 화면 ----
@@ -218,7 +339,12 @@ self.addEventListener('fetch', (event) => {
     const hit = await find(path === self.registration.scope ? INDEX : moved ? moved.href : path);
     if (hit) return hit;
     try {
-      return await fetch(moved ? moved.href : req);
+      const res = await fetch(moved ? moved.href : req);
+      // 예전 버전 화면이 받은 것은 이 버전 캐시에 담지 않는다
+      if (res.status === 200 && !(pinned && pinned !== CACHE)) {
+        event.waitUntil(keep(moved ? moved.href : path, res.clone()));
+      }
+      return res;
     } catch (e) {
       return (req.mode === 'navigate' && (await find(INDEX))) || Response.error();
     }

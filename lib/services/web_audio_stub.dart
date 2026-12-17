@@ -5,7 +5,8 @@ class WebAudioEngine {
   int get decodedCount => 0;
   int get fileCount => 0;
   void init() {}
-  Future<void> preload(List<String> urls) async {}
+  Future<void> preload(List<String> urls, {String locale = 'ko'}) async {}
+  void prefetchGame(List<String> urls) {}
   Future<bool> playClips(List<String> urls, List<double> pauses) async => false;
   void stopVoice({bool keepToken = false}) {}
   Future<void> playMusic(String url, {double? loopSeconds}) async {}
