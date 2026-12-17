@@ -350,3 +350,17 @@
 | 옛 콕 말 "안녕!"·"나는 ○○야!"·"간지러워!"·"같이 놀자!"·"또 만져 줘!" | 뺌 | "간지러워!"·"같이 놀자!"·"또 만져 줘!"(영어 3개)는 다른 곳에서 안 써서 문구·녹음·manifest에서도 지움. "안녕!"·"나는 ○○야!"는 인사·친구 고르기에서 계속 씀 |
 
 테스트는 `test/ux_test.dart` '캐릭터 콕 누르기' (누르면 poke.wav와 몸짓만·말 없음, 꾹 눌러도 이름 없음, 친구 고르기는 이름, 효과음 끄면 몸짓만, 옛 말·흉내말이 녹음 목록에 없음).
+
+## 22. 테스터 보고 다듬기 (2026-12-18, ux3)
+
+| 보고 | 상태 | 원인 → 고친 곳 |
+|---|---|---|
+| 놀이 중 세로로 돌렸다 오면 홈으로, 1번 문제부터 | 고침 | 원인: `app.dart` `_frame`이 세로 창이면 `MaterialApp.builder`의 child(Navigator) 대신 `RotateHint`만 돌려줘서 화면 쌓임과 놀이 상태가 통째로 버려졌다. → 세로 안내는 화면 위 덮개(Stack), 밑 화면은 `Sideways`(가로 크기 그대로 Offstage)로 남기고, 감싸는 모양이 바뀌어도 같은 화면이 되게 `GlobalKey`로 묶었다. 세로 동안 `GameState.rotatedAway` → TickerMode 끔·공용 시계·음악 멈춤·말 멈춤, 놀이는 멈춤 화면(`GameFrame`). 멈춤 화면 동안 같이 세기·다음 문제 넘어가기는 `GameState.untilPlaying()`으로 기다린다 |
+| 한 판 진행이 화면 안에만 있음 | 고침 | `services/round_memo.dart` `RoundMemo`(GameState.rounds, 메모리에만): 문제 번호·발자국·코인·별·지금 문제(틀린 보기 포함)를 놀이·단계별로 남기고, 화면이 다시 만들어지면 그 자리에서 이어 간다. 판을 끝내면 비우고, 아이 바꾸기·기록 지우기·백업 복구 때 모두 비운다. 9개 놀이 모두 (`QuizSession.roundState/adoptRound`, 숫자·색깔은 화면에서 직접) |
+| 힌트 뒤 정답인데 제목이 "같이 세어 볼까요?", 말풍선에 지난 말 | 고침 | `CountBoard.title`이 늘 같은 글이었다 → 맞혔을 때는 별 셋(`CountBoard.cheerKey`). 판이 내려가면 말풍선 "다시 찾아볼까요?" |
+| 세는 동안 숫자 버튼을 눌러도 반응 없음 | 고침 | 판이 `AbsorbPointer`로 누르기를 삼켰다 → `BlockedNudge`(quiz_widgets.dart): 누르면 판이 살짝 흔들리고 `Sfx.tap` |
+| 친구 고르기 칸 위아래 빈자리, 몸이 잘림 | 고침 | 칸을 정사각형으로 묶어서 태블릿에서 높이가 남았고, `ZodiacTile.face`(얼굴 영역 200×168)만 잘라 그렸다 → `FriendPager.cellSize`(높이를 다 쓰고 세로 1.3배까지), `ZodiacTile.body`(24마리 그림이 모두 들어가는 상자, 픽셀 검사 테스트) |
+| 이름 짓기: 안내 글이 작고 길다, 친구가 구석에 작다 | 고침 | 안내 한두 줄·18px(작은 휴대폰 16px), 친구는 왼쪽 칸 가운데 크게(`NicknameScreen.characterSize`), 주사위 단추 `widgets/dice_button.dart`(새 녹음 "아무거나 지어 줘"/"Pick any name") |
+| 세로 안내의 별이 가만히 있음 | 고침 | `widgets/rotate_phone.dart` `RotatePhonePainter`: 세로 폰 → 옆으로 눕기 → 화면에 웃는 해. 덮개 전용 시계 `SlowClock.cover`(밑 화면 시계는 멈춤)로 4번 보여 주고 멈춘다 |
+
+테스트: `test/rotation_resume_test.dart`(세로로 돌렸다 오기, 9개 놀이 화면 다시 만들기), `test/tester_report_ux_test.dart`(숫자판 제목·말풍선·흔들림, 온몸 픽셀 검사, 칸 크기, 주사위·안내 줄 수), `test/polish_test.dart` 세로 안내. 그림: `test_preview/tester_report_preview_test.dart` (`shots/portrait_*`, `hint_nudge_*`, `hint_after_*`, `hint_correct_*`).

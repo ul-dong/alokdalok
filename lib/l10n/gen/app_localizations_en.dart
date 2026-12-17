@@ -358,6 +358,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nickname_field => 'Write a name';
 
   @override
+  String get nickname_dice => 'Pick any name';
+
+  @override
   String get nickname_ok => 'OK';
 
   @override
@@ -366,7 +369,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nickname_parentNote =>
-      'For parents: please use a nickname, not a real name or contact info. It is saved only on this device and never sent anywhere. (Up to 8 letters or numbers)';
+      'For parents: use a nickname, not a real name. It stays on this device.';
 
   @override
   String get playground_greetingSay => 'What shall we play?';

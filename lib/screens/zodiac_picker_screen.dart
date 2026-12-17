@@ -147,7 +147,7 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
           Expanded(
             flex: 7,
             child: CreamCard(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
               child: Column(
                 children: [
                   // 12지신 / 공룡 탭
@@ -213,7 +213,7 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
   }
 }
 
-/// 친구 고르기 판: 한 쪽에 [perPage]마리(3×2)를 얼굴만 크게 보여 주고,
+/// 친구 고르기 판: 한 쪽에 [perPage]마리(3×2)를 온몸이 보이게 크게 보여 주고,
 /// 양옆의 큰 화살표와 아래 쪽 점으로 넘긴다 (밀어서 넘기지 않는다).
 /// 처음에는 지금 고른 친구가 있는 쪽을 연다.
 class FriendPager extends StatefulWidget {
@@ -231,6 +231,19 @@ class FriendPager extends StatefulWidget {
   static const cols = 3;
   static const rows = 2;
   static const perPage = cols * rows;
+
+  /// 칸의 세로÷가로 한계: 온몸 그림([ZodiacTile.body])보다 조금 길쭉한 데까지
+  static const maxTall = 1.3;
+
+  /// 3×2 칸 하나의 크기: 칸 높이는 판 높이를 다 쓰고, 가로는 판 너비를 다 쓰되
+  /// 세로보다 넓지 않게, 세로는 가로의 [maxTall]배를 넘지 않게.
+  static Size cellSize(Size space, {double gap = 6}) {
+    var w = ((space.width - gap * (cols - 1)) / cols).floorToDouble();
+    var h = ((space.height - gap * (rows - 1)) / rows).floorToDouble();
+    if (w > h) w = h;
+    if (h > w * maxTall) h = (w * maxTall).floorToDouble();
+    return Size(max(0, w), max(0, h));
+  }
 
   /// 양옆 화살표 크기 (손가락이 닿기 쉬운 세로로 긴 단추)
   static const arrowSize = Size(56, 88);
@@ -251,7 +264,8 @@ class _FriendPagerState extends State<FriendPager> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = 6.0;
+    // 좁은 휴대폰에서는 사이를 좁혀 칸을 72 이상으로
+    final gap = MediaQuery.sizeOf(context).width < 700 ? 4.0 : 6.0;
     final first = page * FriendPager.perPage;
     final last = min(widget.friends.length, first + FriendPager.perPage);
     return Column(
@@ -264,17 +278,13 @@ class _FriendPagerState extends State<FriendPager> {
                 enabled: page > 0,
                 onTap: () => _go(page - 1),
               ),
-              const SizedBox(width: gap),
+              SizedBox(width: gap),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, c) {
-                    // 정사각형 칸 3×2를 가능한 한 크게
-                    final side = min(
-                      (c.maxWidth - gap * (FriendPager.cols - 1)) /
-                          FriendPager.cols,
-                      (c.maxHeight - gap * (FriendPager.rows - 1)) /
-                          FriendPager.rows,
-                    ).floorToDouble();
+                    // 3×2 칸을 화면 높이에 맞춰 가능한 한 크게 (위아래 빈자리 없이).
+                    // 온몸이 들어가는 세로로 조금 긴 칸까지 허용하고, 옆으로 넓지는 않게.
+                    final cell = FriendPager.cellSize(c.biggest, gap: gap);
                     return Center(
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 220),
@@ -283,8 +293,8 @@ class _FriendPagerState extends State<FriendPager> {
                           first: first,
                           last: last,
                           cols: FriendPager.cols,
-                          cellWidth: side,
-                          cellHeight: side,
+                          cellWidth: cell.width,
+                          cellHeight: cell.height,
                           gap: gap,
                           itemBuilder: (i) {
                             final z = widget.friends[i];
@@ -300,7 +310,7 @@ class _FriendPagerState extends State<FriendPager> {
                   },
                 ),
               ),
-              const SizedBox(width: gap),
+              SizedBox(width: gap),
               _TallArrow(
                 forward: true,
                 enabled: page < pages - 1,
@@ -460,7 +470,7 @@ class _FacePainter extends CustomPainter {
       old.zodiac != zodiac || old.scale != scale;
 }
 
-/// 동물 한 칸: 이름 글씨 없이 얼굴을 크게 (이름은 누르면 말해 주고 왼쪽 이름표에 크게 쓴다)
+/// 동물 한 칸: 이름 글씨 없이 온몸을 크게 (이름은 누르면 말해 주고 왼쪽 이름표에 크게 쓴다)
 class ZodiacTile extends StatelessWidget {
   const ZodiacTile({
     super.key,
@@ -473,8 +483,16 @@ class ZodiacTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// 칸에 보여 줄 얼굴 영역 (200 x 240 좌표계): 귀·뿔부터 턱 아래까지
+  /// 탭에 붙이는 작은 얼굴 영역 (200 x 240 좌표계): 귀·뿔부터 턱 아래까지
   static const face = Rect.fromLTWH(6, -2, 188, 168);
+
+  /// 칸에 보여 줄 온몸 영역 (200 x 240 좌표계). 24마리 모두의 귀·뿔·볏(위로 -14),
+  /// 날개·꼬리(옆으로 2~213), 발과 그림자(아래 249)가 들어가는 가장 작은 상자에 여유를 조금.
+  /// (예전에는 얼굴 영역만 잘라서 가슴께에서 몸이 잘려 보였다: 테스터 보고 2026-12)
+  static const body = Rect.fromLTRB(-16, -18, 216, 252);
+
+  /// 온몸 그림 상자 (테스트에서 칸 안에 다 들어가는지 본다)
+  static const bodyKey = ValueKey('zodiac-tile-body');
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -490,28 +508,27 @@ class ZodiacTile extends StatelessWidget {
           width: selected ? 5 : 3,
         ),
       ),
-      padding: const EdgeInsets.all(3),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.md - 6),
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: SizedBox(
-            width: face.width,
-            height: face.height,
-            child: OverflowBox(
-              minWidth: 200,
-              maxWidth: 200,
-              minHeight: 240,
-              maxHeight: 240,
-              alignment: Alignment.topLeft,
-              child: Transform.translate(
-                offset: -face.topLeft,
-                child: SizedBox(
-                  width: 200,
-                  height: 240,
-                  child: CustomPaint(
-                    painter: AnimalPainter(zodiac: zodiac, items: const {}),
-                  ),
+      padding: const EdgeInsets.all(5),
+      // 머리끝(귀·뿔)부터 발끝·꼬리까지 온몸이 칸 안에 들어가게 [body] 영역을 통째로 맞춘다
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: SizedBox(
+          key: bodyKey,
+          width: body.width,
+          height: body.height,
+          child: OverflowBox(
+            minWidth: 200,
+            maxWidth: 200,
+            minHeight: 240,
+            maxHeight: 240,
+            alignment: Alignment.topLeft,
+            child: Transform.translate(
+              offset: -body.topLeft,
+              child: SizedBox(
+                width: 200,
+                height: 240,
+                child: CustomPaint(
+                  painter: AnimalPainter(zodiac: zodiac, items: const {}),
                 ),
               ),
             ),

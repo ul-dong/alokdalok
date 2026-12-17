@@ -1093,7 +1093,7 @@ void main() {
     for (final size in sizes) {
       for (final onboarding in [true, false]) {
         testWidgets(
-          '${onboarding ? '첫 실행' : '친구 바꾸기'}: 얼굴 칸이 크고 넘치지 않는다 (${nameOf(size)})',
+          '${onboarding ? '첫 실행' : '친구 바꾸기'}: 온몸 칸이 크고 넘치지 않는다 (${nameOf(size)})',
           (t) async {
             await setSize(t, size);
             final s = await makeState();
@@ -1111,8 +1111,31 @@ void main() {
             );
             for (final e in find.byType(ZodiacTile).evaluate()) {
               final sz = (e.renderObject! as RenderBox).size;
-              expect(sz.width, greaterThanOrEqualTo(70), reason: '$sz');
-              expect((sz.width - sz.height).abs(), lessThan(1), reason: '$sz');
+              // 아이 손가락에 맞게 72 이상, 온몸이 들어가는 세로로 조금 긴 칸
+              expect(sz.shortestSide, greaterThanOrEqualTo(72), reason: '$sz');
+              expect(
+                sz.height,
+                greaterThanOrEqualTo(sz.width - 1),
+                reason: '$sz',
+              );
+              expect(
+                sz.height,
+                lessThanOrEqualTo(sz.width * FriendPager.maxTall + 1),
+                reason: '$sz',
+              );
+            }
+            // 온몸 그림 상자가 칸 안에 다 들어간다 (아래가 잘리지 않는다)
+            final tiles = find.byType(ZodiacTile);
+            for (var i = 0; i < 6; i++) {
+              final tile = t.getRect(tiles.at(i));
+              final body = t.getRect(
+                find.descendant(
+                  of: tiles.at(i),
+                  matching: find.byKey(ZodiacTile.bodyKey),
+                ),
+              );
+              expect(tile.inflate(.5).contains(body.topLeft), isTrue);
+              expect(tile.inflate(.5).contains(body.bottomRight), isTrue);
             }
           },
         );

@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../l10n/phrases.dart';
 import '../../services/audio_service.dart';
 import '../../services/game_state.dart';
+import '../../services/round_memo.dart';
 import '../../widgets/common.dart';
 import '../common/game_frame.dart';
 import '../common/object_art.dart';
@@ -65,8 +66,38 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
     AppScope.read(context).rememberPlay(GameKind.color, widget.stageId);
     _musicId = _audio.playMusic(season.track);
     round = _newRound();
+    _resume();
     WidgetsBinding.instance.addPostFrameCallback((_) => _ask());
   }
+
+  /// 화면이 다시 만들어졌으면(세로로 돌렸다 오기, 집에 갔다가 이어 하기) 화면 밖에 기억해 둔
+  /// 문제·발자국에서 이어 간다 ([GameState.rounds]). 맞히고 넘어가던 중이었으면 다음 문제부터.
+  void _resume() {
+    final saved = state.rounds.peek(GameKind.color, widget.stageId);
+    if (saved != null &&
+        saved.done < Economy.questionsPerSession &&
+        saved.round is ColorRound) {
+      round = saved.round as ColorRound;
+      done = saved.done;
+      sessionCoins = saved.coins;
+      sessionStars = saved.stars;
+      if (saved.solved) round = _newRound(round.question);
+    }
+    _memo();
+  }
+
+  /// 지금 진행을 화면 밖에 남긴다
+  void _memo({bool solved = false}) => state.rounds.save(
+    GameKind.color,
+    widget.stageId,
+    RoundSnapshot(
+      done: done,
+      coins: sessionCoins,
+      stars: sessionStars,
+      round: round,
+      solved: solved,
+    ),
+  );
 
   @override
   void dispose() {
@@ -101,6 +132,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
         coinPopTrigger++;
         bubble = L10n.current.game_praiseSay;
       });
+      _memo(solved: true);
       final box =
           _tileKeys[index]?.currentContext?.findRenderObject() as RenderBox?;
       scene?.celebrate(
@@ -130,6 +162,8 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
       speech.timeout(const Duration(seconds: 6), onTimeout: () {}),
       Future<void>.delayed(const Duration(milliseconds: 1600)),
     ]);
+    // 멈춤 화면(멈춤 단추·세로로 돌리기)이 떠 있으면 "계속"까지 기다린다
+    if (mounted) await state.untilPlaying();
     if (mounted && token == _nextToken) await _next();
   }
 
@@ -138,6 +172,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
   Future<void> _next() async {
     if (!mounted) return;
     if (done >= Economy.questionsPerSession) {
+      state.rounds.finish(GameKind.color, stage.id);
       final reward = await state.completeSession(GameKind.color, stage.id);
       state.audio.play(Sfx.fanfare);
       state.audio.say(L10n.current.game_doneSay);
@@ -159,6 +194,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
       wobbleIndex = -1;
       busy = false;
     });
+    _memo();
     _ask();
   }
 
@@ -173,6 +209,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
       wobbleIndex = -1;
       busy = false;
     });
+    _memo();
     _ask();
   }
 

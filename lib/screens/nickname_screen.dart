@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,13 +9,23 @@ import '../core/palette.dart';
 import '../games/common/scene_game.dart';
 import '../l10n/l10n.dart';
 import '../services/audio_service.dart';
+import '../l10n/phrases.dart';
 import '../widgets/common.dart';
+import '../widgets/dice_button.dart';
 
 /// 닉네임 정하기. 첫 실행(onboarding)에서는 건너뛰기가 있고, 이후에는 변경 화면으로 쓴다.
 class NicknameScreen extends StatefulWidget {
   const NicknameScreen({super.key, this.onboarding = false});
 
   final bool onboarding;
+
+  static const diceKey = ValueKey('nickname-dice');
+  static const characterKey = ValueKey('nickname-character');
+  static const noteKey = ValueKey('nickname-parent-note');
+
+  /// 왼쪽 칸에 서는 내 친구 크기 (칸 높이를 거의 다 쓰고, 칸 너비도 넘지 않게)
+  static double characterSize(Size space) =>
+      min(space.height / 1.2, space.width * .95).clamp(60.0, 380.0);
 
   @override
   State<NicknameScreen> createState() => _NicknameScreenState();
@@ -52,6 +64,22 @@ class _NicknameScreenState extends State<NicknameScreen> {
     }
   }
 
+  /// 주사위: 글을 몰라도 눌러서 이름을 받는다 (칸에 써 넣고 그 이름을 말해 준다).
+  /// 마음에 들면 좋아요, 아니면 또 굴린다.
+  void _roll() {
+    final state = AppScope.read(context);
+    var name = Nickname.random();
+    // 같은 이름이 연달아 나오지 않게
+    for (var i = 0; i < 4 && name == _ctrl.text; i++) {
+      name = Nickname.random();
+    }
+    setState(() {
+      _ctrl.text = name;
+      _error = null;
+    });
+    state.audio.say(Phrases.current.nickname(name));
+  }
+
   Future<void> _save() async {
     final state = AppScope.read(context);
     var value = _ctrl.text.trim();
@@ -80,7 +108,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
       child: Row(
         children: [
           Expanded(
-            flex: 4,
+            flex: small ? 4 : 5,
             child: Column(
               children: [
                 Row(
@@ -94,14 +122,15 @@ class _NicknameScreenState extends State<NicknameScreen> {
                     const Spacer(),
                   ],
                 ),
+                // 내 친구를 왼쪽 칸 가운데에 크게 (구석에 작게 있지 않게)
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (context, c) => Align(
-                      alignment: Alignment.bottomCenter,
+                    builder: (context, c) => Center(
                       child: CharacterView(
+                        key: NicknameScreen.characterKey,
                         equipped: state.equipped,
                         cheer: _cheer,
-                        size: (c.maxHeight / 1.2).clamp(60.0, 230.0),
+                        size: NicknameScreen.characterSize(c.biggest),
                       ),
                     ),
                   ),
@@ -111,7 +140,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
           ),
           const SizedBox(width: 14),
           Expanded(
-            flex: 6,
+            flex: 7,
             child: CreamCard(
               padding: small
                   ? const EdgeInsets.fromLTRB(12, 8, 12, 8)
@@ -166,7 +195,14 @@ class _NicknameScreenState extends State<NicknameScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: small ? 6 : 10),
+                        // 아무거나 지어 줘 (주사위)
+                        DiceButton(
+                          key: NicknameScreen.diceKey,
+                          label: context.l10n.nickname_dice,
+                          onRoll: _roll,
+                        ),
+                        SizedBox(width: small ? 6 : 10),
                         PillButton(
                           height: 62,
                           color: Palette.pink,
@@ -180,12 +216,15 @@ class _NicknameScreenState extends State<NicknameScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.check_rounded,
-                                color: Colors.white,
-                                size: 32,
-                              ),
-                              const SizedBox(width: 6),
+                              // 작은 휴대폰에서는 이름 칸이 넉넉하게 ✔ 그림을 뺀다
+                              if (!small) ...[
+                                const Icon(
+                                  Icons.check_rounded,
+                                  color: Colors.white,
+                                  size: 32,
+                                ),
+                                const SizedBox(width: 6),
+                              ],
                               Text(
                                 context.l10n.nickname_ok,
                                 style: const TextStyle(
@@ -202,13 +241,13 @@ class _NicknameScreenState extends State<NicknameScreen> {
                     Text(
                       context.l10n.nickname_randomHint,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: TextSizes.small,
+                      style: TextStyle(
+                        fontSize: small ? TextSizes.small : TextSizes.body,
                         color: Palette.textSoft,
                       ),
                     ),
                     SizedBox(height: gap),
-                    const _ParentNotice(),
+                    _ParentNotice(small: small),
                   ],
                 ),
               ),
@@ -221,11 +260,14 @@ class _NicknameScreenState extends State<NicknameScreen> {
 }
 
 class _ParentNotice extends StatelessWidget {
-  const _ParentNotice();
+  const _ParentNotice({required this.small});
+
+  /// 작은 휴대폰: 두 줄에 들어가게 한 단계 작은 글씨
+  final bool small;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
+    padding: EdgeInsets.all(small ? 8 : 10),
     decoration: BoxDecoration(
       color: Palette.yellowSoft,
       borderRadius: BorderRadius.circular(16),
@@ -233,17 +275,22 @@ class _ParentNotice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.info_outline_rounded,
-          color: Palette.textSoft,
-          size: 20,
-        ),
-        const SizedBox(width: 8),
+        // 작은 휴대폰에서는 두 줄에 들어가게 그림을 뺀다
+        if (!small) ...[
+          const Icon(
+            Icons.info_outline_rounded,
+            color: Palette.textSoft,
+            size: 24,
+          ),
+          const SizedBox(width: 8),
+        ],
+        // 부모님 안내: 짧게 한두 줄, 읽기 쉬운 크기로
         Expanded(
           child: Text(
             context.l10n.nickname_parentNote,
-            style: const TextStyle(
-              fontSize: TextSizes.caption,
+            key: NicknameScreen.noteKey,
+            style: TextStyle(
+              fontSize: small ? TextSizes.small : TextSizes.body,
               color: Palette.textSoft,
               height: 1.25,
             ),

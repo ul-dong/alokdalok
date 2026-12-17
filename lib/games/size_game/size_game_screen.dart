@@ -46,6 +46,15 @@ class _SizeGameScreenState extends State<SizeGameScreen>
       SizeRound(SizeQuestion.generate(stage, rng, previous: prev));
 
   @override
+  Object get roundState => round;
+  @override
+  bool adoptRound(Object saved) {
+    if (saved is! SizeRound) return false;
+    round = saved;
+    return true;
+  }
+
+  @override
   void nextQuestion() {
     round = _newRound(round.question);
     wobbleIndex = -1;

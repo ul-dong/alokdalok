@@ -85,18 +85,38 @@ class _GameFrameState extends State<GameFrame> {
   /// 눈 지킴이: 놀이 화면은 아이 화면(카메라 켬), 멈춤 화면이 열리면 끈다
   EyeGuard? _eye;
 
+  /// 세로 창 안내가 덮였는지 ([GameState.rotatedAway])
+  ValueNotifier<bool>? _rotated;
+  GameState? _state;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final eye = AppScope.read(context).eye;
+    final state = _state = AppScope.read(context);
+    final eye = state.eye;
     if (!identical(eye, _eye)) {
       _eye?.hidePlay(this);
       _eye = eye..showPlay(this, paused: _paused);
     }
+    if (!identical(state.rotatedAway, _rotated)) {
+      _rotated?.removeListener(_onRotated);
+      _rotated = state.rotatedAway..addListener(_onRotated);
+    }
+  }
+
+  /// 세로로 돌리면 멈춤 화면을 띄운다. 놀이 화면과 진행(문제·발자국)은 그대로 있고,
+  /// 가로로 돌아오면 멈춤 화면의 "계속"으로 같은 문제를 이어 간다.
+  void _onRotated() {
+    if (!mounted || _rotated?.value != true) return;
+    if (_paused || widget.result != null) return;
+    _setPaused(true);
   }
 
   @override
   void dispose() {
+    // 멈춘 채 화면을 떠나면(집으로) 기다리던 흐름이 끝나도록 풀어 둔다
+    if (_paused) _state?.gameHeld.value = false;
+    _rotated?.removeListener(_onRotated);
     _eye?.hidePlay(this);
     super.dispose();
   }
@@ -104,6 +124,7 @@ class _GameFrameState extends State<GameFrame> {
   void _setPaused(bool on) {
     setState(() => _paused = on);
     _eye?.showPlay(this, paused: on);
+    _state?.gameHeld.value = on;
   }
 
   @override

@@ -722,6 +722,12 @@ abstract class AppLocalizations {
   /// **'이름 쓰기'**
   String get nickname_field;
 
+  /// No description provided for @nickname_dice.
+  ///
+  /// In ko, this message translates to:
+  /// **'아무거나 지어 줘'**
+  String get nickname_dice;
+
   /// No description provided for @nickname_ok.
   ///
   /// In ko, this message translates to:
@@ -737,7 +743,7 @@ abstract class AppLocalizations {
   /// No description provided for @nickname_parentNote.
   ///
   /// In ko, this message translates to:
-  /// **'부모님께: 실명이나 연락처 대신 별명을 써 주세요. 닉네임은 이 기기 안에만 저장되고 어디로도 보내지 않아요. (한글, 영문, 숫자 8글자까지)'**
+  /// **'부모님께: 실명 대신 별명을 써 주세요. 이 기기에만 저장돼요.'**
   String get nickname_parentNote;
 
   /// [음성] 말한다

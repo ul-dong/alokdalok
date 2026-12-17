@@ -18,6 +18,7 @@ import 'child_profile.dart';
 import 'entitlement.dart';
 import 'eye_guard.dart';
 import 'play_clock.dart';
+import 'round_memo.dart';
 import 'save_data.dart';
 import 'storage_service.dart';
 
@@ -122,6 +123,32 @@ class GameState extends ChangeNotifier {
 
   /// 하루 놀이 시간·눈 쉬기 시계
   final PlayClock play;
+
+  /// 놀이 화면 밖에 두는 한 판 진행 (문제 번호·발자국·지금 문제). 화면이 다시 만들어져도
+  /// 같은 문제에서 이어진다. 메모리에만 있고 아이를 바꾸거나 기록을 지우면 비운다.
+  final RoundMemo rounds = RoundMemo();
+
+  /// 창이 세로라서 "화면을 옆으로 돌려 주세요" 덮개가 화면을 가리고 있다 (앱이 채운다: `app.dart`).
+  /// 놀이 화면은 이 동안 멈춤 화면을 띄우고, 가로로 돌아오면 같은 문제에서 이어 간다.
+  final ValueNotifier<bool> rotatedAway = ValueNotifier(false);
+
+  /// 놀이 멈춤 화면이 떠 있다 (멈춤 단추, 세로로 돌리기). 이 동안 같이 세기·다음 문제로 넘어가기가
+  /// 기다렸다가 "계속"을 누르면 이어 간다. 놀이 화면 틀(GameFrame)이 채운다.
+  final ValueNotifier<bool> gameHeld = ValueNotifier(false);
+
+  /// 놀이가 멈춰 있으면 풀릴 때까지 기다린다 (멈춰 있지 않으면 바로 끝난다)
+  Future<void> untilPlaying() {
+    if (!gameHeld.value) return Future.value();
+    final done = Completer<void>();
+    void check() {
+      if (gameHeld.value) return;
+      gameHeld.removeListener(check);
+      done.complete();
+    }
+
+    gameHeld.addListener(check);
+    return done.future;
+  }
 
   SaveData _d = SaveData.initial();
   bool _loaded = false;
@@ -765,6 +792,7 @@ class GameState extends ChangeNotifier {
     _switching = true;
     try {
       await closeScreens?.call();
+      rounds.clear();
       // 앞 아이의 저장이 끝나야 넘어간다 (저장하지 못하면 바꾸지 않는다)
       play.tick();
       _syncPlay();
@@ -840,6 +868,7 @@ class GameState extends ChangeNotifier {
       ..unlocked = _d.unlocked
       ..keepStages = _mergeKeep(_d.keepStages, data.keepStages);
     _d = data;
+    rounds.clear();
     _applyAudio();
     _applySafety();
     _applyEyeRunning();
@@ -872,6 +901,7 @@ class GameState extends ChangeNotifier {
     _d = hasSiblings
         ? DeviceSettings.apply(DeviceSettings.of(_d), fresh)
         : fresh;
+    rounds.clear();
     _applyAudio();
     _applySafety();
     _applyEyeRunning();

@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../l10n/phrases.dart';
 import '../../services/audio_service.dart';
 import '../../services/game_state.dart';
+import '../../services/round_memo.dart';
 import '../../widgets/common.dart';
 import '../common/game_frame.dart';
 import '../common/number_colors.dart';
@@ -86,8 +87,42 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
     AppScope.read(context).rememberPlay(GameKind.number, widget.stageId);
     _musicId = _audio.playMusic(season.track);
     round = NumberRound(NumberQuestion.generate(stage, rng));
+    _resume();
     WidgetsBinding.instance.addPostFrameCallback((_) => _ask());
   }
+
+  /// 화면이 다시 만들어졌으면(세로로 돌렸다 오기, 집에 갔다가 이어 하기) 화면 밖에 기억해 둔
+  /// 문제·발자국에서 이어 간다 ([GameState.rounds]). 맞히고 넘어가던 중이었으면 다음 문제부터.
+  void _resume() {
+    final saved = state.rounds.peek(GameKind.number, widget.stageId);
+    if (saved != null &&
+        saved.done < Economy.questionsPerSession &&
+        saved.round is NumberRound) {
+      round = saved.round as NumberRound;
+      done = saved.done;
+      sessionCoins = saved.coins;
+      sessionStars = saved.stars;
+      if (saved.solved) {
+        round = NumberRound(
+          NumberQuestion.generate(stage, rng, previous: round.question),
+        );
+      }
+    }
+    _memo();
+  }
+
+  /// 지금 진행을 화면 밖에 남긴다
+  void _memo({bool solved = false}) => state.rounds.save(
+    GameKind.number,
+    widget.stageId,
+    RoundSnapshot(
+      done: done,
+      coins: sessionCoins,
+      stars: sessionStars,
+      round: round,
+      solved: solved,
+    ),
+  );
 
   @override
   void dispose() {
@@ -150,6 +185,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
         coinPopTrigger++;
         bubble = NumberGameScreen.praise;
       });
+      _memo(solved: true);
       _celebrateAt(choice);
       state.audio.play(Sfx.correct);
       HapticFeedback.lightImpact(); // 맞혔을 때 살짝 '톡' (휴대폰·태블릿)
@@ -159,6 +195,8 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
       final ok = await _countAlong(token, fast: true);
       if (!ok) return;
       await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!_alive(token)) return;
+      await state.untilPlaying();
       if (_alive(token)) await _next();
     } else {
       state.audio.play(Sfx.tryAgain);
@@ -179,9 +217,13 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
       // 3) 잠깐 보여 준 뒤 판을 내리고 다시 고르게 한다
       await Future<void>.delayed(boardHold);
       if (!_alive(token)) return;
+      await state.untilPlaying();
+      if (!_alive(token)) return;
       setState(() {
         boardUp = false;
         counting = false;
+        // 말풍선에 "같이 세어 볼까요?"가 남지 않게: 이제 다시 고를 차례
+        bubble = L10n.current.game_tryAgainSay;
       });
       _reader.currentState?.arm();
     }
@@ -204,6 +246,9 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
     final n = round.question.count;
     if (!boardUp) _raiseBoard();
     for (var i = 1; i <= n; i++) {
+      if (!_alive(token)) return false;
+      // 멈춤 화면(멈춤 단추·세로로 돌리기)이 떠 있으면 "계속"까지 기다린다
+      await state.untilPlaying();
       if (!_alive(token)) return false;
       setState(() => hintShown = i); // 도장이 떨어지기 시작
       await Future<void>.delayed(Stamped.impactDelay);
@@ -242,6 +287,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
   Future<void> _next() async {
     if (!mounted) return;
     if (done >= Economy.questionsPerSession) {
+      state.rounds.finish(GameKind.number, stage.id);
       final reward = await state.completeSession(GameKind.number, stage.id);
       state.audio.play(Sfx.fanfare);
       state.audio.say(L10n.current.game_doneSay);
@@ -266,6 +312,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
       bubble = null;
       busy = false;
     });
+    _memo();
     _ask();
   }
 
@@ -316,6 +363,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
       summary = null;
       busy = false;
     });
+    _memo();
     _ask();
   }
 
@@ -476,12 +524,18 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                             choices,
                             // 같이 세는 동안 보기 자리 전체를 덮는 큰 숫자판
                             // (보기 버튼의 아래 테두리까지 가린다)
+                            // 세는 동안은 보기를 고를 수 없다: 판을 누르면 살짝 흔들려
+                            // 지금은 막혀 있다는 걸 보여 준다 (아무 반응 없으면 고장 난 줄 안다)
                             if (boardUp)
                               Positioned.fill(
                                 bottom: -Depth.edge - 2,
-                                child: AbsorbPointer(
+                                child: BlockedNudge(
+                                  onNudge: () => state.audio.play(Sfx.tap),
                                   child: CountBoard(
-                                    title: NumberGameScreen.boardTitle,
+                                    // 맞혔을 때는 "같이 세어 볼까요?" 대신 별 (칭찬은 아래 줄에)
+                                    title: busy
+                                        ? null
+                                        : NumberGameScreen.boardTitle,
                                     number: boardNumber,
                                     praise: boardPraise,
                                   ),
@@ -513,7 +567,8 @@ class CountBoard extends StatelessWidget {
     this.praise,
   });
 
-  final String title;
+  /// 위 제목. null이면(정답을 같이 세는 중) 글 대신 반짝이는 별 셋 ([cheerKey])
+  final String? title;
 
   /// 지금 센 숫자 (0이면 아직 세기 전)
   final int number;
@@ -521,6 +576,34 @@ class CountBoard extends StatelessWidget {
 
   static const numberKey = ValueKey('countBoardNumber');
   static const readingKey = ValueKey('countBoardReading');
+  static const cheerKey = ValueKey('countBoardCheer');
+
+  /// 제목 자리: 글 또는 (정답일 때) 별 셋
+  Widget _title(double fontSize, {Alignment align = Alignment.center}) {
+    final t = title;
+    return FitBox(
+      alignment: align,
+      child: t != null
+          ? Text(
+              t,
+              style: TextStyle(
+                fontSize: fontSize,
+                height: 1.15,
+                color: Palette.text,
+              ),
+            )
+          : Row(
+              key: cheerKey,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) SizedBox(width: fontSize * .15),
+                  StarIcon(size: fontSize * (i == 1 ? 1.25 : 1)),
+                ],
+              ],
+            ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -571,12 +654,7 @@ class CountBoard extends StatelessWidget {
               SizedBox(
                 height: h * .16,
                 width: double.infinity,
-                child: FitBox(
-                  child: Text(
-                    title,
-                    style: const TextStyle(fontSize: 40, color: Palette.text),
-                  ),
-                ),
+                child: _title(40),
               ),
               Expanded(child: FitBox(child: numberText)),
               SizedBox(
@@ -626,17 +704,7 @@ class CountBoard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FitBox(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: compactTextSize,
-                    height: 1.15,
-                    color: Palette.text,
-                  ),
-                ),
-              ),
+              _title(compactTextSize, align: Alignment.centerLeft),
               const SizedBox(height: 4),
               FitBox(
                 alignment: Alignment.centerLeft,

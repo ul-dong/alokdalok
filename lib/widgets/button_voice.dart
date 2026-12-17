@@ -38,6 +38,7 @@ abstract final class ButtonVoice {
     l.garage_paint,
     l.garage_eraser,
     l.nickname_ok,
+    l.nickname_dice,
   ];
 
   static Map<String, String> _build(AppLocalizations l) => {

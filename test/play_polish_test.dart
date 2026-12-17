@@ -180,7 +180,9 @@ void main() {
       // 판이 먼저 뜨고 제목을 말한다
       expect(at['board:0'], isNotNull, reason: '판에 제목만 먼저');
       expect(log, contains('say:${NumberGameScreen.boardTitle}'));
-      expect(find.text(NumberGameScreen.boardTitle), findsWidgets);
+      // 판이 내려가면 말풍선에도 "같이 세어 볼까요?"가 남지 않고 다시 고르라는 말
+      expect(find.text(NumberGameScreen.boardTitle), findsNothing);
+      expect(find.text('다시 찾아볼까요?'), findsWidgets);
       for (var i = 1; i <= q.count; i++) {
         final word = KoreanNumbers.count(i);
         final board = at['board:$i'];
@@ -510,51 +512,53 @@ void main() {
       await settle(t, 3000);
     });
 
-    for (final size in const [Size(568, 320), Size(844, 390), Size(1280, 800)]) {
-      testWidgets(
-        '${size.width.toInt()} 숫자 보기에는 숫자만 크게 (주사위 발자국 그림 없음)',
-        (t) async {
-          await setSize(t, size);
-          final s = await makeState();
-          await t.pumpWidget(
-            wrap(s, NumberGameScreen(stageId: 1, random: Random(1))),
+    for (final size in const [
+      Size(568, 320),
+      Size(844, 390),
+      Size(1280, 800),
+    ]) {
+      testWidgets('${size.width.toInt()} 숫자 보기에는 숫자만 크게 (주사위 발자국 그림 없음)', (
+        t,
+      ) async {
+        await setSize(t, size);
+        final s = await makeState();
+        await t.pumpWidget(
+          wrap(s, NumberGameScreen(stageId: 1, random: Random(1))),
+        );
+        await settle(t, 900);
+        final digitButtons = [
+          for (final e in find.byType(PillButton).evaluate())
+            if (RegExp(r'^\d+$')
+                .hasMatch((e.widget as PillButton).semanticLabel ?? ''))
+              e.widget,
+        ];
+        expect(digitButtons, isNotEmpty);
+        for (final b in digitButtons) {
+          final paints = find.descendant(
+            of: find.byWidget(b),
+            matching: find.byType(CustomPaint),
           );
-          await settle(t, 900);
-          final digitButtons = [
-            for (final e in find.byType(PillButton).evaluate())
-              if (RegExp(
-                r'^\d+$',
-              ).hasMatch((e.widget as PillButton).semanticLabel ?? ''))
-                e.widget,
-          ];
-          expect(digitButtons, isNotEmpty);
-          for (final b in digitButtons) {
-            final paints = find.descendant(
-              of: find.byWidget(b),
-              matching: find.byType(CustomPaint),
-            );
-            for (final p in t.widgetList<CustomPaint>(paints)) {
-              expect(p.painter, isNull, reason: '보기 안에 주사위 그림이 없다');
-              expect(p.foregroundPainter, isNull);
-            }
-            final digit = find.descendant(
-              of: find.byWidget(b),
-              matching: find.byWidgetPredicate(
-                (w) => w is Text && RegExp(r'^\d+$').hasMatch(w.data ?? ''),
-              ),
-            );
-            expect(digit, findsOneWidget, reason: '숫자 하나만');
-            // 숫자가 버튼 높이의 절반 가까이 차지할 만큼 크다
-            expect(
-              t.getRect(digit).height / t.getSize(find.byWidget(b)).height,
-              greaterThan(.4),
-            );
+          for (final p in t.widgetList<CustomPaint>(paints)) {
+            expect(p.painter, isNull, reason: '보기 안에 주사위 그림이 없다');
+            expect(p.foregroundPainter, isNull);
           }
-          expect(t.takeException(), isNull);
-          await t.pumpWidget(const SizedBox());
-          await settle(t, 3000);
-        },
-      );
+          final digit = find.descendant(
+            of: find.byWidget(b),
+            matching: find.byWidgetPredicate(
+              (w) => w is Text && RegExp(r'^\d+$').hasMatch(w.data ?? ''),
+            ),
+          );
+          expect(digit, findsOneWidget, reason: '숫자 하나만');
+          // 숫자가 버튼 높이의 절반 가까이 차지할 만큼 크다
+          expect(
+            t.getRect(digit).height / t.getSize(find.byWidget(b)).height,
+            greaterThan(.4),
+          );
+        }
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+        await settle(t, 3000);
+      });
     }
 
     test('문제 글씨는 화면(카드 높이)에 비례해 커진다', () {

@@ -327,3 +327,42 @@ class QuizGrid extends StatelessWidget {
     },
   );
 }
+
+/// 지금은 누를 수 없는 자리(같이 세는 동안 보기를 덮은 숫자판 등). 누르면 아무 일도 안 일어나는 대신
+/// 살짝 좌우로 흔들려서 "지금은 기다려요"를 보여 준다. 아래 보기에는 누르기가 닿지 않는다.
+class BlockedNudge extends StatefulWidget {
+  const BlockedNudge({super.key, required this.child, this.onNudge});
+  final Widget child;
+
+  /// 눌렸을 때 (작은 소리 등)
+  final VoidCallback? onNudge;
+
+  @override
+  State<BlockedNudge> createState() => BlockedNudgeState();
+}
+
+class BlockedNudgeState extends State<BlockedNudge> {
+  /// 지금까지 눌린 횟수 (흔들림을 다시 시작하는 열쇠)
+  int nudges = 0;
+
+  void _nudge() {
+    setState(() => nudges++);
+    widget.onNudge?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: _nudge,
+    child: TweenAnimationBuilder<double>(
+      key: ValueKey(nudges),
+      tween: Tween(begin: nudges == 0 ? 1 : 0, end: 1),
+      duration: const Duration(milliseconds: 420),
+      builder: (_, t, child) => Transform.translate(
+        offset: Offset(sin(t * pi * 6) * (1 - t) * 9, 0),
+        child: child,
+      ),
+      child: widget.child,
+    ),
+  );
+}

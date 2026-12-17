@@ -136,6 +136,15 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
   String get promptLine => round.question.prompt;
 
   @override
+  Object get roundState => round;
+  @override
+  bool adoptRound(Object saved) {
+    if (saved is! PickRound<Q>) return false;
+    round = saved;
+    return true;
+  }
+
+  @override
   void nextQuestion() {
     _token++;
     round = PickRound(makeQuestion(round.question));
@@ -226,6 +235,9 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
     final fast = then != null;
     if (fast) await Future<void>.delayed(const Duration(milliseconds: 350));
     for (final (i, word) in words.indexed) {
+      if (!alive(token)) return;
+      // 멈춤 화면(멈춤 단추·세로로 돌리기)이 떠 있으면 "계속"까지 기다린다
+      await state.untilPlaying();
       if (!alive(token)) return;
       setState(() => step = i + 1);
       await Future<void>.delayed(Stamped.impactDelay);

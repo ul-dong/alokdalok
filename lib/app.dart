@@ -99,24 +99,84 @@ class _AlokdalokAppState extends State<AlokdalokApp> {
       });
     }
     final mq = MediaQuery.of(context);
+    // 가로 전용 앱: 세로 창이면 "화면을 옆으로 돌려 주세요" 덮개를 지금 화면 **위에** 띄운다.
+    // 밑의 화면(놀이 화면과 그 진행)은 그대로 두고 멈추기만 해서, 가로로 돌아오면 같은 문제에서 이어진다.
+    // (예전에는 화면 전체를 안내로 바꿔서 놀이 화면이 사라지고 홈으로 돌아갔다)
+    final portrait = mq.size.width < mq.size.height;
+    _portrait = portrait;
+    if (state.rotatedAway.value != portrait) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncRotated());
+    }
     // 글자 크기 설정이 너무 크면 버튼이 깨지므로 1.3배까지만 따른다
     return MediaQuery(
       data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
-      // 가로 전용 앱: 세로 창이면 돌려 달라는 안내만 보여 준다
-      child: mq.size.width < mq.size.height
-          ? const RotateHint()
-          // 높이 340 미만이면 화면 전체(덮개 포함)를 340 높이로 그려서 줄인다
-          : MinHeightScaler(
-              child: Stack(
-                children: [
-                  _StillWhenCovered(child: child!),
-                  // 놀이 시간 끝("오늘은 여기까지!")·눈 쉬기("창밖 먼 곳을 봐요") 덮개
-                  const Positioned.fill(child: PlayGuardOverlay()),
-                  // 화면이 너무 가깝거나 자세가 비뚤어지면 덮는 안내 (눈 지킴이)
-                  const Positioned.fill(child: EyeGuardOverlay()),
-                ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Sideways(
+            on: portrait,
+            // 높이 340 미만이면 화면 전체(덮개 포함)를 340 높이로 그려서 줄인다
+            child: MinHeightScaler(
+              // 줄이기·세로 덮개로 감싸는 모양이 바뀌어도 화면(Navigator)과 놀이 진행이 그대로 남게
+              child: KeyedSubtree(
+                key: _screensKey,
+                child: Stack(
+                  children: [
+                    _StillWhenCovered(child: child!),
+                    // 놀이 시간 끝("오늘은 여기까지!")·눈 쉬기("창밖 먼 곳을 봐요") 덮개
+                    const Positioned.fill(child: PlayGuardOverlay()),
+                    // 화면이 너무 가깝거나 자세가 비뚤어지면 덮는 안내 (눈 지킴이)
+                    const Positioned.fill(child: EyeGuardOverlay()),
+                  ],
+                ),
               ),
             ),
+          ),
+          if (portrait) const Positioned.fill(child: RotateHint()),
+        ],
+      ),
+    );
+  }
+
+  /// 앱 화면들 (세로 덮개·줄이기로 감싸는 모양이 바뀌어도 같은 화면으로 남는다)
+  final _screensKey = GlobalKey(debugLabel: 'screens');
+  bool _portrait = false;
+
+  void _syncRotated() {
+    if (!mounted || state.rotatedAway.value == _portrait) return;
+    state.rotatedAway.value = _portrait;
+    // 돌리는 동안 하던 말은 멈춘다 (놀이 화면은 멈춤 화면을 띄운다)
+    if (_portrait) state.audio.stopVoice();
+  }
+}
+
+/// 세로 창일 때: 밑의 가로 화면을 가로 크기(가로·세로를 바꾼 크기) 그대로 둔 채 보이지 않게 한다.
+/// 화면을 세로 크기로 다시 배치하지 않으니 넘침도 없고, 놀이 화면의 상태도 그대로 남는다.
+/// 가로일 때는 아무것도 바꾸지 않는다 (두 경우 모두 같은 모양이라 위젯이 다시 만들어지지 않는다).
+class Sideways extends StatelessWidget {
+  const Sideways({super.key, required this.on, required this.child});
+
+  /// 세로 창이라 덮개가 가리고 있는지
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final size = on ? mq.size.flipped : mq.size;
+    return Offstage(
+      offstage: on,
+      child: OverflowBox(
+        alignment: Alignment.topLeft,
+        minWidth: size.width,
+        maxWidth: size.width,
+        minHeight: size.height,
+        maxHeight: size.height,
+        child: MediaQuery(
+          data: on ? mq.copyWith(size: size) : mq,
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -164,7 +224,7 @@ class RootGate extends StatelessWidget {
   }
 }
 
-/// 덮개(눈 지킴이 경고, 눈 쉬기, 쉬어 가기, "오늘은 여기까지!")가 화면을 가리는 동안은 밑단을 멈춘다.
+/// 덮개(눈 지킴이 경고, 눈 쉬기, 쉬어 가기, "오늘은 여기까지!", 세로 창 안내)가 화면을 가리는 동안은 밑단을 멈춘다.
 /// 덮개는 완전히 불투명해서 아래가 안 보이므로 계속 그릴 이유가 없다 (발열 줄이기).
 ///
 /// - 뒤 화면: TickerMode를 꺼서 Flame 장면(`SceneGame.frozen` → 엔진 멈춤, 한 장도 안 그림),
@@ -178,7 +238,9 @@ class _StillWhenCovered extends StatefulWidget {
 
   /// 지금 덮개가 화면을 가리고 있는지
   static bool covered(GameState s) =>
-      s.playBlock != PlayBlock.none || s.eye.alert != EyeAlert.none;
+      s.playBlock != PlayBlock.none ||
+      s.eye.alert != EyeAlert.none ||
+      s.rotatedAway.value;
 
   @override
   State<_StillWhenCovered> createState() => _StillWhenCoveredState();
@@ -196,7 +258,7 @@ class _StillWhenCoveredState extends State<_StillWhenCovered> {
     if (identical(s, _state)) return;
     _both?.removeListener(_changed);
     _state = s;
-    _both = Listenable.merge([s, s.eye])..addListener(_changed);
+    _both = Listenable.merge([s, s.eye, s.rotatedAway])..addListener(_changed);
     _changed();
   }
 

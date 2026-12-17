@@ -7,6 +7,7 @@ import '../../core/economy.dart';
 import '../../l10n/l10n.dart';
 import '../../services/audio_service.dart';
 import '../../services/game_state.dart';
+import '../../services/round_memo.dart';
 import '../../widgets/common.dart';
 import 'game_frame.dart';
 import 'scene_game.dart';
@@ -29,6 +30,12 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
 
   /// 다음 단계 화면
   Widget nextStageScreen();
+
+  /// 지금 문제 (화면 밖 진행 기억 [GameState.rounds]에 넣는다. 틀린 보기도 함께)
+  Object get roundState;
+
+  /// 기억해 둔 문제로 되돌린다 (initState 안). 이 놀이의 문제가 아니면 false.
+  bool adoptRound(Object saved);
 
   /// 한 판의 문제 수 (발자국·골인 길·결과 별이 모두 이 수를 따른다)
   int get questionCount => Economy.questionsPerSession;
@@ -57,9 +64,38 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
   void startQuiz() {
     // 홈의 "또 하기" 자리에 띄울 마지막 놀이·단계
     state.rememberPlay(kind, stageId);
+    _resume();
     _musicId = _quizAudio.playMusic(season.track);
     WidgetsBinding.instance.addPostFrameCallback((_) => ask());
   }
+
+  /// 화면이 다시 만들어졌으면(세로로 돌렸다 오기, 집에 갔다가 이어 하기) 기억해 둔 문제·발자국에서
+  /// 이어 간다. 맞히고 넘어가던 중이었으면 다음 문제부터.
+  void _resume() {
+    final saved = state.rounds.peek(kind, stageId);
+    if (saved != null &&
+        saved.done < questionCount &&
+        adoptRound(saved.round)) {
+      done = saved.done;
+      sessionCoins = saved.coins;
+      sessionStars = saved.stars;
+      if (saved.solved) nextQuestion();
+    }
+    memo();
+  }
+
+  /// 지금 진행을 화면 밖에 남긴다
+  void memo({bool solved = false}) => state.rounds.save(
+    kind,
+    stageId,
+    RoundSnapshot(
+      done: done,
+      coins: sessionCoins,
+      stars: sessionStars,
+      round: roundState,
+      solved: solved,
+    ),
+  );
 
   /// dispose에서 부른다.
   void stopQuiz() {
@@ -95,6 +131,7 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
       coinPopTrigger++;
       bubble = L10n.current.game_praiseSay;
     });
+    memo(solved: true);
     final box = at?.currentContext?.findRenderObject() as RenderBox?;
     scene?.celebrate(
       box != null && box.hasSize
@@ -118,12 +155,15 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
       speech.timeout(Duration(seconds: seconds), onTimeout: () {}),
       Future<void>.delayed(const Duration(milliseconds: 1600)),
     ]);
+    // 멈춤 화면(멈춤 단추·세로로 돌리기)이 떠 있으면 "계속"까지 기다린다
+    if (mounted) await state.untilPlaying();
     if (mounted && token == _nextToken) await _next();
   }
 
   Future<void> _next() async {
     if (!mounted) return;
     if (done >= questionCount) {
+      state.rounds.finish(kind, stageId);
       final reward = await state.completeSession(kind, stageId);
       state.audio.play(Sfx.fanfare);
       state.audio.say(L10n.current.game_doneSay);
@@ -145,6 +185,7 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
       bubble = null;
       busy = false;
     });
+    memo();
     ask();
   }
 
@@ -160,6 +201,7 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
       summary = null;
       busy = false;
     });
+    memo();
     ask();
   }
 

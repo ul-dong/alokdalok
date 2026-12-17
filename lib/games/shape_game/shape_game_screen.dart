@@ -46,6 +46,15 @@ class _ShapeGameScreenState extends State<ShapeGameScreen>
       ShapeRound(ShapeQuestion.generate(stage, rng, previous: prev));
 
   @override
+  Object get roundState => round;
+  @override
+  bool adoptRound(Object saved) {
+    if (saved is! ShapeRound) return false;
+    round = saved;
+    return true;
+  }
+
+  @override
   void nextQuestion() {
     round = _newRound(round.question);
     wobbleIndex = -1;

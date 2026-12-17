@@ -58,6 +58,15 @@ class _MatchGameScreenState extends State<MatchGameScreen>
       MatchRound(MatchBoard.generate(stage, rng, previous: prev));
 
   @override
+  Object get roundState => round;
+  @override
+  bool adoptRound(Object saved) {
+    if (saved is! MatchRound) return false;
+    round = saved;
+    return true;
+  }
+
+  @override
   void nextQuestion() {
     round = _newRound(round.board);
     wobbleIndex = -1;

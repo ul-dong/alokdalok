@@ -28,6 +28,7 @@ import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/widgets/paged_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/widgets/rotate_phone.dart';
 
 Future<GameState> makeState({bool named = true, bool rich = false}) async {
   final storage = MemoryStorage();
@@ -281,22 +282,36 @@ void main() {
       expect(fast, isEmpty);
     });
 
-    testWidgets('세로 안내는 몇 번만 눕혀 보이고 시계에서 빠진다', (t) async {
-      final before = SlowClock.instance.listenerCount;
+    testWidgets('세로 안내는 폰이 눕는 그림을 몇 번만 보여 주고 덮개 시계에서 빠진다', (t) async {
+      final before = SlowClock.cover.listenerCount;
+      final under = SlowClock.instance.listenerCount;
       await t.pumpWidget(const MaterialApp(home: RotateHint()));
-      expect(SlowClock.instance.listenerCount, before + 1);
-      await t.pump(const Duration(milliseconds: 1300));
-      final mid = t.widget<Transform>(
-        find.descendant(
-          of: find.byType(RotateHint),
-          matching: find.byType(Transform),
-        ),
-      );
-      expect(mid.transform.isIdentity(), isFalse, reason: '눕는 중');
-      for (var i = 0; i < 80; i++) {
+      expect(SlowClock.cover.listenerCount, before + 1);
+      expect(SlowClock.instance.listenerCount, under, reason: '밑 화면 시계는 쓰지 않음');
+      RotatePhonePainter painter() =>
+          t
+                  .widget<CustomPaint>(
+                    find.descendant(
+                      of: find.byType(RotateHint),
+                      matching: find.byWidgetPredicate(
+                        (w) =>
+                            w is CustomPaint && w.painter is RotatePhonePainter,
+                      ),
+                    ),
+                  )
+                  .painter!
+              as RotatePhonePainter;
+      // 처음에는 세로로 서 있다가, 한 바퀴의 가운데쯤에는 눕는 중
+      expect(RotatePhonePainter.turnOf(painter().t), 0);
+      await t.pump(const Duration(milliseconds: 1000));
+      final mid = RotatePhonePainter.turnOf(painter().t);
+      expect(mid, greaterThan(0), reason: '눕는 중');
+      expect(mid, lessThan(1));
+      for (var i = 0; i < 120; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
-      expect(SlowClock.instance.listenerCount, before, reason: '멈춤');
+      expect(SlowClock.cover.listenerCount, before, reason: '멈춤');
+      expect(RotatePhonePainter.turnOf(painter().t), 1, reason: '누운 모습으로 멈춤');
       expect(find.text('화면을 옆으로 돌려 주세요'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });

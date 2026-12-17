@@ -10,6 +10,10 @@ class SlowClock extends ChangeNotifier {
   SlowClock._();
   static final SlowClock instance = SlowClock._();
 
+  /// 화면을 다 가리는 안내(세로 창의 "화면을 옆으로 돌려 주세요") 위 그림만 쓰는 시계.
+  /// 그 동안 밑 화면의 시계([instance])는 멈춰([held]) 있으니 한 번에 하나만 돈다 (초당 20장 그대로).
+  static final SlowClock cover = SlowClock._();
+
   static const interval = Duration(milliseconds: 50);
 
   final _watch = Stopwatch();

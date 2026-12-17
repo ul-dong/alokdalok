@@ -347,14 +347,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get nickname_field => '이름 쓰기';
 
   @override
+  String get nickname_dice => '아무거나 지어 줘';
+
+  @override
   String get nickname_ok => '좋아요';
 
   @override
   String get nickname_randomHint => '비워 두고 좋아요를 누르면 이름을 아무거나 지어 줘요';
 
   @override
-  String get nickname_parentNote =>
-      '부모님께: 실명이나 연락처 대신 별명을 써 주세요. 닉네임은 이 기기 안에만 저장되고 어디로도 보내지 않아요. (한글, 영문, 숫자 8글자까지)';
+  String get nickname_parentNote => '부모님께: 실명 대신 별명을 써 주세요. 이 기기에만 저장돼요.';
 
   @override
   String get playground_greetingSay => '뭘 하고 놀까요?';

@@ -10,6 +10,7 @@ import '../l10n/l10n.dart';
 import '../services/audio_service.dart';
 import '../services/game_state.dart';
 import 'button_voice.dart';
+import 'rotate_phone.dart';
 
 /// 앱 어디서나 GameState를 꺼내 쓰기 위한 범위 위젯
 class AppScope extends InheritedNotifier<GameState> {
@@ -670,18 +671,21 @@ class LandscapePage extends StatelessWidget {
   );
 }
 
-/// 세로로 들고 있을 때(웹·데스크톱 창) 보여 주는 "가로로 돌려 주세요" 안내
+/// 세로로 들고 있을 때(웹·큰 화면 Android 창) 지금 화면 위에 덮는 "가로로 돌려 주세요" 안내.
+/// 세로로 선 휴대폰이 옆으로 눕는 그림([RotatePhonePainter])을 몇 번 보여 주고, 누운 모습으로 멈춘다.
+/// 밑 화면의 공용 시계는 멈춰 있으므로 덮개 전용 시계([SlowClock.cover], 같은 20fps)로 움직인다.
 class RotateHint extends StatefulWidget {
   const RotateHint({super.key});
+
+  /// 한 바퀴(세로 → 눕기 → 해) 길이와 되풀이 수 (사양 원칙 8: 계속 돌지 않는다)
+  static const periodMs = 2600;
+  static const cycles = 4;
 
   @override
   State<RotateHint> createState() => _RotateHintState();
 }
 
 class _RotateHintState extends State<RotateHint> {
-  // 계속 도는 애니메이션 대신 공용 20fps 시계로 몇 번만 눕혀 보이고 멈춘다 (사양 원칙 8).
-  static const _periodMs = 2400;
-  static const _cycles = 3;
   int _ticks = 0;
   double _value = 0;
   bool _listening = false;
@@ -689,7 +693,7 @@ class _RotateHintState extends State<RotateHint> {
   @override
   void initState() {
     super.initState();
-    SlowClock.instance.addListener(_onClock);
+    SlowClock.cover.addListener(_onClock);
     _listening = true;
   }
 
@@ -697,18 +701,18 @@ class _RotateHintState extends State<RotateHint> {
     if (!mounted) return;
     // 시계 한 번 = 50ms (공용 시계 박자로 센다)
     final ms = ++_ticks * SlowClock.interval.inMilliseconds;
-    if (ms >= _periodMs * _cycles) {
-      // 다 보여 줬으면 누운 모습으로 멈추고 시계에서 빠진다
+    if (ms >= RotateHint.periodMs * RotateHint.cycles) {
+      // 다 보여 줬으면 누워서 해가 뜬 모습으로 멈추고 시계에서 빠진다
       _stop();
-      setState(() => _value = .5);
+      setState(() => _value = .99);
       return;
     }
-    setState(() => _value = (ms % _periodMs) / _periodMs);
+    setState(() => _value = (ms % RotateHint.periodMs) / RotateHint.periodMs);
   }
 
   void _stop() {
     if (!_listening) return;
-    SlowClock.instance.removeListener(_onClock);
+    SlowClock.cover.removeListener(_onClock);
     _listening = false;
   }
 
@@ -729,24 +733,11 @@ class _RotateHintState extends State<RotateHint> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Transform.rotate(
-              // 0~0.5 동안 천천히 눕히고, 나머지는 멈춰 있다
-              angle:
-                  -Curves.easeInOut.transform((_value * 2).clamp(0.0, 1.0)) *
-                  pi /
-                  2,
-              child: Container(
-                width: 70,
-                height: 120,
-                decoration: BoxDecoration(
-                  color: Palette.panel,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Palette.text, width: 5),
-                ),
-                child: const Center(child: StarIcon(size: 36)),
-              ),
+            SizedBox.square(
+              dimension: 190,
+              child: CustomPaint(painter: RotatePhonePainter(_value)),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
             Text(
               context.l10n.common_rotate,
               textAlign: TextAlign.center,
