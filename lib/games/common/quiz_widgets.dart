@@ -34,6 +34,7 @@ class QuizCard extends StatelessWidget {
     this.sample,
     this.coinPopAmount = 0,
     this.coinPopTrigger = 0,
+    this.coinPopSparkle = false,
   });
 
   final String prompt;
@@ -58,6 +59,9 @@ class QuizCard extends StatelessWidget {
   final Widget? sample;
   final int coinPopAmount;
   final int coinPopTrigger;
+
+  /// 한 번에 맞혀서 코인에 금빛 반짝이를 더한다
+  final bool coinPopSparkle;
 
   /// 다시 듣기 버튼 크기 (사양: 62px)
   static const replaySize = 62.0;
@@ -113,7 +117,11 @@ class QuizCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  CoinPop(amount: coinPopAmount, trigger: coinPopTrigger),
+                  CoinPop(
+                    amount: coinPopAmount,
+                    trigger: coinPopTrigger,
+                    sparkle: coinPopSparkle,
+                  ),
                 ],
               ),
             ),

@@ -129,6 +129,7 @@ class _MatchGameScreenState extends State<MatchGameScreen>
         onReplay: ask,
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
+        coinPopSparkle: coinPopSparkle,
         hintId: sel,
         hint: round.showHint
             ? QuizHintBox(

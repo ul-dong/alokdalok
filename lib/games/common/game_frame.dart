@@ -804,9 +804,19 @@ class ConfettiPainter extends CustomPainter {
 
 /// 정답 때 "+2" 코인이 위로 떠오르는 작은 표시
 class CoinPop extends StatelessWidget {
-  const CoinPop({super.key, required this.amount, required this.trigger});
+  const CoinPop({
+    super.key,
+    required this.amount,
+    required this.trigger,
+    this.sparkle = false,
+  });
   final int amount;
   final int trigger;
+
+  /// 한 번에 맞혔다: 코인 둘레에 금빛 반짝이가 더 터진다 (힌트 뒤에 맞혀도 코인·발자국은 그대로 받는다)
+  final bool sparkle;
+
+  static const sparkleKey = ValueKey('coinPopSparkle');
 
   @override
   Widget build(BuildContext context) {
@@ -823,7 +833,19 @@ class CoinPop extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CoinIcon(size: 34),
+          if (sparkle)
+            TweenAnimationBuilder<double>(
+              key: sparkleKey,
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 900),
+              builder: (_, t, child) => CustomPaint(
+                foregroundPainter: FirstTrySparklePainter(t),
+                child: child,
+              ),
+              child: const CoinIcon(size: 34),
+            )
+          else
+            const CoinIcon(size: 34),
           const SizedBox(width: 4),
           Text(
             '+$amount',
@@ -836,6 +858,53 @@ class CoinPop extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 한 번에 맞혔을 때 코인 둘레에 퍼지는 금빛 반짝이 (네 갈래 빛 6개가 커졌다 사라진다)
+class FirstTrySparklePainter extends CustomPainter {
+  const FirstTrySparklePainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final grow = Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
+    final fade = t < .6 ? 1.0 : ((1 - t) / .4).clamp(0.0, 1.0);
+    final ring = size.shortestSide * (.55 + .45 * grow);
+    for (var i = 0; i < 6; i++) {
+      final a = -pi / 2 + i * pi / 3 + t * .6;
+      final p = c + Offset(cos(a), sin(a)) * ring;
+      final r = size.shortestSide * (i.isEven ? .26 : .18) * (.4 + .6 * grow);
+      _twinkle(
+        canvas,
+        p,
+        r,
+        (i.isEven ? Palette.yellow : Colors.white).withValues(alpha: fade),
+      );
+    }
+  }
+
+  static void _twinkle(Canvas c, Offset o, double r, Color color) {
+    final w = r * .28;
+    final path = Path()
+      ..moveTo(o.dx, o.dy - r)
+      ..quadraticBezierTo(o.dx + w * .3, o.dy - w * .3, o.dx + r, o.dy)
+      ..quadraticBezierTo(o.dx + w * .3, o.dy + w * .3, o.dx, o.dy + r)
+      ..quadraticBezierTo(o.dx - w * .3, o.dy + w * .3, o.dx - r, o.dy)
+      ..quadraticBezierTo(o.dx - w * .3, o.dy - w * .3, o.dx, o.dy - r)
+      ..close();
+    c.drawPath(
+      path,
+      Paint()
+        ..color = Palette.coinDeep.withValues(alpha: color.a * .5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * .12,
+    );
+    c.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(FirstTrySparklePainter old) => old.t != t;
 }
 
 /// 효과음 + 음성을 한 번에

@@ -100,6 +100,7 @@ class _SizeGameScreenState extends State<SizeGameScreen>
         onReplay: ask,
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
+        coinPopSparkle: coinPopSparkle,
         hintId: '${q.kind.name}-${q.ask.name}',
         hintAspect: 1.5,
         hint: round.showHint

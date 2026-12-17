@@ -216,9 +216,17 @@ class SceneGame extends FlameGame {
     }
   }
 
+  /// 한 번에 맞혀서 큰 금별을 더 터뜨린 횟수 (테스트 확인용)
+  int sparkleBursts = 0;
+
   /// 정답일 때 부드러운 반짝이 별을 터뜨린다. [at]은 화면 좌표 (없으면 가운데).
-  void celebrate([Offset? at]) {
+  /// [sparkle]이면(한 번에 맞힘) 둘레로 천천히 퍼지는 큰 금별 고리를 더한다.
+  void celebrate([Offset? at]) => celebrateWith(at: at);
+
+  /// [celebrate]에 한 번에 맞힘 반짝이([sparkle])를 고를 수 있는 판
+  void celebrateWith({Offset? at, bool sparkle = false}) {
     if (!isLoaded) return;
+    if (sparkle) _goldRing(at != null ? Vector2(at.dx, at.dy) : size / 2);
     _boostFrames();
     final origin = at != null ? Vector2(at.dx, at.dy) : size / 2;
     const colors = [
@@ -249,6 +257,44 @@ class SceneGame extends FlameGame {
                     canvas,
                     r * (1 - p.progress * .4),
                     color.withValues(alpha: alpha),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// 한 번에 맞혔을 때: 큰 금별 8개가 둥글게 퍼지며 천천히 사라진다
+  void _goldRing(Vector2 origin) {
+    sparkleBursts++;
+    add(
+      ParticleSystemComponent(
+        position: origin,
+        particle: Particle.generate(
+          count: 8,
+          lifespan: 1.4,
+          generator: (i) {
+            final a = -pi / 2 + i * pi / 4;
+            return MovingParticle(
+              from: Vector2.zero(),
+              to: Vector2(cos(a), sin(a)) * 120,
+              curve: Curves.easeOutCubic,
+              child: ComputedParticle(
+                renderer: (canvas, p) {
+                  final alpha = (1 - p.progress * p.progress).clamp(0.0, 1.0);
+                  final r = 15 * (.6 + .4 * sin(p.progress * pi));
+                  _drawStar(
+                    canvas,
+                    r + 3,
+                    const Color(0xFFE3AC28).withValues(alpha: alpha),
+                  );
+                  _drawStar(
+                    canvas,
+                    r,
+                    const Color(0xFFFFE27A).withValues(alpha: alpha),
                   );
                 },
               ),

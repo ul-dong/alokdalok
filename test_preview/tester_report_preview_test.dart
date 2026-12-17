@@ -109,4 +109,43 @@ void main() {
       await settle(t, 3000);
     });
   }
+
+  for (final size in const [Size(568, 320), Size(844, 390), Size(1280, 800)]) {
+    final w = size.width.toInt();
+    testWidgets('first try sparkle $w', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      final s = await st();
+      final seed = seedWithCount(3);
+      final q = NumberQuestion.generate(Stages.number[0], Random(seed));
+      await t.pumpWidget(
+        AppScope(
+          state: s,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildAppTheme(),
+            builder: (c, child) => MinHeightScaler(child: child!),
+            home: NumberGameScreen(stageId: 1, random: Random(seed)),
+          ),
+        ),
+      );
+      await settle(t, 900);
+      await t.tap(
+        find.ancestor(
+          of: find.text('${q.count}'),
+          matching: find.byType(PillButton),
+        ),
+      );
+      await t.pump();
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('shots/first_try_sparkle_$w.png'),
+      );
+      await t.pumpWidget(const SizedBox());
+      await settle(t, 3000);
+    });
+  }
 }

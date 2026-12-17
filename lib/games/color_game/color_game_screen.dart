@@ -44,6 +44,9 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
   int cheer = 0;
   int coinPopTrigger = 0;
   int coinPopAmount = 0;
+
+  /// 한 번에 맞혔다: 코인에 금빛 반짝이, 장면에 큰 금별을 더한다 (보상은 그대로)
+  bool coinPopSparkle = false;
   int wobbleIndex = -1;
   int wobbleTrigger = 0;
   String? bubble;
@@ -130,15 +133,17 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
         cheer++;
         coinPopAmount = amount;
         coinPopTrigger++;
+        coinPopSparkle = firstTry;
         bubble = L10n.current.game_praiseSay;
       });
       _memo(solved: true);
       final box =
           _tileKeys[index]?.currentContext?.findRenderObject() as RenderBox?;
-      scene?.celebrate(
-        box != null && box.hasSize
+      scene?.celebrateWith(
+        at: box != null && box.hasSize
             ? box.localToGlobal(box.size.center(Offset.zero))
             : null,
+        sparkle: firstTry,
       );
       state.audio.play(Sfx.correct);
       HapticFeedback.lightImpact(); // 맞혔을 때 살짝 '톡' (휴대폰·태블릿)
@@ -238,6 +243,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
         onReplay: _ask,
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
+        coinPopSparkle: coinPopSparkle,
         hintId: q.target.color.id,
         hint: round.showSwatch
             ? SayName(

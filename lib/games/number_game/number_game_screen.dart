@@ -59,6 +59,9 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
   int cheer = 0;
   int coinPopTrigger = 0;
   int coinPopAmount = 0;
+
+  /// 한 번에 맞혔다: 코인에 금빛 반짝이, 장면에 큰 금별을 더한다 (보상은 그대로)
+  bool coinPopSparkle = false;
   int hintShown = 0;
   String? bubble;
 
@@ -183,10 +186,11 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
         cheer++;
         coinPopAmount = amount;
         coinPopTrigger++;
+        coinPopSparkle = firstTry;
         bubble = NumberGameScreen.praise;
       });
       _memo(solved: true);
-      _celebrateAt(choice);
+      _celebrateAt(choice, sparkle: firstTry);
       state.audio.play(Sfx.correct);
       HapticFeedback.lightImpact(); // 맞혔을 때 살짝 '톡' (휴대폰·태블릿)
       // 빠르게 같이 세고, 마지막 숫자에 칭찬을 이어 말한다: "셋! 정말 잘했어요!"
@@ -275,13 +279,13 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
     return _alive(token);
   }
 
-  void _celebrateAt(int choice) {
+  void _celebrateAt(int choice, {bool sparkle = false}) {
     final box =
         _choiceKeys[choice]?.currentContext?.findRenderObject() as RenderBox?;
     final center = box != null && box.hasSize
         ? box.localToGlobal(box.size.center(Offset.zero))
         : null;
-    scene?.celebrate(center);
+    scene?.celebrateWith(at: center, sparkle: sparkle);
   }
 
   Future<void> _next() async {
@@ -392,6 +396,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
         onReplay: () => _ask(replay: true),
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
+        coinPopSparkle: coinPopSparkle,
         body: ChoiceReader(
           key: _reader,
           question: round,

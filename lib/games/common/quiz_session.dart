@@ -51,6 +51,9 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
   int cheer = 0;
   int coinPopTrigger = 0;
   int coinPopAmount = 0;
+
+  /// 한 번에 맞혔다: 코인에 금빛 반짝이, 장면에 큰 금별을 더한다 (보상은 그대로)
+  bool coinPopSparkle = false;
   String? bubble;
   SessionSummary? summary;
   SceneGame? scene;
@@ -129,14 +132,16 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
       cheer++;
       coinPopAmount = amount;
       coinPopTrigger++;
+      coinPopSparkle = firstTry;
       bubble = L10n.current.game_praiseSay;
     });
     memo(solved: true);
     final box = at?.currentContext?.findRenderObject() as RenderBox?;
-    scene?.celebrate(
-      box != null && box.hasSize
+    scene?.celebrateWith(
+      at: box != null && box.hasSize
           ? box.localToGlobal(box.size.center(Offset.zero))
           : null,
+      sparkle: firstTry,
     );
     unawaited(_afterSpeech(speech, explain == null ? 6 : 25));
   }

@@ -273,6 +273,7 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
         onReplay: () => ask(replay: true),
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
+        coinPopSparkle: coinPopSparkle,
         sample: sample(q),
         hint: hint(q),
         hintAspect: hintAspect,

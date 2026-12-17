@@ -111,6 +111,7 @@ class _ShapeGameScreenState extends State<ShapeGameScreen>
         onReplay: ask,
         coinPopAmount: coinPopAmount,
         coinPopTrigger: coinPopTrigger,
+        coinPopSparkle: coinPopSparkle,
         hintId: '${q.shape.name}-${q.sampleColor.id}',
         // 견본과 같은 모양 찾기는 견본이 문제라서 보기 옆에 크게
         sample: q.matchSample ? sample : null,

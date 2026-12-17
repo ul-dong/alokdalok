@@ -361,6 +361,7 @@
 | 세는 동안 숫자 버튼을 눌러도 반응 없음 | 고침 | 판이 `AbsorbPointer`로 누르기를 삼켰다 → `BlockedNudge`(quiz_widgets.dart): 누르면 판이 살짝 흔들리고 `Sfx.tap` |
 | 친구 고르기 칸 위아래 빈자리, 몸이 잘림 | 고침 | 칸을 정사각형으로 묶어서 태블릿에서 높이가 남았고, `ZodiacTile.face`(얼굴 영역 200×168)만 잘라 그렸다 → `FriendPager.cellSize`(높이를 다 쓰고 세로 1.3배까지), `ZodiacTile.body`(24마리 그림이 모두 들어가는 상자, 픽셀 검사 테스트) |
 | 이름 짓기: 안내 글이 작고 길다, 친구가 구석에 작다 | 고침 | 안내 한두 줄·18px(작은 휴대폰 16px), 친구는 왼쪽 칸 가운데 크게(`NicknameScreen.characterSize`), 주사위 단추 `widgets/dice_button.dart`(새 녹음 "아무거나 지어 줘"/"Pick any name") |
+| 한 번에 맞힘과 힌트 뒤 정답의 구분 (따로 커밋) | 있음 | 코인은 원래 2 / 1로 달랐다(`Economy.correctFirstTry/correctAfterRetry`, 테스터의 "같은 +1"은 사실과 다름), 발자국은 둘 다 1. 한 번에 맞히면 `CoinPop.sparkle`(금빛 반짝이 `FirstTrySparklePainter`) + `SceneGame.celebrateWith(sparkle: true)`(큰 금별 고리). 9개 놀이 모두. 보상은 그대로. 테스트 `test/first_try_sparkle_test.dart`, 그림 `shots/first_try_sparkle_*` |
 | 세로 안내의 별이 가만히 있음 | 고침 | `widgets/rotate_phone.dart` `RotatePhonePainter`: 세로 폰 → 옆으로 눕기 → 화면에 웃는 해. 덮개 전용 시계 `SlowClock.cover`(밑 화면 시계는 멈춤)로 4번 보여 주고 멈춘다 |
 
 테스트: `test/rotation_resume_test.dart`(세로로 돌렸다 오기, 9개 놀이 화면 다시 만들기), `test/tester_report_ux_test.dart`(숫자판 제목·말풍선·흔들림, 온몸 픽셀 검사, 칸 크기, 주사위·안내 줄 수), `test/polish_test.dart` 세로 안내. 그림: `test_preview/tester_report_preview_test.dart` (`shots/portrait_*`, `hint_nudge_*`, `hint_after_*`, `hint_correct_*`).
