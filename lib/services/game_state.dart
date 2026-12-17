@@ -261,6 +261,7 @@ class GameState extends ChangeNotifier {
   /// 놀이 화면이 만들어지는 중에 불리므로 화면을 다시 그리라고 알리지는 않는다
   /// (홈은 돌아올 때 다시 그린다). 같은 값이면 저장도 건너뛴다.
   Future<void> rememberPlay(GameKind g, int stageId) async {
+    audio.focusGame(g); // 웹: 이 놀이의 녹음을 먼저 받는다
     final stage = stageId.clamp(1, g.stageCount);
     if (_d.lastGame == g.name && _d.lastStage == stage) return;
     _d.lastGame = g.name;

@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import 'game_state.dart' show GameKind;
 import 'voice_lines.dart';
+import 'voice_prefetch.dart';
 import 'web_audio_stub.dart' if (dart.library.js_interop) 'web_audio.dart';
 
 /// 효과음 종류. 파일은 assets/audio/sfx/ 에 있고 tool/generate_sfx.py로 다시 만들 수 있다.
@@ -64,6 +66,9 @@ abstract class AudioService {
 
   /// 지금 살아 있는 소리 플레이어 수 (설정 진단 칸: 계속 늘면 새는 것)
   AudioPlayerCounts get playerCounts => const AudioPlayerCounts();
+
+  /// 놀이 화면에 들어갔다 (웹: 그 놀이의 녹음을 먼저 받는다)
+  void focusGame(GameKind kind) {}
 
   /// 캐릭터를 콕 눌렀을 때 나는 귀여운 소리 (assets/audio/sfx/poke.wav)
   Future<void> playPoke() => play(Sfx.poke);
@@ -220,6 +225,7 @@ class DeviceAudio extends AudioService {
 
   /// 앱 배경 음악 플레이어 (쓸 때 만든다)
   late final AudioPlayer _music = AudioPlayer();
+
   /// 곡 파일은 -26 LUFS(tool/generate_music.py). 0.3배면 약 -36 LUFS로 목소리(-16 LUFS)보다 20dB 작다.
   static const double _musicVolume = .3;
 
@@ -282,10 +288,7 @@ class DeviceAudio extends AudioService {
   ) async {
     final folder = VoicePack.folderOf(locale);
     try {
-      final raw = await bundle.loadString(
-        'assets/$folder/manifest.json',
-        cache: false,
-      );
+      final raw = await _loadManifest(bundle, 'assets/$folder/manifest.json');
       final map = jsonDecode(raw);
       if (map is Map) {
         return VoicePack({
@@ -298,6 +301,21 @@ class DeviceAudio extends AudioService {
       debugPrint('voice pack $locale: $e');
     }
     return VoicePack(const {}, folder: folder);
+  }
+
+  /// 웹: 서버가 바쁘거나(503) 네트워크가 잠깐 끊겨 목록을 못 읽으면, 한 번 실패로 그 언어 전체가
+  /// 기기 음성이 되지 않게 0.6·1.2·2.4초 쉬었다가 세 번까지 다시 읽는다. 앱은 파일이 앱 안에 있어 바로 결과.
+  static Future<String> _loadManifest(AssetBundle bundle, String key) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await bundle.loadString(key, cache: false);
+      } catch (e) {
+        if (!kIsWeb || attempt >= 3) rethrow;
+        await Future<void>.delayed(
+          Duration(milliseconds: 600 * (1 << attempt)),
+        );
+      }
+    }
   }
 
   /// 말 하나를 어떻게 낼지: 녹음 조각이 다 있으면 조각, 아니면 그 언어 기기 음성.
@@ -329,8 +347,12 @@ class DeviceAudio extends AudioService {
     if (forLocale != locale) return; // 그 사이 언어가 또 바뀌었다
     _pack = pack;
     if (kIsWeb && !pack.isEmpty) {
-      // 놀이를 시작하기 전에 녹음 조각을 조금씩 미리 받아 둔다
-      unawaited(_web.preload(pack.assets.map(_voiceUrl).toList()));
+      // 지금 놀이의 녹음을 먼저, 나머지는 서비스 워커가 준비된 뒤 뒤에서 천천히 받는다
+      final game = _game;
+      if (game != null) focusGame(game);
+      unawaited(
+        _web.preload(pack.assets.map(_voiceUrl).toList(), locale: forLocale),
+      );
     }
     final lang = ttsLanguage(forLocale);
     try {
@@ -346,6 +368,18 @@ class DeviceAudio extends AudioService {
       debugPrint('tts init: $e');
       _voiceAvailable = false;
     }
+  }
+
+  GameKind? _game;
+
+  @override
+  void focusGame(GameKind kind) {
+    _game = kind;
+    final pack = _pack;
+    if (!kIsWeb || pack == null || pack.isEmpty) return;
+    _web.prefetchGame([
+      for (final a in gameVoiceAssets(pack, kind, locale)) _voiceUrl(a),
+    ]);
   }
 
   @override
@@ -376,8 +410,17 @@ class DeviceAudio extends AudioService {
         await _music.setVolume(0);
       } catch (_) {}
     }
-    await prepareVoice();
+    if (kIsWeb) {
+      // 웹: 녹음 목록(manifest.json)은 네트워크에서 온다. 느리면 첫 화면을 붙잡지 않고 먼저 띄운다
+      // (그 사이 말은 [say]가 잠깐 기다린다).
+      await prepareVoice().timeout(webVoiceWait, onTimeout: () {});
+    } else {
+      await prepareVoice();
+    }
   }
+
+  /// 웹: 첫 화면·첫 말이 녹음 목록을 기다리는 최대 시간
+  static const webVoiceWait = Duration(milliseconds: 1500);
 
   /// 목소리 톤. 기기 음성 합성(TTS)은 음높이를 많이 올리면 기계음이 일그러져 오히려 무섭게
   /// 들린다. 그래서 'teacher'(기본 목소리)는 원래 음높이 그대로 조금 천천히,
@@ -517,6 +560,13 @@ class DeviceAudio extends AudioService {
   Future<void> say(String text) async {
     if (!voiceOn) return;
     final token = ++_voiceToken;
+    if (kIsWeb && _pack == null) {
+      // 녹음 목록을 아직 받는 중: 잠깐만 기다린다 (못 받으면 기기 음성)
+      try {
+        await voiceReady.timeout(webVoiceWait * 2);
+      } catch (_) {}
+      if (token != _voiceToken) return;
+    }
     final clips = route(_pack, text, style: voiceStyle, locale: locale).clips;
     try {
       await _tts.stop();

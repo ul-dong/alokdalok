@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import '../services/eye_guard.dart';
 import '../services/perf_monitor.dart';
 import '../services/play_clock.dart';
 import '../services/save_data.dart';
+import '../services/web_offline.dart';
 import '../widgets/common.dart';
 import '../widgets/eye_guard_overlay.dart';
 import 'camera_notice_screen.dart';
@@ -21,6 +23,7 @@ import 'unlock_screen.dart';
 
 // 부모님께 칸을 길게 누르면 열리는 개발 진단 칸 (한국어 전용, 번역하지 않는다)
 part 'settings_diagnostics.dart';
+part 'settings_offline.dart';
 
 /// 설정 (부모님용): 눈 보호, 놀이 시간, 눈 쉬기 간격, 소리, 부모 확인, 백업,
 /// 닉네임, 부모용 정보와 기록 지우기.
@@ -1314,6 +1317,8 @@ class _ParentNotesState extends State<_ParentNotes> {
               // Supertonic(OpenRAIL-M)은 기계가 만든 소리임을 밝히라고 한다 → 부모님 화면에만 글자로
               context.l10n.settings_note6,
             ]),
+            // 웹: 오프라인 사용 준비 (글자만)
+            const OfflineStatusNote(),
           ],
         ),
       ),

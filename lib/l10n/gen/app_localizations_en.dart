@@ -272,6 +272,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app\'s voice is AI-generated speech (Supertonic by Supertone), not a real person\'s voice.';
 
   @override
+  String get settings_offlineReady => 'Offline use: ready';
+
+  @override
+  String settings_offlineLoading(int percent) {
+    return 'Offline use: downloading $percent%';
+  }
+
+  @override
+  String get settings_offlineUnavailable => 'Offline use: not available';
+
+  @override
   String get bag_title => 'My bag';
 
   @override

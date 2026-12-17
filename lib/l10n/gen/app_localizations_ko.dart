@@ -262,6 +262,17 @@ class AppLocalizationsKo extends AppLocalizations {
       '앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.';
 
   @override
+  String get settings_offlineReady => '오프라인 사용 준비: 완료';
+
+  @override
+  String settings_offlineLoading(int percent) {
+    return '오프라인 사용 준비: 받는 중 $percent%';
+  }
+
+  @override
+  String get settings_offlineUnavailable => '오프라인 사용 준비: 사용 불가';
+
+  @override
   String get bag_title => '내 가방';
 
   @override
