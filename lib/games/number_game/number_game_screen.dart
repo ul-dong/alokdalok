@@ -40,6 +40,9 @@ class NumberGameScreen extends StatefulWidget {
   /// 정답 때 마지막 숫자에 이어 말하는 칭찬 ("셋, 정말 잘했어요!")
   static String get praise => L10n.current.game_praiseSay;
 
+  /// 보기 버튼 묶음의 투명도 (숫자판이 뜨기 전에 사라진다)
+  static const choicesKey = ValueKey('numberChoices');
+
   @override
   State<NumberGameScreen> createState() => _NumberGameScreenState();
 }
@@ -74,6 +77,10 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
 
   /// 보기 자리를 덮는 큰 숫자판을 보여 줄지
   bool boardUp = false;
+
+  /// 보기 버튼을 걷었다 (숫자판이 뜨기 전에 먼저 사라지고, 판이 내려가면 다시 나타난다).
+  /// 반투명한 판이 사라지는 중인 버튼 위에 겹쳐 보이지 않게, 버튼이 다 사라진 뒤에 판을 띄운다.
+  bool choicesOut = false;
 
   /// 숫자판에 쓰인 숫자 (0이면 아직 세기 전: 제목만)
   int boardNumber = 0;
@@ -162,6 +169,9 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
   /// 틀렸을 때: 다 센 뒤 판을 내리기까지 기다리는 시간
   static const boardHold = Duration(milliseconds: 900);
 
+  /// 보기 버튼이 사라지는 시간. 숫자판은 이만큼 기다린 뒤에 뜬다 (겹쳐 보이지 않게).
+  static const choicesFade = Duration(milliseconds: 220);
+
   /// 세기를 시작하거나 화면이 사라질 때마다 올라간다 (지난 세기를 멈춘다)
   int _countToken = 0;
   bool _alive(int token) => mounted && token == _countToken;
@@ -188,11 +198,13 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
         coinPopTrigger++;
         coinPopSparkle = firstTry;
         bubble = NumberGameScreen.praise;
+        choicesOut = true;
       });
       _memo(solved: true);
       _celebrateAt(choice, sparkle: firstTry);
       state.audio.play(Sfx.correct);
       HapticFeedback.lightImpact(); // 맞혔을 때 살짝 '톡' (휴대폰·태블릿)
+      // 버튼이 다 사라진 뒤(choicesFade < 350ms) 판을 띄워
       // 빠르게 같이 세고, 마지막 숫자에 칭찬을 이어 말한다: "셋! 정말 잘했어요!"
       await Future<void>.delayed(const Duration(milliseconds: 350));
       if (!_alive(token)) return;
@@ -205,8 +217,14 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
     } else {
       state.audio.play(Sfx.tryAgain);
       final token = ++_countToken;
-      setState(() => bubble = NumberGameScreen.boardTitle);
-      // 1) 판을 띄우고 "같이 세어 볼까요?"
+      setState(() {
+        bubble = NumberGameScreen.boardTitle;
+        counting = true; // 버튼이 사라지는 동안에도 다시 고르지 못하게
+        choicesOut = true;
+      });
+      // 1) 버튼이 다 사라지면 판을 띄우고 "같이 세어 볼까요?"
+      await Future<void>.delayed(choicesFade);
+      if (!_alive(token)) return;
       _raiseBoard();
       await Future.wait([
         state.audio
@@ -226,6 +244,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
       setState(() {
         boardUp = false;
         counting = false;
+        choicesOut = false;
         // 말풍선에 "같이 세어 볼까요?"가 남지 않게: 이제 다시 고를 차례
         bubble = L10n.current.game_tryAgainSay;
       });
@@ -235,14 +254,16 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
 
   void _raiseBoard() => setState(() {
     boardUp = true;
+    choicesOut = true;
     boardNumber = 0;
     boardPraise = null;
     hintShown = 0;
     counting = true;
   });
 
-  /// 같이 세기: 물건마다 숫자 도장이 떨어지고, 도장이 "쾅" 닿는 바로 그 순간
-  /// 숫자판의 숫자·도장 소리·진동·목소리("하나")가 함께 나온다.
+  /// 같이 세기: 물건마다 숫자 도장이 떨어지기 시작하는 그 순간 숫자판의 숫자도 함께 바뀌고
+  /// (판의 숫자도 도장처럼 크게 나타났다 [Stamped.impactDelay] 동안 내려앉는다),
+  /// 도장이 "쾅" 닿는 순간 도장 소리·진동·목소리("하나")가 함께 나온다.
   /// 말이 끝나야(그리고 [slowBeat]/[fastBeat]가 지나야) 다음 숫자로 넘어간다.
   /// [fast]면 정답 축하용: 박자가 빠르고 마지막 숫자에 칭찬을 붙인다.
   /// 도중에 화면이 사라지거나 새 세기가 시작되면 false.
@@ -254,15 +275,16 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
       // 멈춤 화면(멈춤 단추·세로로 돌리기)이 떠 있으면 "계속"까지 기다린다
       await state.untilPlaying();
       if (!_alive(token)) return false;
-      setState(() => hintShown = i); // 도장이 떨어지기 시작
-      await Future<void>.delayed(Stamped.impactDelay);
-      if (!_alive(token)) return false;
       final last = i == n;
-      final word = Phrases.current.count(i);
+      // 도장이 떨어지기 시작: 사과 위 숫자와 판의 큰 숫자가 같은 순간에 바뀐다
       setState(() {
+        hintShown = i;
         boardNumber = i;
         if (fast && last) boardPraise = NumberGameScreen.praise;
       });
+      await Future<void>.delayed(Stamped.impactDelay);
+      if (!_alive(token)) return false;
+      final word = Phrases.current.count(i);
       state.audio.play(Sfx.stamp);
       HapticFeedback.mediumImpact();
       final spoken = state.audio.say(
@@ -350,6 +372,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
     hintShown = 0;
     counting = false;
     boardUp = false;
+    choicesOut = false;
     boardNumber = 0;
     boardPraise = null;
   }
@@ -526,7 +549,16 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            choices,
+                            // 판이 뜨기 전에 먼저 사라진다 (판과 겹쳐 보이지 않게)
+                            IgnorePointer(
+                              ignoring: choicesOut,
+                              child: AnimatedOpacity(
+                                key: NumberGameScreen.choicesKey,
+                                duration: choicesFade,
+                                opacity: choicesOut ? 0 : 1,
+                                child: choices,
+                              ),
+                            ),
                             // 같이 세는 동안 보기 자리 전체를 덮는 큰 숫자판
                             // (보기 버튼의 아래 테두리까지 가린다)
                             // 세는 동안은 보기를 고를 수 없다: 판을 누르면 살짝 흔들려
@@ -630,11 +662,12 @@ class CountBoard extends StatelessWidget {
             : '';
         final compact = h < CountBoard.compactBelow;
         final numberText = TweenAnimationBuilder<double>(
-          // 숫자가 바뀔 때마다 "쾅" 하고 커졌다 자리 잡는다
+          // 숫자가 바뀔 때마다 사과 위 도장처럼 크게 나타났다가 도장이 "쾅" 닿는 순간
+          // ([Stamped.impactDelay]) 제자리에 내려앉는다
           key: ValueKey(number),
           tween: Tween(begin: number > 0 ? 1.5 : 1, end: 1),
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
+          duration: Stamped.impactDelay,
+          curve: Curves.easeIn,
           builder: (_, s, child) => Transform.scale(scale: s, child: child),
           child: Text(
             number > 0 ? '$number' : ' ',

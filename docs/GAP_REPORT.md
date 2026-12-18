@@ -365,3 +365,14 @@
 | 세로 안내의 별이 가만히 있음 | 고침 | `widgets/rotate_phone.dart` `RotatePhonePainter`: 세로 폰 → 옆으로 눕기 → 화면에 웃는 해. 덮개 전용 시계 `SlowClock.cover`(밑 화면 시계는 멈춤)로 4번 보여 주고 멈춘다 |
 
 테스트: `test/rotation_resume_test.dart`(세로로 돌렸다 오기, 9개 놀이 화면 다시 만들기), `test/tester_report_ux_test.dart`(숫자판 제목·말풍선·흔들림, 온몸 픽셀 검사, 칸 크기, 주사위·안내 줄 수), `test/polish_test.dart` 세로 안내. 그림: `test_preview/tester_report_preview_test.dart` (`shots/portrait_*`, `hint_nudge_*`, `hint_after_*`, `hint_correct_*`).
+
+## 23. 테스터 보고 2차: 서비스 워커·오프라인 줄·정답 전환 (2026-12-18, webfix3)
+
+| 보고 | 상태 | 원인 → 고친 곳 |
+|---|---|---|
+| 열 때마다 `offline_sw.js` 등록 실패, 다시 해도 매번 실패 | 고침 (테스터 브라우저는 서비스 워커 자체를 막음) | 테스터 브라우저(데스크톱 앱 안 Chromium 156)는 어떤 스크립트를 등록해도 같은 오류 → 그 브라우저 사정. 앱 쪽 점검: scope·경로는 `<base>` 기준으로 맞았고 중복 등록도 없었다. 다만 (1) 첫 화면만 기다리고 load 는 기다리지 않음, (2) 이미 맡고 있는 워커가 있어도 `register()`를 불러 비행기 모드로 열면 실패로 보임, (3) 페이지마다 4번씩 끝없이 다시 함, (4) 설치가 뼈대 52개(45MB, MediaPipe 포함) 중 하나만 실패해도 통째로 실패. → `web/offline.js`: 첫 화면과 load 둘 다 뒤에 한 번, 이미 맡고 있으면 register 없이 그 등록을 씀, 세션(sessionStorage)마다 2번까지만, 예전 `flutter_service_worker.js` 등록은 지움, `?debug=1`이면 마지막 오류(단계·메시지)를 콘솔과 설정 줄에. `web/offline_sw.js`: 설치는 앱이 뜨는 데 필요한 뼈대만(녹음·MediaPipe·효과음·NOTICES 빼고), 파일별 실패는 건너뛰고 던지지 않음, 나머지는 켜진 뒤 화면이 부탁하면(`fill`) 2개씩, `crypto.subtle` 없으면 내용 확인만 건너뜀. `tool/build_web.sh`: `--pwa-strategy=none`, `flutter_service_worker.js` 자리에는 스스로 등록을 지우는 작은 워커 |
+| 설정 맨 아래 "오프라인 사용 준비: 사용 불가"만 나와 부모님이 할 일을 모름 | 고침 | `screens/settings_offline.dart`: '부모님께' 고정 안내 밖의 따로 한 줄, 상태마다 아이콘·색(완료 초록 체크 / 받는 중 파란 내려받기 / 사용 불가 주황 와이파이). 문구 ko·en (글자만, 웹만) |
+| 한 번에 정답 직후 0.5초쯤 세기 숫자·별이 사라지는 1·2·3 버튼 위에 겹쳐 보임 | 고침 | 판이 버튼 위에서 0.26초 동안 서서히 나타났다(버튼은 그대로) → 버튼 묶음이 0.22초에 먼저 사라지고(`NumberGameScreen.choicesFade`), 그 뒤에 판이 뜬다. 오답 때도 같다 |
+| 세기 판 숫자가 사과 위 숫자보다 한 박자 늦게 바뀜 | 고침 | 도장 숫자는 떨어지기 시작할 때 보이는데 판 숫자는 닿는 순간(`Stamped.impactDelay`, 약 0.22초 뒤)에 바뀌었다 → 같은 순간에 바뀌고, 판 숫자도 도장처럼 크게 나타났다 닿는 순간 내려앉는다. 소리·진동·목소리는 그대로 닿는 순간 |
+
+테스트: `test/web_prefetch_test.dart`(설정 줄 세 상태의 문구·아이콘·색, 개발자 모드 오류 줄, 등록·설치 약속), `test/web_offline_test.dart`(Flutter 기본 워커 자리의 지우기 워커), `test/play_polish_test.dart`(버튼이 다 사라진 뒤 판, 판 숫자 = 도장 수, 닿는 순간 소리). 헤드리스 Chromium·WebKit 확인은 커밋 메시지 참고.

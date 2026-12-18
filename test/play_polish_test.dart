@@ -187,9 +187,19 @@ void main() {
         final word = KoreanNumbers.count(i);
         final board = at['board:$i'];
         expect(board, isNotNull, reason: '숫자판 $i');
-        expect(at['stamp:$i'], board, reason: '$i: 도장 소리와 숫자판이 같은 순간');
-        expect(at['haptic:$i'], board, reason: '$i: 진동과 숫자판이 같은 순간');
-        expect(at['say:$word'], board, reason: '$i: "$word"와 숫자판이 같은 순간');
+        // 숫자판 숫자는 사과 위 도장이 나타나는 순간 같이 바뀌고(위 watch 에서 도장 수 확인),
+        // 도장이 "쾅" 닿는 순간(impactDelay 뒤) 도장 소리·진동·목소리가 함께 나온다
+        final impact = at['stamp:$i']!;
+        expect(
+          (impact - board!) * 10,
+          inInclusiveRange(
+            Stamped.impactDelay.inMilliseconds - 20,
+            Stamped.impactDelay.inMilliseconds + 20,
+          ),
+          reason: '$i: 판 숫자 → 도장 닿음',
+        );
+        expect(at['haptic:$i'], impact, reason: '$i: 진동과 도장 소리가 같은 순간');
+        expect(at['say:$word'], impact, reason: '$i: "$word"와 도장 소리가 같은 순간');
         if (i > 1) {
           final prev = KoreanNumbers.count(i - 1);
           expect(
@@ -231,8 +241,15 @@ void main() {
           '${KoreanNumbers.count(q.count)}, ${NumberGameScreen.praise}';
       for (var i = 1; i <= q.count; i++) {
         final line = i == q.count ? finale : KoreanNumbers.count(i);
-        expect(at['say:$line'], at['board:$i'], reason: '$i');
-        expect(at['stamp:$i'], at['board:$i'], reason: '$i');
+        expect(at['say:$line'], at['stamp:$i'], reason: '$i');
+        expect(
+          (at['stamp:$i']! - at['board:$i']!) * 10,
+          inInclusiveRange(
+            Stamped.impactDelay.inMilliseconds - 20,
+            Stamped.impactDelay.inMilliseconds + 20,
+          ),
+          reason: '$i',
+        );
       }
       expect(log, isNot(contains('say:${NumberGameScreen.boardTitle}')));
       // 빠르게: 한 박자가 틀렸을 때보다 짧다
@@ -244,6 +261,66 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await settle(t, 3000);
     });
+
+    for (final firstTry in [true, false]) {
+      testWidgets(
+        '${firstTry ? '한 번에' : '힌트 뒤'} 맞히면: 보기 버튼이 다 사라진 뒤 숫자판이 뜨고, '
+        '판 숫자는 사과 위 도장과 같은 순간 바뀐다',
+        (t) async {
+          await setSize(t, const Size(844, 390));
+          final s = await makeState(TimedAudio(<String>[], sayMs: 250));
+          final seed = seedWithCount(3);
+          final q = NumberQuestion.generate(Stages.number[0], Random(seed));
+          await t.pumpWidget(
+            wrap(s, NumberGameScreen(stageId: 1, random: Random(seed))),
+          );
+          await settle(t, 900);
+          if (!firstTry) {
+            await t.tap(choiceButton('${q.choices.firstWhere((c) => c != q.count)}'));
+            await settle(t, 9000);
+            expect(find.byType(CountBoard), findsNothing);
+          }
+          double choicesOpacity() => t
+              .widget<FadeTransition>(
+                find
+                    .descendant(
+                      of: find.byKey(NumberGameScreen.choicesKey),
+                      matching: find.byType(FadeTransition),
+                    )
+                    .first,
+              )
+              .opacity
+              .value;
+          expect(choicesOpacity(), 1);
+          await t.tap(choiceButton('${q.count}'));
+          var boardSeen = false;
+          var lastStamps = 0;
+          int? lastBoard;
+          for (var step = 0; step < 300; step++) {
+            await t.pump(const Duration(milliseconds: 10));
+            final board = boardNumber(t);
+            if (board != null && !boardSeen) {
+              boardSeen = true;
+              // 판이 처음 보이는 순간 버튼은 이미 다 사라졌다 (반투명하게 겹치지 않음)
+              expect(choicesOpacity(), 0, reason: '판이 뜰 때 버튼은 다 사라짐');
+            }
+            final stamps = stampedCount(t);
+            if (board != lastBoard || stamps != lastStamps) {
+              // 도장 수와 판 숫자는 늘 같은 화면에서 같이 바뀐다
+              if (board != null && board > 0) {
+                expect(stamps, board, reason: '도장 $stamps, 판 $board');
+              }
+              lastBoard = board;
+              lastStamps = stamps;
+            }
+          }
+          expect(boardSeen, isTrue);
+          expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox());
+          await settle(t, 3000);
+        },
+      );
+    }
 
     testWidgets('정답 숫자판에는 큰 숫자와 "셋! 정말 잘했어요!"가 보인다', (t) async {
       await setSize(t, const Size(1280, 800));

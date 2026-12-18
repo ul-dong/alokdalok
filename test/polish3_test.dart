@@ -113,7 +113,14 @@ void main() {
           matching: find.text(NumberGameScreen.boardTitle),
         ),
       );
-      final number = t.getRect(find.byKey(CountBoard.numberKey));
+      // 숫자가 내려앉는 중(크게 나타났다 줄어듦)이 아닐 때 잰다
+      var number = t.getRect(find.byKey(CountBoard.numberKey));
+      for (var i = 0; i < 60; i++) {
+        await t.pump(const Duration(milliseconds: 10));
+        final now = t.getRect(find.byKey(CountBoard.numberKey));
+        if (now == number) break;
+        number = now;
+      }
       expect(title.bottom, lessThanOrEqualTo(number.top + 1));
       await close(t);
     });
