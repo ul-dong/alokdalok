@@ -272,15 +272,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app\'s voice is AI-generated speech (Supertonic by Supertone), not a real person\'s voice.';
 
   @override
-  String get settings_offlineReady => 'Offline use: ready';
+  String get settings_offlineReady => 'You can play without the internet.';
 
   @override
   String settings_offlineLoading(int percent) {
-    return 'Offline use: downloading $percent%';
+    return 'Getting ready to play offline ($percent%). Keep the app open on Wi-Fi for a little while.';
   }
 
   @override
-  String get settings_offlineUnavailable => 'Offline use: not available';
+  String get settings_offlineUnavailable =>
+      'In this browser, you can play only while connected to the internet.';
 
   @override
   String get bag_title => 'My bag';

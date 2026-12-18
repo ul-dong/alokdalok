@@ -262,15 +262,15 @@ class AppLocalizationsKo extends AppLocalizations {
       '앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.';
 
   @override
-  String get settings_offlineReady => '오프라인 사용 준비: 완료';
+  String get settings_offlineReady => '인터넷 없이도 놀 수 있어요.';
 
   @override
   String settings_offlineLoading(int percent) {
-    return '오프라인 사용 준비: 받는 중 $percent%';
+    return '인터넷 없이 놀 준비 중이에요 ($percent%). 와이파이에서 앱을 잠시 열어 두세요.';
   }
 
   @override
-  String get settings_offlineUnavailable => '오프라인 사용 준비: 사용 불가';
+  String get settings_offlineUnavailable => '이 브라우저에서는 인터넷이 연결돼 있을 때만 놀 수 있어요.';
 
   @override
   String get bag_title => '내 가방';

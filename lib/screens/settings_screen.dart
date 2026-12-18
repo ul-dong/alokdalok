@@ -1286,6 +1286,19 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
   }
 }
 
+/// 오프라인 상태 줄 앞 간격 (웹에서 줄이 있을 때만)
+class _OfflineRow extends StatelessWidget {
+  const _OfflineRow();
+
+  @override
+  Widget build(BuildContext context) => kIsWeb
+      ? const Padding(
+          padding: EdgeInsets.only(top: Gaps.md),
+          child: OfflineStatusNote(),
+        )
+      : const SizedBox.shrink();
+}
+
 /// '부모님께' 안내. 길게 누르면 아래에 눈 지킴이 진단 칸이 열린다 (숨은 칸, 다시 길게 누르면 닫힘).
 class _ParentNotes extends StatefulWidget {
   const _ParentNotes();
@@ -1317,11 +1330,11 @@ class _ParentNotesState extends State<_ParentNotes> {
               // Supertonic(OpenRAIL-M)은 기계가 만든 소리임을 밝히라고 한다 → 부모님 화면에만 글자로
               context.l10n.settings_note6,
             ]),
-            // 웹: 오프라인 사용 준비 (글자만)
-            const OfflineStatusNote(),
           ],
         ),
       ),
+      // 웹: 인터넷 없이 놀 준비 상태 (고정 안내와 따로, 상태마다 아이콘·색)
+      const _OfflineRow(),
       if (_diag) ...[
         const SizedBox(height: Gaps.md),
         const PerfDiagnosticsPanel(),

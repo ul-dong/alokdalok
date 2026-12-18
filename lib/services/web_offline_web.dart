@@ -17,6 +17,7 @@ extension type _Status(JSObject _) implements JSObject {
   external int get total;
   external bool get controlled;
   external JSArray<JSString>? get missing;
+  external String? get error;
 }
 
 /// 웹: web/offline.js 가 알려 주는 서비스 워커 상태
@@ -60,6 +61,7 @@ class WebOffline {
         total: s.total,
         controlled: s.controlled,
         missing: s.missing?.toDart.map((e) => e.toDart).toList(),
+        debugError: s.error,
       );
     } catch (_) {
       return const OfflineStatus(OfflineState.unavailable);

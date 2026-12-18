@@ -48,6 +48,16 @@ void main() {
     expect(build()['version'], isNot(first));
   });
 
+  test('Flutter 기본 워커 자리에는 스스로 등록을 지우는 작은 워커를 둔다 (목록에는 넣지 않음)', () {
+    write('index.html', '처음');
+    write('flutter_service_worker.js', '');
+    final list = build();
+    expect(list['files'], isNot(contains('flutter_service_worker.js')));
+    final stub = File('${dir.path}/flutter_service_worker.js').readAsStringSync();
+    expect(stub, contains('self.registration.unregister()'));
+    expect(stub, isNot(contains('navigate(')));
+  });
+
   test('워커는 모든 캐시를 뒤지지 않는다 (버전 섞임 방지)', () {
     final sw = File('web/offline_sw.js').readAsStringSync();
     expect(sw, isNot(contains('caches.match(')));

@@ -1,8 +1,12 @@
 // 알록달록 꼬마 놀이터 - 오프라인 서비스 워커
 // - 워커마다 자기 빌드 번호(BUILD)를 알고, 자기 캐시(alokdalok-<번호>)만 쓴다. 다른 버전과 섞이지 않는다.
-// - 설치할 때는 앱 뼈대(offline_files.json 에서 녹음 음성을 뺀 것)만 담는다. 기기에 이미 있는 파일은
-//   내용(SHA-256)이 같으면 새 캐시로 옮겨 담고, 바뀐 것만 네트워크에서 받는다. 중간에 끊기면 다음에 열 때 이어서 받는다.
+// - 설치(install)는 작게: 앱이 뜨는 데 꼭 필요한 뼈대(SHELL: index.html·main.dart.js·CanvasKit·글꼴 등)만
+//   네트워크에서 받는다. 기기에 이미 있는 파일은 내용(SHA-256)이 같으면 새 캐시로 옮겨 담고, 바뀐 것만 받는다.
+//   설치는 절대 예외를 던지지 않는다: 파일 하나가 끝내 실패해도 건너뛰고(화면에 'offline-error'로 알림),
+//   빠진 것은 워커가 켜진 뒤 채우기(fill)가 다시 받는다. 목록을 못 받거나 다른 빌드 것이어도 마찬가지.
 //   한 번에 [PARALLEL]개씩만 받고, 서버가 바쁘다(5xx·429)거나 네트워크가 끊기면 1·2·4초 쉬었다가 세 번까지 다시 받는다.
+// - 뼈대가 아닌 나머지(MediaPipe 눈 지킴이 모델, 효과음 등)는 워커가 켜진 뒤 화면이 부탁하면('fill',
+//   web/offline.js) [PARALLEL]개씩 천천히 받는다. 한 번에 하나의 채우기만 돈다. 끊기면 다음에 열 때 이어서.
 // - 녹음 음성(assets/assets/voice/<언어>/, 2,500개쯤)은 설치 때 받지 않는다. 앱이 줄을 세워 받으면
 //   (lib/services/prefetch_queue.dart, 지금 놀이·지금 언어 먼저) 워커는 지나가는 파일을 확인(SHA-256)해 캐시에 담는다.
 //   예전 버전 캐시에 같은 내용이 있으면 설치 때 옮겨 담는다(네트워크 없이). 그래서 같은 파일을 두 번 받지 않는다.
@@ -37,7 +41,11 @@ function legacyVoice(url) {
   return new URL(url.pathname.replace(LEGACY_VOICE, '/assets/assets/voice/ko/' + m[1]), url.origin);
 }
 
+// crypto.subtle 이 없는 브라우저(https 가 아닌 주소 등)에서는 내용 확인을 건너뛴다 (null = 모름)
+const CAN_HASH = !!(self.crypto && self.crypto.subtle && self.crypto.subtle.digest);
+
 async function sha256(res) {
+  if (!CAN_HASH) return null;
   const sum = await crypto.subtle.digest('SHA-256', await res.arrayBuffer());
   return Array.from(new Uint8Array(sum), (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -46,7 +54,9 @@ async function sha256(res) {
 async function holds(cache, url, hash) {
   try {
     const hit = await cache.match(url, { ignoreVary: true });
-    return !!hit && (await sha256(hit)) === hash;
+    if (!hit) return false;
+    const sum = await sha256(hit);
+    return sum === null || sum === hash;
   } catch (e) {
     return false;
   }
@@ -74,7 +84,8 @@ async function download(cache, url, hash) {
       break;
     }
     const copy = res.clone();
-    if ((await sha256(res)) !== hash) {
+    const sum = await sha256(res);
+    if (sum !== null && sum !== hash) {
       error = new Error('내용이 목록과 다름 (배포 중?)');
       if (mode === 'reload') break;
       mode = 'reload';
@@ -116,63 +127,144 @@ async function fetchList() {
   throw error;
 }
 
-async function install() {
-  const list = await fetchList();
-  // 배포 중간이라 목록이 다른 빌드 것이면 그만두고, 다음에 열 때 다시 한다.
-  if (list.version !== BUILD) throw new Error('목록 버전이 다름: ' + list.version + ' / ' + BUILD);
+// 앱이 뜨는 데 꼭 필요한 뼈대인지. 녹음·MediaPipe(눈 지킴이, 23MB)·효과음·라이선스 글은 켜진 뒤에 받는다.
+const LATER = /^(assets\/assets\/voice\/|assets\/assets\/audio\/|mediapipe\/|assets\/NOTICES$|privacy\.html$|eye_worker\.js$)/;
+const isShell = (f) => !LATER.test(f);
 
-  const cache = await caches.open(CACHE);
-  await cache.put(LIST_KEY, new Response(JSON.stringify(list)));
-  listLoaded = null;
-  const others = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE).reverse();
-  const olds = await Promise.all(others.map((k) => caches.open(k)));
-  const all = list.files.map((f, i) => [new URL(f, self.registration.scope).href, list.sha256[i], f]);
-  const core = all.filter(([, , f]) => !f.startsWith(VOICE));
-  const voices = all.filter(([, , f]) => f.startsWith(VOICE));
-
-  // 예전 캐시에 같은 내용이 있으면 옮겨 담는다 (네트워크 없이)
-  async function reuse(url, hash) {
-    for (const old of olds) {
-      if (!(await holds(old, url, hash))) continue;
-      const hit = await old.match(url, { ignoreVary: true });
-      if (!hit) continue;
-      await cache.put(url, hit);
-      return true;
+// 열린 화면들에 실패를 알린다 (개발자 모드 ?debug=1 에서 보인다). 알리기도 실패하면 그만.
+async function report(phase, error) {
+  try {
+    const message = String((error && error.message) || error);
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      c.postMessage({ type: 'offline-error', phase, message });
     }
-    return false;
+  } catch (e) {
+    // 알릴 화면이 없음
   }
+}
 
-  async function store([url, hash]) {
-    if (await holds(cache, url, hash)) return; // 끊긴 설치가 이미 담아 둔 것
-    if (await reuse(url, hash)) return;
-    await download(cache, url, hash);
-  }
-
-  // 한꺼번에 메모리에 올리지 않게 몇 개씩만. 하나라도 끝내 실패하면 멈추고, 담은 것은 다음 설치가 이어 쓴다.
+// [PARALLEL]개씩 [work]를 돌린다. 실패는 모아 돌려준다 (던지지 않음).
+async function each(items, work) {
   let next = 0;
-  let failed = null;
+  const failures = [];
   await Promise.all(Array.from({ length: PARALLEL }, async () => {
-    while (!failed && next < core.length) {
+    while (next < items.length) {
+      const item = items[next++];
       try {
-        await store(core[next++]);
+        await work(item);
       } catch (e) {
-        failed = failed || e;
+        failures.push(e);
       }
     }
   }));
-  if (failed) throw failed;
+  return failures;
+}
 
-  // 녹음 음성: 예전 캐시에 있던 것만 옮긴다. 없는 것은 앱이 받을 때 담는다.
-  if (olds.length) {
-    const have = new Set((await cache.keys()).map((r) => r.url));
-    for (const [url, hash] of voices) {
-      if (!have.has(url)) await reuse(url, hash);
-    }
+// 목록을 받아 이 버전 캐시에 적는다. 다른 빌드 것이면(배포 중) 적지 않고 null.
+async function loadList() {
+  const list = await fetchList();
+  if (list.version !== BUILD) {
+    throw new Error('목록 버전이 다름: ' + list.version + ' / ' + BUILD);
+  }
+  await (await caches.open(CACHE)).put(LIST_KEY, new Response(JSON.stringify(list)));
+  listLoaded = null;
+  return list;
+}
+
+// 예전 캐시에 같은 내용이 있으면 옮겨 담는다 (네트워크 없이)
+async function reuseFrom(olds, cache, url, hash) {
+  for (const old of olds) {
+    if (!(await holds(old, url, hash))) continue;
+    const hit = await old.match(url, { ignoreVary: true });
+    if (!hit) continue;
+    await cache.put(url, hit);
+    return true;
+  }
+  return false;
+}
+
+async function install() {
+  let list;
+  try {
+    list = await loadList();
+  } catch (e) {
+    // 목록이 없으면 담을 것도 없다. 워커는 그대로 켜지고(네트워크로만 동작), 채우기가 다시 해 본다.
+    await report('install', e);
+    return;
+  }
+  const cache = await caches.open(CACHE);
+  const others = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE).reverse();
+  const olds = await Promise.all(others.map((k) => caches.open(k)));
+  const all = list.files.map((f, i) => [new URL(f, self.registration.scope).href, list.sha256[i], f]);
+  const shell = all.filter(([, , f]) => isShell(f));
+  const later = all.filter(([, , f]) => !isShell(f));
+
+  // 뼈대: 이미 담긴 것 → 예전 캐시 → 네트워크. 하나가 실패해도 나머지는 계속 담는다.
+  const failures = await each(shell, async ([url, hash]) => {
+    if (await holds(cache, url, hash)) return; // 끊긴 설치가 이미 담아 둔 것
+    if (await reuseFrom(olds, cache, url, hash)) return;
+    await download(cache, url, hash);
+  });
+  if (failures.length) {
+    await report('install', failures.length + '개 못 담음 (켜진 뒤 다시): ' + failures[0]);
   }
 
-  // 설치하는 동안 예전 워커가 이 캐시를 지웠을 수 있다. 빠진 것이 있으면 설치를 실패시킨다.
-  const have = new Set((await (await caches.open(CACHE)).keys()).map((r) => r.url));
-  if (!core.every(([url]) => have.has(url))) throw new Error('담은 파일이 지워짐');
+  // 나머지(녹음 포함): 예전 캐시에 있던 것만 옮긴다 (네트워크 없이). 없는 것은 켜진 뒤 받는다.
+  if (olds.length) {
+    const have = new Set((await cache.keys()).map((r) => r.url));
+    for (const [url, hash] of later) {
+      if (have.has(url)) continue;
+      try {
+        await reuseFrom(olds, cache, url, hash);
+      } catch (e) {
+        // 옮기지 못한 것은 다시 받으면 된다
+      }
+    }
+  }
+}
+
+// 켜진 뒤 채우기: 녹음이 아닌 파일 중 캐시에 없는 것을 [PARALLEL]개씩 받는다.
+// 녹음은 앱의 받기 줄(최대 4개)이 받고 워커는 지나가는 것을 담는다 (두 번 받지 않게).
+let filling = null;
+
+function fill() {
+  return filling || (filling = (async () => {
+    try {
+      let files = await fileList();
+      if (!files) {
+        try {
+          await loadList();
+        } catch (e) {
+          // 다른 빌드의 목록: 새 버전이 배포됐다. 업데이트를 확인하고 이 워커는 네트워크로만 동작한다.
+          await report('fill', e);
+          try {
+            await self.registration.update();
+          } catch (e2) {
+            // 다음에 열 때
+          }
+          return;
+        }
+        files = await fileList();
+        if (!files) return;
+      }
+      const cache = await caches.open(CACHE);
+      const have = new Set((await cache.keys()).map((r) => r.url));
+      const scope = self.registration.scope;
+      const todo = [];
+      for (const [url, hash] of files) {
+        if (have.has(url) || url.slice(scope.length).startsWith(VOICE)) continue;
+        todo.push([url, hash]);
+      }
+      // 뼈대에서 빠진 것을 먼저
+      todo.sort((a, b) => isShell(b[0].slice(scope.length)) - isShell(a[0].slice(scope.length)));
+      const failures = await each(todo, ([url, hash]) => download(cache, url, hash));
+      if (failures.length) await report('fill', failures.length + '개 못 받음 (다음에 다시): ' + failures[0]);
+    } catch (e) {
+      await report('fill', e);
+    } finally {
+      filling = null;
+    }
+  })());
 }
 
 // 화면이 묻는 오프라인 준비 상태: 앱 뼈대 + [locale] 언어 녹음 중 몇 개를 담았는지, 빠진 녹음 주소(scope 기준)
@@ -197,6 +289,10 @@ async function status(locale) {
 
 self.addEventListener('message', (event) => {
   const data = event.data || {};
+  if (data.type === 'fill') {
+    if (READY) event.waitUntil(fill());
+    return;
+  }
   const port = event.ports && event.ports[0];
   if (data.type !== 'status' || !port) return;
   event.waitUntil((async () => {
@@ -216,7 +312,8 @@ async function keep(url, res) {
     const hash = files && files.get(url);
     if (!hash) return;
     const copy = res.clone();
-    if ((await sha256(res)) !== hash) return; // 배포 중이라 다른 버전 파일
+    const sum = await sha256(res);
+    if (sum !== null && sum !== hash) return; // 배포 중이라 다른 버전 파일
     await (await caches.open(CACHE)).put(url, copy);
   } catch (e) {
     // 캐시에 못 담아도 화면은 이미 받았다
@@ -282,14 +379,23 @@ let firstInstall = false;
 self.addEventListener('install', (event) => {
   if (!READY) return;
   firstInstall = !self.registration.active;
-  event.waitUntil(install().then(() => self.skipWaiting()));
+  // install() 은 던지지 않지만, 혹시 모를 예외도 설치 실패로 번지지 않게 삼킨다
+  event.waitUntil(
+    install()
+      .catch((e) => report('install', e))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
   if (!READY) return;
   event.waitUntil((async () => {
-    await pinOpenClients();
-    await sweep();
+    try {
+      await pinOpenClients();
+      await sweep();
+    } catch (e) {
+      await report('activate', e);
+    }
     // 처음 깔릴 때만 이미 열린 화면을 맡는다. 업데이트 때 맡지 않던 화면은 다른 버전일 수 있다.
     if (firstInstall) await self.clients.claim();
   })());

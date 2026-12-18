@@ -40,5 +40,17 @@ if source.count("'__BUILD__'") != 1:
 with open(os.path.join(root, "offline_sw.js"), "w", encoding="utf-8") as f:
     f.write(source.replace("'__BUILD__'", f"'{version}'"))
 
+# Flutter 기본 워커(--pwa-strategy=none 이면 빈 파일): 예전 배포에서 이 워커가 등록된 기기가 업데이트를 확인하면
+# 스스로 등록을 지우게 한다. 화면을 새로고침시키지는 않는다 (우리 워커는 web/offline.js 가 따로 등록한다).
+FLUTTER_SW_STUB = """'use strict';
+// 알록달록: Flutter 기본 서비스 워커는 쓰지 않는다 (오프라인은 offline_sw.js). 남은 등록을 스스로 지운다.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.registration.unregister().catch(() => {}));
+});
+"""
+with open(os.path.join(root, "flutter_service_worker.js"), "w", encoding="utf-8") as f:
+    f.write(FLUTTER_SW_STUB)
+
 mediapipe = sum(f.startswith("mediapipe/") for f in files)
 print(f"오프라인 목록: 파일 {len(files)}개, {size / 1e6:.1f}MB (MediaPipe {mediapipe}개), 버전 {version}")

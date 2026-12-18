@@ -12,6 +12,7 @@ class OfflineStatus {
     this.total = 0,
     this.controlled = false,
     this.missing,
+    this.debugError,
   });
 
   final OfflineState state;
@@ -22,6 +23,9 @@ class OfflineStatus {
 
   /// 워커 캐시에 아직 없는 지금 언어 녹음 (assets/... 주소). 모르면 null
   final List<String>? missing;
+
+  /// 개발자 모드(?debug=1)에서만: 마지막 서비스 워커 등록 실패 ("단계: 오류 메시지"). 평소에는 null
+  final String? debugError;
 
   /// 받는 중 몇 % (0~99)
   int get percent =>

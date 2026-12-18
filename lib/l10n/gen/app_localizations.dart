@@ -563,19 +563,19 @@ abstract class AppLocalizations {
   /// No description provided for @settings_offlineReady.
   ///
   /// In ko, this message translates to:
-  /// **'오프라인 사용 준비: 완료'**
+  /// **'인터넷 없이도 놀 수 있어요.'**
   String get settings_offlineReady;
 
   /// No description provided for @settings_offlineLoading.
   ///
   /// In ko, this message translates to:
-  /// **'오프라인 사용 준비: 받는 중 {percent}%'**
+  /// **'인터넷 없이 놀 준비 중이에요 ({percent}%). 와이파이에서 앱을 잠시 열어 두세요.'**
   String settings_offlineLoading(int percent);
 
   /// No description provided for @settings_offlineUnavailable.
   ///
   /// In ko, this message translates to:
-  /// **'오프라인 사용 준비: 사용 불가'**
+  /// **'이 브라우저에서는 인터넷이 연결돼 있을 때만 놀 수 있어요.'**
   String get settings_offlineUnavailable;
 
   /// No description provided for @bag_title.

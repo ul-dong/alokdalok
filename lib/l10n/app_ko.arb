@@ -129,14 +129,14 @@
   "settings_note4": "한 판은 5문제(약 1~2분)입니다.",
   "settings_note5": "눈 지킴이를 켜면 앞카메라 영상을 이 기기 안에서만 살펴보고, 저장하거나 보내지 않습니다.",
   "settings_note6": "앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.",
-  "settings_offlineReady": "오프라인 사용 준비: 완료",
-  "settings_offlineLoading": "오프라인 사용 준비: 받는 중 {percent}%",
+  "settings_offlineReady": "인터넷 없이도 놀 수 있어요.",
+  "settings_offlineLoading": "인터넷 없이 놀 준비 중이에요 ({percent}%). 와이파이에서 앱을 잠시 열어 두세요.",
   "@settings_offlineLoading": {
     "placeholders": {
       "percent": {"type": "int"}
     }
   },
-  "settings_offlineUnavailable": "오프라인 사용 준비: 사용 불가",
+  "settings_offlineUnavailable": "이 브라우저에서는 인터넷이 연결돼 있을 때만 놀 수 있어요.",
   "bag_title": "내 가방",
   "common_coins": "코인",
   "common_stars": "별",
