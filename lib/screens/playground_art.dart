@@ -46,36 +46,55 @@ class PlaygroundBackgroundPainter extends CustomPainter {
   static const twoRowGround = .34;
 
   static const _bands = [
-    Color(0xFFFFA79B),
-    Color(0xFFFFCB8A),
-    Color(0xFFFFE698),
-    Color(0xFFB5E3A5),
-    Color(0xFF9FD0F7),
-    Color(0xFFC9BAF5),
+    Color(0xFFFF8E84),
+    Color(0xFFFFBE6B),
+    Color(0xFFFFE36E),
+    Color(0xFF9FE08A),
+    Color(0xFF7CC4FF),
+    Color(0xFFC3B2FF),
   ];
 
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
     final g = h * groundLevel;
-    c.drawRect(Offset.zero & s, paper(Palette.skyTop));
+    // 맑은 파란 하늘 (시안3)
+    c.drawRect(
+      Offset.zero & s,
+      Paint()
+        ..shader = Palette.skyGradient.createShader(
+          Rect.fromLTWH(0, 0, w, g + h * .1),
+        ),
+    );
 
-    // 해: 오른쪽 위 모서리에 걸린 큰 동그라미
+    // 해: 오른쪽 위 모서리에 걸린 큰 동그라미 + 옅은 햇무리
     final sun = Offset(w * .97, h * .02);
-    c.drawCircle(sun, h * .3, paper(const Color(0xFFDFF2FD)));
-    c.drawCircle(sun, h * .2, paper(const Color(0xFFFFD75E)));
+    c.drawCircle(
+      sun,
+      h * .34,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFFBE0).withValues(alpha: .9),
+            const Color(0xFFFFF6C4).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: sun, radius: h * .34)),
+    );
+    c.drawCircle(sun, h * .2, paper(const Color(0xFFF5B800)));
+    c.drawCircle(sun, h * .2 - 2.5, paper(const Color(0xFFFFE25C)));
 
     // 무지개: 언덕 뒤에서 떠오르는 색종이 띠
     final o = Offset(w * (twoRows ? .155 : .47), g + h * .08);
+    final skyAt = Palette.skyMid;
     final r = twoRows ? min(w * .125, g * .75) : min(w * .3, g * .92);
     for (var i = 0; i < _bands.length; i++) {
       c.drawCircle(
         o,
         r * (1 - i * .085),
-        paper(Color.lerp(_bands[i], Palette.skyTop, .35)!),
+        paper(Color.lerp(_bands[i], skyAt, .2)!),
       );
     }
-    c.drawCircle(o, r * (1 - _bands.length * .085), paper(Palette.skyTop));
+    c.drawCircle(o, r * (1 - _bands.length * .085), paper(skyAt));
 
     if (!twoRows) {
       paperCloud(c, Offset(w * .13, g * .5), h * .055);
@@ -83,9 +102,9 @@ class PlaygroundBackgroundPainter extends CustomPainter {
     }
 
     for (final (top, amp, phase, color) in [
-      (g - h * .04, h * .05, 2.4, const Color(0xFFD6F0BD)),
-      (g + h * .06, h * .045, .4, const Color(0xFFBCE59F)),
-      (g + h * .2, h * .03, 2.0, const Color(0xFFA6DA87)),
+      (g - h * .04, h * .05, 2.4, const Color(0xFFBDEBA3)),
+      (g + h * .06, h * .045, .4, const Color(0xFF98DE79)),
+      (g + h * .2, h * .03, 2.0, const Color(0xFF7FD763)),
     ]) {
       paperHill(c, s, top: top, amp: amp, phase: phase, color: color);
     }
@@ -105,9 +124,9 @@ class PlayItemPainter extends CustomPainter {
   const PlayItemPainter(this.kind);
   final GameKind kind;
 
-  static const _red = Color(0xFFF4594B);
-  static const _yellow = Color(0xFFFFCB3D);
-  static const _blue = Color(0xFF3A8FEF);
+  static const _red = Color(0xFFFF5E57);
+  static const _yellow = Color(0xFFFFC629);
+  static const _blue = Color(0xFF3D8BFF);
   static const _green = Color(0xFF36B37E);
   static const _purple = Color(0xFF8A63F0);
 

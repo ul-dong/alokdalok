@@ -20,7 +20,7 @@ class AppIconPainter extends CustomPainter {
   final bool drawBackground;
 
   /// 배경 단색 (res/values/ic_launcher_background.xml 과 같은 값)
-  static const background = Palette.playShape; // #4DA3FF
+  static const background = Color(0xFF4DA3FF); // 앱 아이콘 하늘색 (시안3 색 바꾸기와 상관없이 그대로)
 
   /// 안드로이드 어댑티브 전경 배율. 런처가 108dp 중 가운데 72dp 만 보여 주므로,
   /// 72/108 로 줄이면 잘린 뒤에 레거시 아이콘과 똑같은 크기로 보인다.

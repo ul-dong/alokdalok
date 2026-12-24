@@ -371,17 +371,19 @@ class PageArrow extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
-            decoration: const BoxDecoration(
-              color: Palette.yellow,
+            decoration: Raised.box(
+              Palette.yellow,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
-              ],
+              edge: Palette.yellowDeep,
+              line: Raised.yellowLine,
             ),
             child: Icon(
               forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
               size: size * .6,
-              color: Palette.text,
+              color: Colors.white,
+              shadows: const [
+                Shadow(color: Raised.yellowLine, offset: Offset(0, 2)),
+              ],
             ),
           ),
         ),

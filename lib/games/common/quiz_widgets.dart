@@ -230,30 +230,33 @@ class QuizTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = min(width, height) * .2;
-    final borderColor = glow
-        ? Palette.yellow
+    final face = done ? const Color(0xFFE6F9EF) : color;
+    // 보기 칸 바탕이 연한 중립색이면 흰 단추처럼 맑은 하늘색 테두리
+    final plain = face == Palette.inset || face == Palette.panel;
+    final line = glow
+        ? Palette.yellowDeep
         : selected
-        ? Palette.pink
+        ? const Color(0xFFE5537A)
         : done
-        ? Palette.mint
-        : color;
+        ? const Color(0xFF2DBA93)
+        : plain
+        ? Raised.whiteLine
+        : Raised.lineOf(face);
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       width: width,
       height: height,
       padding: EdgeInsets.all(min(width, height) * .03),
-      decoration: BoxDecoration(
-        color: done ? const Color(0xFFE9F7EF) : color,
-        borderRadius: BorderRadius.circular(r),
-        border: Border.all(color: borderColor, width: glow || selected ? 6 : 4),
-        boxShadow: [
-          const BoxShadow(
-            color: Palette.panelEdge,
-            offset: Offset(0, Depth.edge),
-          ),
-          if (glow) const BoxShadow(color: Color(0x88FFD45C), spreadRadius: 5),
+      decoration: Raised.box(
+        face,
+        radius: r,
+        line: line,
+        edge: plain ? Raised.whiteEdge : null,
+        lineWidth: glow || selected ? 6 : 4,
+        extra: [
+          if (glow) const BoxShadow(color: Color(0x99FFD45C), spreadRadius: 7),
           if (selected)
-            const BoxShadow(color: Color(0x66F59AB5), spreadRadius: 5),
+            const BoxShadow(color: Color(0x66FF8FA0), spreadRadius: 6),
         ],
       ),
       child: AnimatedOpacity(

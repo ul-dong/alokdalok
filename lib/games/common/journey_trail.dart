@@ -39,7 +39,8 @@ class JourneyTrail extends StatelessWidget {
       builder: (context, c) {
         final w = c.maxWidth, h = c.maxHeight;
         // 낮은 화면에서는 길 칸 위(문제 카드 아래 여백)까지 조금 올라와 크게 선다
-        final riderH = h * .92 + max(0.0, 100 - h) * .3;
+        // 탈것은 친구가 작게 타므로(모든 탈것 공통 배율) 길 칸보다 조금 크게 세운다
+        final riderH = h * (riding ? 1.08 : .92) + max(0.0, 100 - h) * .3;
         final riderW = riding ? riderH * 1.5 : riderH / 1.2;
         final goalW = h * .9;
         final startX = riderW / 2 + 4;
@@ -278,6 +279,7 @@ class _Bubble extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: Palette.panelLine, width: 2),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(height * .4),
           topRight: Radius.circular(height * .4),
@@ -361,7 +363,7 @@ class _RoadPainter extends CustomPainter {
       h,
       Radius.circular(h * .19),
     );
-    c.drawRRect(road, Paint()..color = const Color(0xFFFFF3D6));
+    c.drawRRect(road, Paint()..color = const Color(0xFFFFF0BE));
     // 지나온 길은 진하게
     final passedTo = xFor(min(done, total));
     c.drawRRect(
@@ -372,11 +374,11 @@ class _RoadPainter extends CustomPainter {
         h - 4,
         Radius.circular(h * .17),
       ),
-      Paint()..color = const Color(0xFFFFDD7D),
+      Paint()..color = const Color(0xFFFFD95C),
     );
     // 가운데 점선
     final dash = Paint()
-      ..color = const Color(0xFFEFDDB0)
+      ..color = const Color(0xFFF2CE6A)
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
     final midY = (roadTop + h) / 2;

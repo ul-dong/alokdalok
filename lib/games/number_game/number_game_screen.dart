@@ -479,9 +479,10 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                         final cellW =
                             (cc.maxWidth - gap * (perRow - 1)) / perRow;
                         // 줄 높이를 다 쓰되, 너무 길쭉하지 않게
+                        // 시안3: 둥근 네모 단추 (너무 길쭉하지 않게)
                         final bh = min(
                           (cc.maxHeight - gap * (rows - 1)) / rows,
-                          cellW * 1.5,
+                          cellW * 1.2,
                         );
                         Widget button(int ch) => AnimatedOpacity(
                           duration: const Duration(milliseconds: 300),
@@ -489,7 +490,18 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                           child: PillButton(
                             key: _choiceKeys.putIfAbsent(ch, GlobalKey.new),
                             height: bh,
-                            color: Palette.inset,
+                            radius: min(cellW, bh) * .24,
+                            // 시안3: 숫자 색의 밝은 파스텔 볼록 단추
+                            color: Color.lerp(
+                              NumberColors.of(ch),
+                              Colors.white,
+                              .66,
+                            )!,
+                            edge: Color.lerp(
+                              NumberColors.of(ch),
+                              Colors.white,
+                              .25,
+                            )!,
                             sound: null,
                             semanticLabel: '$ch',
                             enabled: !round.isDisabled(ch),

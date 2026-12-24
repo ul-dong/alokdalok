@@ -99,17 +99,19 @@ class _ListenAgainButtonState extends State<ListenAgainButton> {
       child: Container(
         width: widget.size,
         height: widget.size,
-        decoration: const BoxDecoration(
-          color: Palette.yellow,
+        decoration: Raised.box(
+          Palette.yellow,
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
-          ],
+          edge: Palette.yellowDeep,
+          line: Raised.yellowLine,
         ),
         child: Icon(
           Icons.volume_up_rounded,
           size: widget.size * .55,
-          color: Palette.text,
+          color: Colors.white,
+          shadows: const [
+            Shadow(color: Raised.yellowLine, offset: Offset(0, 1.5)),
+          ],
         ),
       ),
     ),

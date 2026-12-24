@@ -229,18 +229,19 @@ class _StageCard extends StatelessWidget {
           : context.l10n.stage_cardLocked(id),
       child: Container(
         padding: const EdgeInsets.fromLTRB(Gaps.sm, Gaps.sm, Gaps.sm, Gaps.md),
-        decoration: BoxDecoration(
-          color: face,
-          borderRadius: BorderRadius.circular(Radii.xl),
-          border: Border.all(
-            color: highlight ? Palette.yellow : Colors.white,
-            width: highlight ? 5 : 3,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: highlight ? Palette.yellowDeep : Palette.panelEdge,
-              offset: const Offset(0, Depth.edge),
-            ),
+        decoration: Raised.box(
+          face,
+          radius: Radii.xl,
+          line: highlight
+              ? Palette.yellowDeep
+              : open
+              ? null
+              : const Color(0xFFA9BBD2),
+          edge: open ? null : const Color(0xFFCAD7E8),
+          lineWidth: highlight ? 5 : 3.5,
+          extra: [
+            if (highlight)
+              const BoxShadow(color: Color(0x88FFE25C), spreadRadius: 6),
           ],
         ),
         child: Column(

@@ -42,10 +42,11 @@ class _DiceButtonState extends State<DiceButton> {
       child: Container(
         width: s,
         height: s,
-        decoration: BoxDecoration(
-          color: Palette.yellow,
+        decoration: Raised.box(
+          Palette.yellow,
           shape: BoxShape.circle,
-          boxShadow: Depth.raised(Palette.yellowDeep),
+          edge: Palette.yellowDeep,
+          line: Raised.yellowLine,
         ),
         padding: EdgeInsets.all(s * .17),
         child: TweenAnimationBuilder<double>(

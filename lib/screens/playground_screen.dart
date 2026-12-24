@@ -307,11 +307,7 @@ class RideNameTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: height,
     padding: EdgeInsets.fromLTRB(height * .14, 0, height * .28, 0),
-    decoration: BoxDecoration(
-      color: kind.color,
-      borderRadius: BorderRadius.circular(height / 2),
-      boxShadow: Depth.flat(Depth.edgeOf(kind.color)),
-    ),
+    decoration: Raised.box(kind.color, radius: height / 2, depth: 5),
     child: FitBox(
       child: Row(
         mainAxisSize: MainAxisSize.min,

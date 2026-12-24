@@ -132,16 +132,7 @@ class _HoldToConfirmState extends State<HoldToConfirm>
               child: Container(
                 width: widget.size,
                 height: widget.size,
-                decoration: BoxDecoration(
-                  color: widget.color,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color.lerp(widget.color, Colors.black, .15)!,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
+                decoration: Raised.box(widget.color, shape: BoxShape.circle),
                 child: Icon(
                   widget.icon,
                   size: widget.size * .6,

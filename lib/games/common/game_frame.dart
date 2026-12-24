@@ -169,6 +169,8 @@ class _GameFrameState extends State<GameFrame> {
                                         icon: Icons.pause_rounded,
                                         label: context.l10n.game_pause,
                                         size: 58,
+                                        // 시안3: 초록 볼록 단추
+                                        color: const Color(0xFF8EE07A),
                                         onTap: () {
                                           state.audio.stopVoice();
                                           _setPaused(true);
@@ -204,10 +206,14 @@ class _GameFrameState extends State<GameFrame> {
                                     builder: (context, c) {
                                       // 아래쪽은 골인 지점까지 가는 길, 위쪽은 문제 카드
                                       // (낮은 화면일수록 길을 낮춰 보기를 크게)
-                                      final trailH = (c.maxHeight * .22).clamp(
-                                        54.0,
-                                        140.0,
-                                      );
+                                      // 탈것을 타면 탈것과 친구가 잘 보이게 길을 더 높게
+                                      final riding = state.ride != null;
+                                      final trailH =
+                                          (c.maxHeight * (riding ? .3 : .22))
+                                              .clamp(
+                                                riding ? 64.0 : 54.0,
+                                                riding ? 180.0 : 140.0,
+                                              );
                                       return Column(
                                         children: [
                                           Expanded(child: widget.card),
@@ -315,11 +321,7 @@ class _BigChoice extends StatelessWidget {
         Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            boxShadow: Depth.raised(Depth.edgeOf(color)),
-          ),
+          decoration: Raised.box(color, shape: BoxShape.circle),
           child: Icon(icon, size: size * .58, color: Palette.text),
         ),
         const SizedBox(height: Gaps.sm + 2),

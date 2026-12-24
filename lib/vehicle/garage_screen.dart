@@ -174,13 +174,12 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
           onTap: () => _pickVehicle(state, m),
           semanticLabel: m.name,
           child: Container(
-            decoration: BoxDecoration(
-              color: Palette.panel,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: m.id == vehicleId ? Palette.yellow : Colors.white,
-                width: 4,
-              ),
+            decoration: Raised.box(
+              Palette.panel,
+              radius: 16,
+              depth: 5,
+              line: m.id == vehicleId ? Palette.yellowDeep : null,
+              lineWidth: m.id == vehicleId ? 4 : Raised.line,
             ),
             child: CustomPaint(
               painter: VehiclePainter(
@@ -548,13 +547,12 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
     child: Container(
       width: cell,
       height: cell,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(cell * .25),
-        border: Border.all(
-          color: k == kind ? Palette.pink : Palette.panelEdge,
-          width: k == kind ? 4 : 2,
-        ),
+      decoration: Raised.box(
+        Colors.white,
+        radius: cell * .25,
+        depth: 5,
+        line: k == kind ? const Color(0xFFE5537A) : null,
+        lineWidth: k == kind ? 4 : Raised.line,
       ),
       child: StickerIcon(kind: k, color: color, size: cell * .9),
     ),
@@ -573,13 +571,12 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
         child: Container(
           width: cell * .86,
           height: cell * .86,
-          decoration: BoxDecoration(
-            color: col,
+          decoration: Raised.box(
+            col,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: col == color ? Palette.text : Colors.white,
-              width: 3,
-            ),
+            depth: 4,
+            line: col == color ? Palette.text : null,
+            lineWidth: col == color ? 4 : Raised.line,
           ),
         ),
       ),
@@ -758,13 +755,12 @@ class _PaintChip extends StatelessWidget {
     child: Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: selected ? Palette.pink : Palette.panelEdge,
-          width: selected ? 4 : 2,
-        ),
+      decoration: Raised.box(
+        Colors.white,
+        radius: 16,
+        depth: 5,
+        line: selected ? const Color(0xFFE5537A) : null,
+        lineWidth: selected ? 4 : Raised.line,
       ),
       child: Stack(
         alignment: Alignment.center,

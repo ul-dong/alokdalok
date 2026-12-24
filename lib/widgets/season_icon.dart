@@ -23,10 +23,10 @@ class SeasonIcon extends StatelessWidget {
 
   /// 단계 카드 바탕에 아주 옅게 까는 계절 색
   static Color tintOf(Season s) => switch (s) {
-    Season.spring => const Color(0xFFFFF3F5),
-    Season.summer => const Color(0xFFFFF8E1),
-    Season.autumn => const Color(0xFFFFF1E6),
-    Season.winter => const Color(0xFFEFF7FD),
+    Season.spring => const Color(0xFFFFD3DE),
+    Season.summer => const Color(0xFFFFE98A),
+    Season.autumn => const Color(0xFFFFCFA0),
+    Season.winter => const Color(0xFFC4E6FF),
   };
 
   @override

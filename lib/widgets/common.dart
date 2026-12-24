@@ -155,23 +155,54 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// 눌렸을 때 모든 버튼이 똑같이 반응하게: 살짝 작아지며 두께만큼 아래로 내려간다.
+/// 눌렸을 때 모든 버튼이 똑같이 반응하게: 윗면이 두께([Depth.press])만큼 아래로 가라앉고,
+/// 아래 두께는 그만큼 줄어든다 (원래 두께 아랫선 밑으로 내려간 부분을 잘라 낸다).
+/// [sink]가 false면(누르면 이름을 말하는 물건) 예전처럼 살짝 작아지며 조금만 내려간다.
 class PressDown extends StatelessWidget {
-  const PressDown({super.key, required this.down, required this.child});
+  const PressDown({
+    super.key,
+    required this.down,
+    required this.child,
+    this.sink = true,
+  });
   final bool down;
   final Widget child;
+  final bool sink;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: down ? 1 : 0),
-    duration: const Duration(milliseconds: 90),
+    duration: const Duration(milliseconds: 80),
     curve: Curves.easeOut,
-    builder: (_, t, child) => Transform.translate(
-      offset: Offset(0, Depth.press * t),
-      child: Transform.scale(scale: 1 - .05 * t, child: child),
-    ),
+    builder: (_, t, child) {
+      if (!sink) {
+        return Transform.translate(
+          offset: Offset(0, 3 * t),
+          child: Transform.scale(scale: 1 - .05 * t, child: child),
+        );
+      }
+      final moved = Transform.translate(
+        offset: Offset(0, Depth.press * t),
+        child: child,
+      );
+      return t == 0
+          ? moved
+          : ClipRect(clipper: const _BelowEdgeClipper(), child: moved);
+    },
     child: child,
   );
+}
+
+/// 단추 칸 아래로 두께([Depth.edge])까지만 보이게 자른다 (옆·위는 넉넉히 둔다: 빛나는 테두리 등)
+class _BelowEdgeClipper extends CustomClipper<Rect> {
+  const _BelowEdgeClipper();
+
+  @override
+  Rect getClip(Size s) =>
+      Rect.fromLTRB(-200, -200, s.width + 200, s.height + Depth.edge);
+
+  @override
+  bool shouldReclip(_BelowEdgeClipper old) => false;
 }
 
 /// 놀이 화면의 물건(세는 물건, 견본 그림)을 누르면 이름을 말해 준다. (사양 UI 원칙 1)
@@ -213,7 +244,7 @@ class _SayNameState extends State<SayName> {
       onTap: widget.enabled
           ? () => AppScope.read(context).audio.say(widget.name)
           : null,
-      child: PressDown(down: _down, child: widget.child),
+      child: PressDown(down: _down, sink: false, child: widget.child),
     ),
   );
 }
@@ -239,7 +270,12 @@ class CreamCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),
-      boxShadow: Depth.raised(Palette.panelEdge),
+      boxShadow: Depth.raised(Palette.panelEdge, depth: 5),
+    ),
+    // 테두리는 위에 덧그린다 (안쪽 자리를 줄이지 않게)
+    foregroundDecoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: Palette.panelLine, width: 2.5),
     ),
     child: child,
   );
@@ -260,10 +296,14 @@ class PillButton extends StatelessWidget {
     this.enabled = true,
     this.glow = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 22),
+    this.radius,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+
+  /// 모서리 반경 (없으면 알약 모양: 높이의 절반)
+  final double? radius;
   final VoidCallback? onTap;
   final Color color;
   final Color edge;
@@ -287,17 +327,15 @@ class PillButton extends StatelessWidget {
         height: height,
         alignment: width != null ? Alignment.center : null,
         padding: padding,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(
-            color: glow ? Palette.yellow : color,
-            width: glow ? 5 : 3,
-          ),
-          boxShadow: [
-            BoxShadow(color: edge, offset: const Offset(0, Depth.edge)),
+        decoration: Raised.box(
+          color,
+          radius: radius ?? height / 2,
+          edge: edge == Palette.panelEdge ? null : edge,
+          line: glow ? Palette.yellowDeep : null,
+          lineWidth: glow ? 5 : Raised.line,
+          extra: [
             if (glow)
-              const BoxShadow(color: Color(0x88FFD45C), spreadRadius: 5),
+              const BoxShadow(color: Color(0x99FFD45C), spreadRadius: 7),
           ],
         ),
         child: width != null ? child : Align(widthFactor: 1, child: child),
@@ -335,14 +373,15 @@ class RoundIconButton extends StatelessWidget {
     child: Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        boxShadow: Depth.raised(
-          color == Palette.panel ? Palette.panelEdge : Depth.edgeOf(color),
-        ),
+      decoration: Raised.box(color, shape: BoxShape.circle),
+      child: Icon(
+        icon,
+        size: size * .48,
+        color: color == Palette.panel ? Palette.text : Colors.white,
+        shadows: color == Palette.panel
+            ? null
+            : [Shadow(color: Raised.lineOf(color), offset: const Offset(0, 1.5))],
       ),
-      child: Icon(icon, size: size * .48, color: Palette.text),
     ),
   );
 }
@@ -442,13 +481,9 @@ class _StarPainter extends CustomPainter {
 }
 
 /// 상단 상태 칩(코인·별·발자국·화면 이름)의 공통 모양: 흰 종이 알약 + 얇은 두께
-BoxDecoration chipDecoration({Color color = Palette.panel}) => BoxDecoration(
-  color: color,
-  borderRadius: BorderRadius.circular(100),
-  boxShadow: Depth.raised(
-    color == Palette.panel ? Palette.panelEdge : Depth.edgeOf(color),
-  ),
-);
+/// 시안3: 누르지 않는 정보라 납작하게 (얇은 하늘색 테두리, 두께는 아주 얇게)
+BoxDecoration chipDecoration({Color color = Palette.panel}) =>
+    Raised.info(color: color);
 
 /// 화면 이름표 (놀이터, 숫자 놀이, 꾸미기 상점 …). 모든 화면에서 같은 모양.
 class TitleChip extends StatelessWidget {

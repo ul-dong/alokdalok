@@ -384,7 +384,7 @@ void main() {
     });
   });
 
-  group('꾸미기 상점: 납작한 파스텔 모양', () {
+  group('꾸미기 상점: 시안3 볼록 단추', () {
     for (final size in const [
       Size(568, 320),
       Size(844, 390),
@@ -394,7 +394,7 @@ void main() {
       for (final vehicles in [true]) {
         final name =
             '${size.width.toInt()}x${size.height.toInt()} ${vehicles ? '탈것' : '옷'}';
-        testWidgets('$name: 넘침 없고, 외곽선·두께 그림자 없고, 버튼 60px 이상', (t) async {
+        testWidgets('$name: 넘침 없고, 누르는 칸은 볼록 단추(테두리·아래 두께), 버튼 60px 이상', (t) async {
           t.view.physicalSize = size;
           t.view.devicePixelRatio = 1;
           addTearDown(t.view.reset);
@@ -423,20 +423,23 @@ void main() {
             final box = el.renderObject! as RenderBox;
             expect(box.size.width, greaterThanOrEqualTo(60), reason: '$label');
             expect(box.size.height, greaterThanOrEqualTo(60), reason: '$label');
-            // 버튼 안의 면은 외곽선·아래 두께 그림자 없이 납작하게
-            for (final c
-                in find
-                    .descendant(
-                      of: find.byWidget(el.widget),
-                      matching: find.byType(Container),
-                    )
-                    .evaluate()) {
-              final d = (c.widget as Container).decoration;
-              if (d is BoxDecoration) {
-                expect(d.border, isNull, reason: '$label 외곽선');
-                expect(d.boxShadow, anyOf(isNull, isEmpty), reason: '$label');
-              }
-            }
+            // 시안3: 버튼 바깥 면은 테두리 + 아래 두께가 있는 볼록 단추
+            final raised = find
+                .descendant(
+                  of: find.byWidget(el.widget),
+                  matching: find.byWidgetPredicate((w) {
+                    final d = w is Container
+                        ? w.decoration
+                        : w is AnimatedContainer
+                        ? w.decoration
+                        : null;
+                    return d is BoxDecoration &&
+                        d.border != null &&
+                        (d.boxShadow ?? const []).any((b) => b.offset.dy > 0);
+                  }),
+                )
+                .evaluate();
+            expect(raised, isNotEmpty, reason: '$label 볼록 단추');
           }
           expect(
             find.descendant(of: shop, matching: find.byType(PageArrow)),
@@ -447,7 +450,7 @@ void main() {
       }
     }
 
-    testWidgets('상점 버튼도 누르면 살짝 작아진다', (t) async {
+    testWidgets('상점 버튼도 누르면 아래로 가라앉는다', (t) async {
       t.view.physicalSize = const Size(844, 390);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -464,13 +467,13 @@ void main() {
         find.descendant(of: target, matching: find.byType(PressDown)),
       );
       expect(press.down, isTrue);
-      final scaled = find.descendant(
+      final sunk = find.descendant(
         of: target,
         matching: find.byWidgetPredicate(
-          (w) => w is Transform && w.transform.storage[0] < .99,
+          (w) => w is Transform && w.transform.storage[13] > 1,
         ),
       );
-      expect(scaled, findsWidgets);
+      expect(sunk, findsWidgets);
       await g.up();
       await settle(t, 300);
     });

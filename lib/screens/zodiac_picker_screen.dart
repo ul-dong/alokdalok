@@ -385,17 +385,19 @@ class _TallArrow extends StatelessWidget {
       child: Container(
         width: FriendPager.arrowSize.width,
         height: FriendPager.arrowSize.height,
-        decoration: BoxDecoration(
-          color: Palette.yellow,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          boxShadow: const [
-            BoxShadow(color: Palette.yellowDeep, offset: Offset(0, 5)),
-          ],
+        decoration: Raised.box(
+          Palette.yellow,
+          radius: Radii.lg,
+          edge: Palette.yellowDeep,
+          line: Raised.yellowLine,
         ),
         child: Icon(
           forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
           size: 38,
-          color: Palette.text,
+          color: Colors.white,
+          shadows: const [
+            Shadow(color: Raised.yellowLine, offset: Offset(0, 2)),
+          ],
         ),
       ),
     ),
@@ -410,13 +412,7 @@ class _NamePlate extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     key: ZodiacPickerScreen.namePlateKey,
     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
-    decoration: BoxDecoration(
-      color: Palette.panel,
-      borderRadius: BorderRadius.circular(Radii.lg),
-      boxShadow: const [
-        BoxShadow(color: Palette.panelEdge, offset: Offset(0, 4)),
-      ],
-    ),
+    decoration: Raised.info(radius: Radii.lg),
     // 칸 안에는 이름을 쓰지 않으니, 고른 친구 이름을 여기에 크게 쓴다
     child: FitBox(
       child: Text(
@@ -480,13 +476,13 @@ class ZodiacTile extends StatelessWidget {
     semanticLabel: zodiac.animalName,
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
-        color: selected ? Palette.yellowSoft : Colors.white,
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(
-          color: selected ? Palette.yellow : Palette.panelEdge,
-          width: selected ? 5 : 3,
-        ),
+      decoration: Raised.box(
+        selected ? Palette.yellowSoft : Colors.white,
+        radius: Radii.md,
+        depth: 5,
+        edge: selected ? Palette.yellow : null,
+        line: selected ? Palette.yellowDeep : null,
+        lineWidth: selected ? 5 : Raised.line,
       ),
       padding: const EdgeInsets.all(5),
       // 머리끝(귀·뿔)부터 발끝·꼬리까지 온몸이 칸 안에 들어가게 [body] 영역을 통째로 맞춘다

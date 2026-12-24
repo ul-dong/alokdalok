@@ -226,12 +226,11 @@ class _ChildCard extends StatelessWidget {
           : name,
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-        decoration: BoxDecoration(
-          color: selected ? Palette.yellowSoft : Palette.panel,
-          borderRadius: BorderRadius.circular(Radii.xl),
-          boxShadow: Depth.raised(
-            selected ? Palette.yellowDeep : Palette.panelEdge,
-          ),
+        decoration: Raised.box(
+          selected ? Palette.yellowSoft : Palette.panel,
+          radius: Radii.xl,
+          edge: selected ? Palette.yellow : null,
+          line: selected ? Palette.yellowDeep : null,
         ),
         child: Column(
           children: [
@@ -317,10 +316,11 @@ class _AddCard extends StatelessWidget {
     semanticLabel: context.l10n.children_add,
     child: Container(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-      decoration: BoxDecoration(
-        color: Palette.inset,
-        borderRadius: BorderRadius.circular(Radii.xl),
-        boxShadow: Depth.raised(Palette.panelEdge),
+      decoration: Raised.box(
+        Palette.inset,
+        radius: Radii.xl,
+        edge: Raised.whiteEdge,
+        line: Raised.whiteLine,
       ),
       child: Column(
         children: [

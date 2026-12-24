@@ -50,44 +50,47 @@ class SeasonLook {
   /// 떨어지는 것 색 (null이면 없음)
   final Color? falling;
 
+  /// 시안3: 모든 계절에 같은 맑은 파란 하늘 (위 진하게 → 아래 연하게)
+  static const skyColors = [Color(0xFF5DB8F5), Color(0xFF8FD0FA), Color(0xFFCFEFFF)];
+
   static SeasonLook of(Season s) => switch (s) {
     // 분홍 벚꽃 숲
     Season.spring => const SeasonLook(
-      sky: Color(0xFFC9E9FC),
-      sun: Color(0xFFFFE38A),
-      back: Color(0xFFFFC9D9),
-      backDeep: Color(0xFFF9B3C9),
-      hill: Color(0xFFCFECB2),
-      ground: Color(0xFFA9DD8B),
+      sky: Color(0xFF8FD0FA),
+      sun: Color(0xFFFFE25C),
+      back: Color(0xFFFFC2D6),
+      backDeep: Color(0xFFFFA3C2),
+      hill: Color(0xFFBDEBA3),
+      ground: Color(0xFF8FDE78),
       falling: Color(0xFFFFB3CB),
     ),
     // 바다 물결과 모래 언덕
     Season.summer => const SeasonLook(
-      sky: Color(0xFFA8DEFB),
-      sun: Color(0xFFFFD34F),
-      back: Color(0xFF7CC4F2),
-      backDeep: Color(0xFF5FB0E8),
-      hill: Color(0xFFFFE6AC),
-      ground: Color(0xFF93D67A),
+      sky: Color(0xFF8FD0FA),
+      sun: Color(0xFFFFE25C),
+      back: Color(0xFF4FB3F2),
+      backDeep: Color(0xFF3D9BEA),
+      hill: Color(0xFFFFE49A),
+      ground: Color(0xFF8FDE78),
     ),
     // 단풍 숲
     Season.autumn => const SeasonLook(
-      sky: Color(0xFFFFEBD2),
-      sun: Color(0xFFFFCB6B),
-      back: Color(0xFFFFB877),
-      backDeep: Color(0xFFF59A62),
-      hill: Color(0xFFFFDE94),
-      ground: Color(0xFFCFD284),
-      falling: Color(0xFFF59A62),
+      sky: Color(0xFF8FD0FA),
+      sun: Color(0xFFFFE25C),
+      back: Color(0xFFFFB45E),
+      backDeep: Color(0xFFFF9447),
+      hill: Color(0xFFFFE07A),
+      ground: Color(0xFFB5DC6A),
+      falling: Color(0xFFFF9447),
     ),
     // 소나무 숲과 눈 언덕
     Season.winter => const SeasonLook(
-      sky: Color(0xFFD5E4F8),
-      sun: Color(0xFFFFF0BF),
-      back: Color(0xFF9CC7CF),
-      backDeep: Color(0xFF82B3C0),
-      hill: Color(0xFFF6FAFF),
-      ground: Color(0xFFDCE8F6),
+      sky: Color(0xFF8FD0FA),
+      sun: Color(0xFFFFE25C),
+      back: Color(0xFF6CCB9E),
+      backDeep: Color(0xFF4DB386),
+      hill: Color(0xFFF7FBFF),
+      ground: Color(0xFFE2F0FF),
       falling: Color(0xFFFFFFFF),
     ),
   };
@@ -354,11 +357,32 @@ class _Landscape extends Component {
     final look = game.look;
     final w = s.width, h = s.height;
     final ground = h * game.groundLevel;
-    c.drawRect(Offset.zero & s, paper(look.sky));
-    // 해: 왼쪽 위 모서리에 걸린 큰 동그라미
+    // 맑은 파란 하늘 (시안3)
+    c.drawRect(
+      Offset.zero & s,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: SeasonLook.skyColors,
+          stops: const [0, .45, 1],
+        ).createShader(Offset.zero & Size(w, ground)),
+    );
+    // 해: 왼쪽 위 모서리에 걸린 동그라미 + 옅은 햇무리
     final sun = Offset(w * .05, h * .04);
-    c.drawCircle(sun, h * .36, paper(Color.lerp(look.sky, Colors.white, .5)!));
-    c.drawCircle(sun, h * .25, paper(look.sun));
+    c.drawCircle(
+      sun,
+      h * .4,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFFBE0).withValues(alpha: .9),
+            const Color(0xFFFFF6C4).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: sun, radius: h * .4)),
+    );
+    c.drawCircle(sun, h * .2, paper(const Color(0xFFF5B800)));
+    c.drawCircle(sun, h * .2 - 2.5, paper(look.sun));
 
     final top = ground - h * .2;
     switch (game.season) {
@@ -458,7 +482,7 @@ class _Cloud extends Component {
       canvas,
       Offset(x, y),
       (index == 1 ? 34 : 26) * u,
-      Color.lerp(game.look.sky, Colors.white, .6)!,
+      Colors.white,
     );
   }
 }

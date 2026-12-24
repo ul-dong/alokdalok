@@ -362,10 +362,7 @@ class FlatRoundButton extends StatelessWidget {
     child: Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        color: ShopStyle.surface,
-        shape: BoxShape.circle,
-      ),
+      decoration: Raised.box(ShopStyle.surface, shape: BoxShape.circle, depth: 5),
       child: Icon(icon, size: size * .48, color: Palette.text),
     ),
   );
@@ -499,18 +496,7 @@ class DialogButton extends StatelessWidget {
     child: Container(
       width: 96,
       height: 96,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        boxShadow: flat
-            ? null
-            : [
-                BoxShadow(
-                  color: Color.lerp(color, Colors.black, .15)!,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
+      decoration: Raised.box(color, shape: BoxShape.circle),
       child: Icon(icon, size: 60, color: Colors.white),
     ),
   );
@@ -532,9 +518,12 @@ class ShopStyle {
   static const tabRing = 4.0;
 
   /// 테마 탭 바깥 면
-  static BoxDecoration tab({required bool selected}) => BoxDecoration(
-    color: selected ? tabOnRing : surface,
-    borderRadius: BorderRadius.circular(Radii.md),
+  /// 시안3: 누르는 칸은 모두 볼록 단추 (고른 탭은 노란 테두리)
+  static BoxDecoration tab({required bool selected}) => Raised.box(
+    selected ? tabOnRing : surface,
+    radius: Radii.md,
+    depth: 5,
+    line: selected ? Raised.yellowLine : null,
   );
 
   /// 고른 물건 칸의 둘레 면
@@ -564,13 +553,18 @@ class ShopStyle {
   static const carIcon = Color(0xFFF58C80);
 
   /// 아이템·탈것 칸
-  static BoxDecoration tile({required bool selected}) => BoxDecoration(
-    color: selected ? tileOn : surface,
-    borderRadius: BorderRadius.circular(Radii.lg),
+  static BoxDecoration tile({required bool selected}) => Raised.box(
+    selected ? tileOn : surface,
+    radius: Radii.lg,
+    line: selected ? const Color(0xFFD9506F) : null,
   );
 
   /// 알약 모양 면
-  static BoxDecoration pill(Color color, double height) => BoxDecoration(
+  static BoxDecoration pill(Color color, double height) =>
+      Raised.box(color, radius: height / 2);
+
+  /// 누르지 않는 알약 (가격 배지)
+  static BoxDecoration flatPill(Color color, double height) => BoxDecoration(
     color: color,
     borderRadius: BorderRadius.circular(height / 2),
   );
@@ -628,7 +622,7 @@ class PriceTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: height,
     padding: EdgeInsets.fromLTRB(height * .14, 0, height * .4, 0),
-    decoration: ShopStyle.pill(ShopStyle.priceBg, height),
+    decoration: ShopStyle.flatPill(ShopStyle.priceBg, height),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -676,14 +670,19 @@ class FlatPageArrow extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: const BoxDecoration(
-          color: ShopStyle.yellow,
+        decoration: Raised.box(
+          Palette.yellow,
           shape: BoxShape.circle,
+          edge: Palette.yellowDeep,
+          line: Raised.yellowLine,
         ),
         child: Icon(
           forward ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
           size: size * .58,
-          color: Palette.text,
+          color: Colors.white,
+          shadows: const [
+            Shadow(color: Raised.yellowLine, offset: Offset(0, 2)),
+          ],
         ),
       ),
     ),
