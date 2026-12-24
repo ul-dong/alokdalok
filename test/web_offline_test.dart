@@ -38,6 +38,15 @@ void main() {
     ]);
   });
 
+  test('친구 그림(assets/chars)도 오프라인 목록에 들어간다', () {
+    write('index.html', '처음');
+    write('assets/assets/chars/tiger.webp', '호랑이');
+    write('assets/assets/chars/trex_sit.webp', '티라노');
+    final files = build()['files'] as List;
+    expect(files, contains('assets/assets/chars/tiger.webp'));
+    expect(files, contains('assets/assets/chars/trex_sit.webp'));
+  });
+
   test('워커에 빌드 번호가 들어가고, 내용이 바뀔 때만 번호가 바뀐다', () {
     write('index.html', '처음');
     final first = build()['version'];

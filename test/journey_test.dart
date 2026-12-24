@@ -2,7 +2,6 @@
 // 첫 실행 → 친구·이름 → 홈 → 모든 놀이의 모든 단계(정답·오답) → 결과 → 상점·내 캐릭터 → 탈것 꾸미기
 // → 설정(부모 확인, 백업·복원) → 다시 켜기. 예외·넘침·눌리지 않는 버튼·나갈 수 없는 화면이 있으면 실패한다.
 import 'package:alokdalok/app.dart';
-import 'package:alokdalok/data/item_catalog.dart';
 import 'package:alokdalok/data/vehicles.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
@@ -235,37 +234,10 @@ class Journey {
   }
 
   Future<void> shopAndRide() async {
-    at = '상점 옷';
-    await press(l.home_shop);
-    final items = ItemCatalog.byTheme(OutfitTheme.robot);
-    for (final (i, item) in items.indexed) {
-      await tap(find.byType(ItemTile).at(i));
-      if (!s.owns(item.id)) {
-        await press(l.shop_buyFor(item.price));
-        await press(l.common_no);
-        expect(s.owns(item.id), isFalse);
-        await press(l.shop_buyFor(item.price));
-        await press(l.common_yes);
-      }
-      expect(s.owns(item.id), isTrue, reason: '[$at] ${item.id}');
-      if (s.equipped[item.slot] != item.id) await press(l.shop_putOn);
-      expect(s.equipped[item.slot], item.id);
-      await press(l.shop_takeOff);
-      expect(s.equipped[item.slot], isNull);
-      await press(l.shop_putOn);
-    }
-    at = '상점 테마 넘기기';
-    for (var i = 0; i < 20; i++) {
-      final next = button(l.common_nextPage).hitTestable();
-      if (next.evaluate().isEmpty) break;
-      await tap(next);
-      await tap(find.byType(ItemTile).first);
-    }
-    while (button(l.common_prevPage).hitTestable().evaluate().isNotEmpty) {
-      await press(l.common_prevPage);
-    }
+    // 옷 상점은 닫았다 (2026-12-24): 상점은 바로 탈것
     at = '상점 탈것';
-    await press(l.shop_vehicles);
+    await press(l.home_shop);
+    expect(find.byType(ItemTile), findsNothing);
     final v = Vehicles.all.firstWhere((v) => v.price > 0);
     await tap(find.byType(GoodsTile).at(Vehicles.all.indexOf(v)));
     if (!s.ownsVehicle(v.id)) {
@@ -299,13 +271,11 @@ class Journey {
 
     at = '내 캐릭터';
     await press(l.home_character);
-    await tap(find.byType(ItemTile).first);
-    await tap(find.byType(ItemTile).first);
+    expect(find.byType(ItemTile), findsNothing);
     await press(l.settings_changeNickname);
     await press(l.common_back);
     await press(l.character_changeFriend);
     await press(l.settings_change);
-    await press(l.shop_vehicles);
     await press(l.character_getOff);
     expect(s.ride, isNull);
     await press(l.character_ride);

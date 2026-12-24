@@ -11,7 +11,6 @@ import 'package:alokdalok/character/zodiac.dart';
 import 'package:alokdalok/data/item_catalog.dart';
 import 'package:alokdalok/games/common/journey_trail.dart';
 import 'package:alokdalok/screens/bag_screen.dart';
-import 'package:alokdalok/shop/item_widgets.dart';
 import 'package:alokdalok/data/game_kinds.dart';
 import 'package:alokdalok/games/match_game/match_game_screen.dart';
 import 'package:alokdalok/games/number_game/number_game_screen.dart';
@@ -672,23 +671,6 @@ void main() {
       expect(audioOf(s).spoken.last, '시소!');
     });
 
-    testWidgets('내 캐릭터 화면에서 옷을 누르면 옷 이름을 말한다', (t) async {
-      await setSize(t, const Size(844, 390));
-      final s = await makeState();
-      await s.purchase('ribbon_pink');
-      await t.pumpWidget(wrap(s, const CharacterScreen()));
-      await settle(t);
-      await t.tap(pressable('공주'));
-      await settle(t, 300);
-      await t.tap(
-        find.byWidgetPredicate(
-          (w) => w is Pressable && (w.semanticLabel ?? '').startsWith('분홍 리본'),
-        ),
-      );
-      await settle(t, 300);
-      expect(audioOf(s).spoken.last, '분홍 리본');
-    });
-
     test('새 화면에서 하는 말은 모두 녹음 조각으로 나뉜다', () {
       final lines = VoiceLines.all();
       final pack = VoicePack({
@@ -902,86 +884,6 @@ void main() {
       );
     });
 
-    for (final size in sizes) {
-      testWidgets('상점·내 캐릭터 물건 칸은 줄마다 양 끝이 맞고 한 쪽에 다 들어간다 (${nameOf(size)})', (
-        t,
-      ) async {
-        await setSize(t, size);
-        final s = await makeState();
-        for (var i = 0; i < 80; i++) {
-          await s.rewardCorrect(firstTry: true);
-        }
-        for (final i in ItemCatalog.byTheme(OutfitTheme.robot)) {
-          await s.purchase(i.id);
-        }
-        final most = OutfitTheme.values
-            .map((th) => ItemCatalog.byTheme(th).length)
-            .reduce(max);
-        for (final page in const [ShopScreen(), CharacterScreen()]) {
-          await t.pumpWidget(wrap(s, page));
-          await settle(t);
-          expect(t.takeException(), isNull);
-          final tiles = find.byType(ItemTile);
-          expect(
-            tiles,
-            findsNWidgets(ItemCatalog.byTheme(OutfitTheme.robot).length),
-            reason: '$page',
-          );
-          final rects = [
-            for (final e in tiles.evaluate())
-              t.getRect(find.byWidget(e.widget)),
-          ];
-          for (final rect in rects) {
-            expect(rect.width, greaterThanOrEqualTo(72));
-            expect(rect.height, greaterThanOrEqualTo(72));
-            expect(rect.height, closeTo(rects.first.height, 1));
-          }
-          // 모든 칸의 너비가 같고, 줄마다 가운데가 같다 (3+2면 아랫줄은 가운데로)
-          for (final rect in rects) {
-            expect(rect.width, closeTo(rects.first.width, 1));
-          }
-          final rows = <int, List<Rect>>{};
-          for (final rect in rects) {
-            rows.putIfAbsent(rect.top.round(), () => []).add(rect);
-          }
-          final firstRow = rows.values.first;
-          final middle = (firstRow.first.left + firstRow.last.right) / 2;
-          for (final row in rows.values) {
-            expect((row.first.left + row.last.right) / 2, closeTo(middle, 1));
-            expect(firstRow.length - row.length, inInclusiveRange(0, 1));
-          }
-          // 옷 그림은 늘 정사각형이고 칸 안에 잘리지 않고 들어간다
-          for (final e in tiles.evaluate()) {
-            final art = t.getSize(
-              find.descendant(
-                of: find.byWidget(e.widget),
-                matching: find.byType(ItemThumb),
-              ),
-            );
-            expect(art.width, closeTo(art.height, 1.5));
-          }
-          // 가장 많은 테마도 화살표 없이 한 쪽에 들어간다
-          final grid = find.ancestor(
-            of: tiles.first,
-            matching: find.byType(PagedGrid),
-          );
-          final plan = PagedGrid.plan(
-            area: t.getSize(grid.first),
-            count: most,
-            minCellWidth: GoodsShelf.minWidth,
-            minCellHeight: GoodsShelf.minHeight,
-            maxCellWidth: GoodsShelf.maxWidth,
-            maxCellHeight: GoodsShelf.maxHeight,
-            arrowSize: GoodsShelf.arrowSize,
-            gap: GoodsShelf.gap,
-            balanced: true,
-          );
-          expect(plan.paged, isFalse, reason: '$page $plan');
-          await t.pumpWidget(const SizedBox());
-        }
-      });
-    }
-
     test('칸 모양을 고정하면 정사각형으로 나온다', () {
       final p = PagedGrid.plan(
         area: const Size(470, 280),
@@ -995,39 +897,6 @@ void main() {
       expect(p.cellWidth, greaterThan(120), reason: '두 줄로 크게');
     });
 
-    testWidgets('상점 테마 탭: 고른 탭은 진한 노랑 둘레와 노랑 면으로 구별된다', (t) async {
-      await setSize(t, const Size(844, 390));
-      final s = await makeState();
-      await t.pumpWidget(wrap(s, const ShopScreen()));
-      await settle(t);
-      BoxDecoration outer(String label) =>
-          t
-                  .widget<AnimatedContainer>(
-                    find.descendant(
-                      of: pressable(label),
-                      matching: find.byType(AnimatedContainer),
-                    ),
-                  )
-                  .decoration!
-              as BoxDecoration;
-      expect(outer('로봇').color, ShopStyle.tabOnRing);
-      expect(outer('공주').color, ShopStyle.surface);
-      await t.tap(pressable('공주'));
-      await settle(t, 400);
-      expect(outer('공주').color, ShopStyle.tabOnRing);
-      expect(outer('로봇').color, ShopStyle.surface);
-      // 둘레 안쪽 면도 고른 탭만 노랑
-      final faces = find.descendant(
-        of: pressable('공주'),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is Container &&
-              w.decoration is BoxDecoration &&
-              (w.decoration! as BoxDecoration).color == ShopStyle.tabOn,
-        ),
-      );
-      expect(faces, findsOneWidget);
-    });
   });
 
   group('친구 고르기 (한 쪽에 6마리)', () {

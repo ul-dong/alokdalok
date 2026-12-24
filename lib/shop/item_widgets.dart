@@ -285,7 +285,7 @@ class DressingPage extends StatelessWidget {
     required this.top,
     required this.stage,
     required this.action,
-    required this.tabs,
+    this.tabs,
     required this.shelf,
   });
 
@@ -294,7 +294,9 @@ class DressingPage extends StatelessWidget {
   /// 쓸 수 있는 자리를 받아 내 친구(또는 탈것)를 그린다
   final Widget Function(BuildContext context, Size area) stage;
   final Widget action;
-  final Widget tabs;
+
+  /// 물건 칸 위의 탭 (없으면 물건 칸이 그 자리까지 쓴다)
+  final Widget? tabs;
   final Widget shelf;
 
   /// 왼쪽에 선 내 친구의 크기
@@ -329,8 +331,7 @@ class DressingPage extends StatelessWidget {
           flex: 6,
           child: Column(
             children: [
-              tabs,
-              const SizedBox(height: 10),
+              if (tabs case final tabs?) ...[tabs, const SizedBox(height: 10)],
               Expanded(child: shelf),
             ],
           ),

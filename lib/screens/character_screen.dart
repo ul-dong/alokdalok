@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../character/character_view.dart';
 import '../character/zodiac.dart';
+import '../core/features.dart';
 import '../core/palette.dart';
 import '../data/item_catalog.dart';
 import '../data/vehicles.dart';
@@ -16,7 +17,8 @@ import 'nickname_screen.dart';
 import 'zodiac_picker_screen.dart';
 import '../widgets/poke_character.dart';
 
-/// 내 캐릭터 (가로): 왼쪽에 내 친구와 이름·동물 바꾸기, 오른쪽에 가진 아이템 입고 벗기.
+/// 내 캐릭터 (가로): 왼쪽에 내 친구와 이름·동물 바꾸기, 오른쪽에 내 탈것
+/// (옷 입고 벗기는 옷 상점과 함께 닫음: [kWearablesOpen]).
 class CharacterScreen extends StatefulWidget {
   const CharacterScreen({super.key});
 
@@ -28,7 +30,8 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
   @override
   String get musicTrack => 'shop';
 
-  OutfitTheme? theme = OutfitTheme.robot;
+  // 옷 상점을 닫았으면(kWearablesOpen) 내 탈것만 보여 준다
+  OutfitTheme? theme = kWearablesOpen ? OutfitTheme.robot : null;
   int cheer = 0;
 
   @override
@@ -50,14 +53,15 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
             onTap: () => Navigator.of(context).pop(),
           ),
           const Spacer(),
-          FlatRoundButton(
-            icon: Icons.refresh_rounded,
-            label: context.l10n.character_resetOutfit,
-            onTap: () {
-              state.resetOutfit();
-              setState(() => cheer++);
-            },
-          ),
+          if (kWearablesOpen)
+            FlatRoundButton(
+              icon: Icons.refresh_rounded,
+              label: context.l10n.character_resetOutfit,
+              onTap: () {
+                state.resetOutfit();
+                setState(() => cheer++);
+              },
+            ),
         ],
       ),
       stage: (context, area) => PokeCharacter(
@@ -97,10 +101,12 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
           ),
         ],
       ),
-      tabs: ThemeTabs(
-        selected: theme,
-        onSelect: (t) => setState(() => theme = t),
-      ),
+      tabs: kWearablesOpen
+          ? ThemeTabs(
+              selected: theme,
+              onSelect: (t) => setState(() => theme = t),
+            )
+          : null,
       shelf: vehicleTab
           ? _VehicleShelf(
               vehicles: myVehicles,

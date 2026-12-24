@@ -22,6 +22,7 @@ import 'package:alokdalok/games/number_game/number_game_screen.dart';
 import 'package:alokdalok/games/number_game/number_round.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/game_state.dart';
+import 'package:alokdalok/services/save_data.dart';
 import 'package:alokdalok/services/storage_service.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
 import 'package:alokdalok/widgets/common.dart';
@@ -334,75 +335,44 @@ void main() {
 
   testWidgets('상점: 확인 후 구매, 코인 부족하면 구매 버튼 대신 안내', (t) async {
     await setSize(t, const Size(844, 390));
-    final s = await makeState();
+    final storage = MemoryStorage()
+      ..raw = (SaveData.initial()
+            ..nicknameChosen = true
+            ..coins = 20)
+          .encode();
+    final s = GameState(storage: storage, audio: RecordingAudio());
+    await s.load();
     await t.pumpWidget(wrap(s, const ShopScreen()));
     await settle(t);
+    // 옷 상점은 닫았다: 처음부터 탈것, 테마 탭 없음
+    expect(find.byType(ThemeTabs), findsNothing);
 
-    // 공주 탭 → 분홍 리본(10코인) 선택 → 사기 → 확인
-    await t.tap(pressable('공주'));
+    // 열기구(20코인) 선택 → 사기 → 확인
+    await t.tap(pressable('열기구, 코인 20개'));
     await settle(t, 300);
-    await t.tap(pressable('분홍 리본, 코인 10개'));
-    await settle(t, 300);
-    await t.tap(pressable('코인 10개로 사기'));
+    await t.tap(pressable('코인 20개로 사기'));
     await settle(t, 400);
-    expect(find.text('10개로 살까요?'), findsOneWidget);
+    expect(find.text('20개로 살까요?'), findsOneWidget);
     await t.tap(pressable('아니요'));
     await settle(t, 400);
-    expect(s.owns('ribbon_pink'), isFalse, reason: '취소하면 사지 않음');
+    expect(s.ownsVehicle('balloon'), isFalse, reason: '취소하면 사지 않음');
 
-    await t.tap(pressable('코인 10개로 사기'));
-    await settle(t, 400);
-    await t.tap(pressable('네'));
-    await settle(t, 400);
-    expect(s.owns('ribbon_pink'), isTrue);
-    expect(s.coins, 0);
-
-    // 이제 코인이 0 → 왕관 선택 시 구매 버튼 없음
-    await t.tap(pressable('반짝 왕관, 코인 30개'));
-    await settle(t, 300);
-    expect(pressable('코인 30개로 사기'), findsNothing);
-    expect(find.textContaining('놀이하면서 코인을 모아요'), findsOneWidget);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('상점: 탈것 탭에서 자동차를 사서 타고, 테마 탭은 화살표로 넘긴다', (t) async {
-    await setSize(t, const Size(844, 390));
-    final s = await makeState();
-    for (var i = 0; i < 20; i++) {
-      await s.rewardCorrect(firstTry: true);
-    }
-    await t.pumpWidget(wrap(s, const ShopScreen()));
-    await settle(t);
-    for (final label in ['탈것', '로봇', '공주']) {
-      expect(pressable(label), findsOneWidget, reason: label);
-    }
-    // 뒤쪽 테마는 큰 화살표로 한 쪽씩 넘겨서 본다 (옆으로 밀기 없음)
-    final tabs = find.byType(ThemeTabs);
-    for (var i = 0; i < 10 && pressable('발레리나').evaluate().isEmpty; i++) {
-      await t.tap(find.descendant(of: tabs, matching: pressable('다음 쪽')));
-      await settle(t, 300);
-    }
-    expect(pressable('발레리나'), findsOneWidget);
-    await t.tap(pressable('발레리나'));
-    await settle(t, 300);
-    expect(pressable('발레 튀튀, 코인 40개'), findsOneWidget);
-    for (var i = 0; i < 10 && pressable('탈것').evaluate().isEmpty; i++) {
-      await t.tap(find.descendant(of: tabs, matching: pressable('앞 쪽')));
-      await settle(t, 300);
-    }
-    await t.tap(pressable('탈것'));
-    await settle(t, 300);
-    await t.tap(pressable('자동차, 코인 40개'));
-    await settle(t, 300);
-    await t.tap(pressable('코인 40개로 사기'));
+    await t.tap(pressable('코인 20개로 사기'));
     await settle(t, 400);
     await t.tap(pressable('네'));
     await settle(t, 600);
-    expect(s.ownsVehicle('car'), isTrue);
+    expect(s.ownsVehicle('balloon'), isTrue);
+    expect(s.coins, 0);
     expect(s.ride, isNull, reason: '사고 나서 "탑승!"을 눌러야 탄다');
     await t.tap(pressable('탑승!'));
     await settle(t, 400);
-    expect(s.ride, 'car');
+    expect(s.ride, 'balloon');
+
+    // 이제 코인이 0 → 자동차 선택 시 구매 버튼 없음
+    await t.tap(pressable('자동차, 코인 40개'));
+    await settle(t, 300);
+    expect(pressable('코인 40개로 사기'), findsNothing);
+    expect(find.textContaining('놀이하면서 코인을 모아요'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

@@ -15,7 +15,6 @@ import 'package:alokdalok/services/voice_lines.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/widgets/paged_grid.dart';
 import 'package:alokdalok/widgets/poke_character.dart';
-import 'package:alokdalok/shop/item_widgets.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
 import 'package:alokdalok/widgets/live_transform.dart';
 import 'package:flutter/material.dart';
@@ -391,7 +390,8 @@ void main() {
       Size(844, 390),
       Size(1280, 800),
     ]) {
-      for (final vehicles in [false, true]) {
+      // 옷 상점은 닫았다 (kWearablesOpen): 탈것만
+      for (final vehicles in [true]) {
         final name =
             '${size.width.toInt()}x${size.height.toInt()} ${vehicles ? '탈것' : '옷'}';
         testWidgets('$name: 넘침 없고, 외곽선·두께 그림자 없고, 버튼 60px 이상', (t) async {
@@ -439,10 +439,6 @@ void main() {
             }
           }
           expect(
-            find.descendant(of: shop, matching: find.byType(FlatPageArrow)),
-            findsWidgets,
-          );
-          expect(
             find.descendant(of: shop, matching: find.byType(PageArrow)),
             findsNothing,
           );
@@ -458,7 +454,9 @@ void main() {
       final s = await makeState();
       await t.pumpWidget(wrap(s, const ShopScreen()));
       await settle(t);
-      final target = pressable('공주');
+      final target = find.byWidgetPredicate(
+        (w) => w is Pressable && (w.semanticLabel ?? '').startsWith('자동차'),
+      );
       final g = await t.startGesture(t.getCenter(target));
       await t.pump(const Duration(milliseconds: 120));
       await t.pump(const Duration(milliseconds: 100));

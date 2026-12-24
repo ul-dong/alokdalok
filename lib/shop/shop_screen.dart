@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../character/character_view.dart';
 import '../character/item_thumb.dart';
+import '../core/features.dart';
 import '../core/palette.dart';
 import '../data/item_catalog.dart';
 import '../data/vehicles.dart';
@@ -19,7 +20,7 @@ import '../widgets/common.dart';
 import '../widgets/poke_character.dart';
 import 'item_widgets.dart';
 
-/// 꾸미기 상점. 테마(로봇·공주·소방관·경찰·군인·원시인)와 탈것을 고른다.
+/// 꾸미기 상점. 탈것을 고른다 (옷 테마는 2026-12-24 닫음: [kWearablesOpen]).
 /// 아이템을 누르면 바로 입혀 보고(미리보기), 게임 코인으로만 산다. 광고·뽑기·코인 판매는 없다.
 /// 1회 해금이 있어야 하는 물건(결제 기능이 켜졌을 때만)은 가격 대신 자물쇠만 보이고, 입어 보기도 하지 않는다.
 /// 자물쇠를 누르면 부모 확인 → 부모용 결제 화면이다 (코인으로는 살 수 없다).
@@ -36,7 +37,10 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
   @override
   String get musicTrack => 'shop';
 
-  late OutfitTheme? theme = widget.startWithVehicles ? null : OutfitTheme.robot;
+  // 옷 상점을 닫았으면(kWearablesOpen) 탈것만 판다
+  late OutfitTheme? theme = widget.startWithVehicles || !kWearablesOpen
+      ? null
+      : OutfitTheme.robot;
   Item? selected;
   Vehicle? selectedVehicle;
   int cheer = 0;
@@ -178,14 +182,16 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
               ),
             ),
       action: vehicleTab ? _vehicleAction(state) : _itemAction(state),
-      tabs: ThemeTabs(
-        selected: theme,
-        onSelect: (t) => setState(() {
-          theme = t;
-          selected = null;
-          selectedVehicle = null;
-        }),
-      ),
+      tabs: kWearablesOpen
+          ? ThemeTabs(
+              selected: theme,
+              onSelect: (t) => setState(() {
+                theme = t;
+                selected = null;
+                selectedVehicle = null;
+              }),
+            )
+          : null,
       shelf: vehicleTab ? _vehicleGrid(state) : _itemGrid(state),
     );
   }

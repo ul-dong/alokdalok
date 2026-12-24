@@ -396,8 +396,7 @@ void main() {
       await s.buyVehicle('balloon');
       await t.pumpWidget(wrap(s, const CharacterScreen()));
       await settle(t);
-      await t.tap(pressable('탈것'));
-      await settle(t, 300);
+      // 옷 탭을 닫아서 내 친구 화면은 처음부터 탈것이다
       await t.tap(pressable('기차'));
       await settle(t, 300);
       expect(spoken(s).last, '기차');
@@ -587,8 +586,6 @@ void main() {
         final screen = Offset.zero & size;
         await t.pumpWidget(wrap(s, const CharacterScreen()));
         await settle(t);
-        await t.tap(pressable('탈것'));
-        await settle(t, 300);
         expect(find.byType(PagedGrid), findsWidgets);
         for (final v in Vehicles.all) {
           final r = t.getRect(pressable(v.name));

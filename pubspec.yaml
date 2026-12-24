@@ -72,6 +72,8 @@ flutter:
     - assets/voice/ko/
     - assets/voice/en/
     - assets/licenses/
+    # 친구 그림 (tool/make_char_assets.py 로 만든다): <id>.webp, 앉은 그림 <id>_sit.webp
+    - assets/chars/
   fonts:
     - family: Jua
       fonts:

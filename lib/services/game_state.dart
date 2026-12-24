@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart' show Locale;
 import '../character/nickname.dart';
 import '../character/zodiac.dart';
 import '../core/economy.dart';
+import '../core/features.dart';
 import '../data/item_catalog.dart';
 import '../data/stages.dart';
 import '../data/vehicles.dart';
@@ -497,7 +498,8 @@ class GameState extends ChangeNotifier {
   /// 게임 코인으로만 산다. 현금 결제는 없다.
   Future<PurchaseResult> purchase(String itemId) async {
     final item = ItemCatalog.byId(itemId);
-    if (item == null) return PurchaseResult.unknownItem;
+    // 옷 상점을 닫았다 (kWearablesOpen): 옷은 살 수 없다
+    if (item == null || !kWearablesOpen) return PurchaseResult.unknownItem;
     if (_d.owned.contains(itemId)) return PurchaseResult.alreadyOwned;
     // 해금이 필요한 아이템은 코인이 많아도 살 수 없다 (코인으로 결제 상품을 사는 길은 없다)
     if (itemLocked(itemId)) return PurchaseResult.locked;
@@ -597,7 +599,9 @@ class GameState extends ChangeNotifier {
   /// 가지고 있는 아이템만 장착할 수 있다. 같은 부위의 아이템은 바뀐다.
   Future<bool> equip(String itemId) async {
     final item = ItemCatalog.byId(itemId);
-    if (item == null || !_d.owned.contains(itemId)) return false;
+    if (!kWearablesOpen || item == null || !_d.owned.contains(itemId)) {
+      return false;
+    }
     _d.equipped[item.slot] = itemId;
     await _commit();
     return true;

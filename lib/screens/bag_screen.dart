@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../character/item_thumb.dart';
 import '../core/palette.dart';
-import '../data/item_catalog.dart';
+import '../data/vehicles.dart';
 import '../games/common/scene_game.dart';
 import '../l10n/l10n.dart';
+import '../vehicle/vehicle_painter.dart';
 import '../widgets/common.dart';
 
-/// 내 가방 (가로): 왼쪽에 모은 코인·별, 오른쪽에 가진 아이템.
+/// 내 가방 (가로): 왼쪽에 모은 코인·별, 오른쪽에 가진 탈것.
+/// (옷은 옷 상점과 함께 닫아서 보이지 않는다: `kWearablesOpen`)
 class BagScreen extends StatelessWidget {
   const BagScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final mine = ItemCatalog.all.where((i) => state.owns(i.id)).toList();
+    final mine = Vehicles.all.where((v) => state.ownsVehicle(v.id)).toList();
     return LandscapePage(
       background: const SceneBackground(groundLevel: .92),
       child: Row(
@@ -82,7 +83,7 @@ class BagScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${mine.length} / ${ItemCatalog.all.length}',
+                        '${mine.length} / ${Vehicles.all.length}',
                         style: const TextStyle(
                           fontSize: TextSizes.label,
                           color: Palette.text,
@@ -117,8 +118,13 @@ class BagScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               padding: const EdgeInsets.all(4),
-                              child: FitBox(
-                                child: ItemThumb(item: mine[i], size: 80),
+                              child: CustomPaint(
+                                size: Size.infinite,
+                                painter: VehiclePainter(
+                                  vehicle: mine[i],
+                                  paint: state.paintOf(mine[i].id),
+                                  stickers: state.stickersOf(mine[i].id),
+                                ),
                               ),
                             ),
                           ),

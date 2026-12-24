@@ -148,7 +148,7 @@ void main() {
         final json = jsonDecode(
           store.values[StorageService.keyOf(id)]! as String,
         );
-        expect(json['version'], 11);
+        expect(json['version'], SaveData.currentVersion);
       }
       final again = await _reopen(store);
       for (final id in [2, 3, 1]) {

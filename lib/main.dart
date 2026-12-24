@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'character/friend_art.dart';
 import 'core/credits.dart';
 import 'l10n/l10n.dart';
 import 'services/audio_service.dart';
@@ -43,6 +44,10 @@ Future<void> main() async {
     ),
   );
   await audio.init();
+  // 내 친구 그림(서 있는 그림·앉은 그림)을 미리 풀어 둔다: 첫 화면에서 친구가 비어 보이지 않게.
+  // 웹에서 느리게 받아지면 오래 기다리지 않는다 (풀리는 대로 다시 그린다).
+  await FriendArt.preload([state.zodiac], sit: true)
+      .timeout(const Duration(seconds: 3), onTimeout: () {});
 
   runApp(AlokdalokApp(state: state));
 }

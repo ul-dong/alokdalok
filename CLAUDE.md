@@ -33,7 +33,8 @@ $F analyze
 
 - **화면 크기:** 568×320, 844×390, 1280×800 가로에서 넘침(overflow)이 없어야 한다 (`test/widget_test.dart`의 화면 크기 테스트 + `test_preview` 그림으로 확인). 높이 340 미만이면 전체 축소.
 - **한국어 UI**, 모든 안내는 녹음 음성(`assets/voice`, 문장 조각은 `lib/services/voice_lines.dart`). 새 문장을 넣으면 음성 팩 테스트가 빠진 조각을 알려 준다.
-- **모든 그림은 CustomPainter로 직접 그린다** (이미지 에셋 없음, 기존 캐릭터 모방 금지).
+- **친구와 탈것은 이미지 에셋** (`assets/chars`, `assets/vehicles`), **그 밖의 모든 그림은 CustomPainter로 직접 그린다** (기존 캐릭터 모방 금지). 2026-12-24 사용자 결정. 친구 그림 파일은 `tool/make_char_assets.py`로 만들고(`~/alokdev/tts2-venv/bin/python -I`), 앱에서는 `lib/character/friend_art.dart`(`FriendArt`)로 그린다.
+- **옷 상점은 닫았다** (2026-12-24, `kWearablesOpen = false`): 친구는 옷을 입지 않는다. 산 옷은 저장 v12에서 코인으로 돌려주었다.
 - **수익 규칙** (2026-11-15 사용자 결정, 자세한 것은 `docs/MONETIZATION.md`):
   - 광고 금지 (영구). 광고 SDK·AD_ID 권한도 넣지 않는다.
   - 확률형 뽑기(가챠) 금지 (영구).

@@ -173,7 +173,8 @@ void main() {
       Size(844, 390),
       Size(1280, 800),
     ]) {
-      for (final vehicles in [true, false]) {
+      // 옷 상점은 닫았다 (kWearablesOpen): 탈것만
+      for (final vehicles in [true]) {
         testWidgets('${size.width.toInt()} ${vehicles ? '탈것' : '옷'}', (
           t,
         ) async {

@@ -75,7 +75,7 @@ class SaveData {
        sizeStageCleared = sizeStageCleared ?? {},
        matchStageCleared = matchStageCleared ?? {};
 
-  static const int currentVersion = 11;
+  static const int currentVersion = 12;
 
   String nickname;
 
@@ -338,6 +338,7 @@ class SaveData {
     _v8to9,
     _v9to10,
     _v10to11,
+    _v11to12,
   ];
 
   /// 매번 도는 정리 단계 (버전과 무관, 멱등)
@@ -421,6 +422,31 @@ class SaveData {
   // 버전 10: 한글·셈·시계·동전 놀이가 생겼다(2026-12). 예전 놀이의 진행은 그대로 두고,
   // 새 놀이는 기록 없이 1단계부터.
   static SaveJson _v10to11(SaveJson json) => {...json, 'plays': {}};
+
+  // 버전 11: 친구 그림이 이미지 에셋으로 바뀌고 옷 상점을 닫았다(2026-12-24). 친구는 옷을 입지 않는다.
+  // 가진 옷(모자·옷·신발·장식)은 산 값만큼 코인으로 돌려주고, 가진 옷과 입은 옷을 모두 비운다.
+  // 탈것·색·스티커는 그대로. (예전에 없어진 옷 id는 v2→3에서 이미 돌려주었으니 값 없이 지운다.)
+  // 기기 공통 값(DeviceSettings)처럼 owned·coins가 없는 저장값은 건드리지 않는다.
+  static SaveJson _v11to12(SaveJson json) {
+    final out = {...json};
+    final owned = json['owned'];
+    if (owned is List) {
+      var refund = 0;
+      final keep = <Object?>[];
+      for (final id in owned) {
+        if (id is String && ItemCatalog.exists(id)) {
+          refund += ItemCatalog.byId(id)!.price;
+        } else if (!(id is String && ItemCatalog.retired.containsKey(id))) {
+          keep.add(id);
+        }
+      }
+      out['owned'] = keep;
+      final coins = json['coins'];
+      if (refund > 0 && coins is int) out['coins'] = coins + refund;
+    }
+    if (json.containsKey('equipped')) out['equipped'] = <String, Object?>{};
+    return out;
+  }
 
   /// 없어진 탈것을 [Vehicles.retired]의 새 탈것으로 옮긴다: 가진 탈것, 타는 탈것,
   /// 붙인 스티커(새 탈것에 이미 있으면 합침), 칠한 색, 그 탈것용으로 산 색('paint_x@bicycle').

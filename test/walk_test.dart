@@ -1,5 +1,4 @@
 import 'package:alokdalok/character/character_view.dart';
-import 'package:alokdalok/character/rider_pose.dart';
 import 'package:alokdalok/character/walk_view.dart';
 import 'package:alokdalok/core/slow_clock.dart';
 import 'package:alokdalok/games/common/journey_trail.dart';
@@ -72,7 +71,7 @@ Future<void> pumpMs(WidgetTester t, int ms) async {
 }
 
 void main() {
-  testWidgets('이동 중에는 옆모습으로 걷고, 도착하면 정면으로 돌아온다', (t) async {
+  testWidgets('이동 중에는 정면 그대로 통통 뛰어가고, 도착하면 서 있는 친구로 돌아온다', (t) async {
     final s = await fresh();
     final done = await pumpTrail(t, s);
     expect(find.byType(WalkView), findsNothing);
@@ -89,7 +88,7 @@ void main() {
     expect(find.byType(CharacterView), findsOneWidget);
   });
 
-  testWidgets('걸음 단계가 시간에 따라 바뀌고 앞뒤 발이 번갈아 나간다', (t) async {
+  testWidgets('걸음 단계가 시간에 따라 바뀌고 걸음마다 통통 뛴다', (t) async {
     final s = await fresh();
     final done = await pumpTrail(t, s);
     done.value = 1;
@@ -100,15 +99,13 @@ void main() {
       if (w.evaluate().isNotEmpty) steps.add(t.widget<WalkView>(w).step);
     }
     expect(steps.toSet().length, greaterThan(5));
-    final swings = steps.map(RiderPose.nearFootSwing).toList();
-    expect(swings.any((v) => v > .5), isTrue, reason: '앞쪽 발이 앞으로');
-    expect(swings.any((v) => v < -.5), isTrue, reason: '앞쪽 발이 뒤로');
-    // 몸은 걸음에 맞춰 1~3px 출렁인다 (캐릭터 좌표)
-    final bobs = [for (final f in steps) RiderPose.walkBob(f)];
-    final range =
-        bobs.reduce((a, b) => a > b ? a : b) -
-        bobs.reduce((a, b) => a < b ? a : b);
-    expect(range, inInclusiveRange(1, 3));
+    // 떴다가(높이 hopHeight의 반 넘게) 땅에 거의 닿는다 (캐릭터 좌표)
+    final hops = steps.map(WalkPainter.hop).toList();
+    expect(hops.any((v) => v > WalkPainter.hopHeight / 2), isTrue, reason: '뜬다');
+    expect(hops.any((v) => v < WalkPainter.hopHeight / 4), isTrue, reason: '닿는다');
+    // 좌우로 번갈아 기우뚱
+    final tilts = steps.map(WalkPainter.tilt).toList();
+    expect(tilts.any((v) => v > .02) && tilts.any((v) => v < -.02), isTrue);
     await pumpMs(t, 1200);
   });
 
@@ -143,7 +140,7 @@ void main() {
     await pumpMs(t, 1200);
   });
 
-  testWidgets('움직임 줄이기면 걷기 동작 없이 옆모습으로만 이동한다', (t) async {
+  testWidgets('움직임 줄이기면 뛰지 않고 미끄러지듯 이동한다', (t) async {
     final s = await fresh();
     final done = await pumpTrail(t, s, calm: true);
     done.value = 1;

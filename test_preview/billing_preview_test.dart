@@ -4,7 +4,7 @@
 // shots/billing_unlock_<언어>_<상태>_<폭>.png : 부모용 결제 화면 (ready·pending·offline·done)
 // shots/billing_settings_<언어>_<폭>.png : 설정 맨 위 "전체 놀이 열기" 칸
 // 실행: flutter test test_preview/billing_preview_test.dart --update-goldens
-import 'package:alokdalok/data/item_catalog.dart';
+import 'package:alokdalok/data/vehicles.dart';
 import 'package:alokdalok/l10n/l10n.dart';
 import 'package:alokdalok/screens/settings_screen.dart';
 import 'package:alokdalok/screens/stage_picker.dart';
@@ -32,8 +32,7 @@ Future<GameState> _state(FakeBillingStore store, {SaveData? data}) async {
                   ..coins = 140
                   ..numberStageUnlocked = 5
                   ..numberStageCleared = {1, 2, 3, 4}
-                  ..owned = {'helmet_robot'}
-                  ..equipped = {ItemSlot.head: 'helmet_robot'}
+                  ..owned = {'balloon'}
                   ..keepStages = {'number': 1}))
             .encode();
   final s = GameState(
@@ -91,16 +90,9 @@ void main() {
       final s = await _state(FakeBillingStore());
       await t.pumpWidget(l10nApp(s, const ShopScreen(), 'ko'));
       await _pump(t);
-      for (var i = 0;
-          i < 5 && _pressable(OutfitTheme.princess.label).evaluate().isEmpty;
-          i++) {
-        await t.tap(_pressable('다음 쪽').first);
-        await _pump(t, 4);
-      }
-      await t.tap(_pressable(OutfitTheme.princess.label));
-      await _pump(t);
-      final crown = ItemCatalog.byId('crown_gold')!;
-      await t.tap(_pressable('${crown.name}, 잠겨 있음'));
+      // 옷 상점은 닫았다: 잠긴 탈것(우주선)을 고른 모습
+      final rocket = Vehicles.byId('rocket')!;
+      await t.tap(_pressable('${rocket.name}, 잠겨 있음'));
       await _pump(t);
       expect(t.takeException(), isNull);
       await expectLater(

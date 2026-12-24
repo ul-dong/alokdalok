@@ -1,13 +1,11 @@
-// 골인 길에서 걸어가는 옆모습 미리보기
+// 골인 길에서 정면 그림으로 통통 뛰어가는 미리보기
 // shots/walk_cycle.png  : 24마리 × 걸음 4장면 (0, 1/4, 1/2, 3/4)
-// shots/walk_outfits.png: 옷 입은 친구들의 걸음 4장면
 // shots/walk_game_844.png: 놀이 화면에서 정답을 맞히고 걸어가는 중
 import 'dart:math';
 
 import 'package:alokdalok/character/walk_view.dart';
 import 'package:alokdalok/character/zodiac.dart';
 import 'package:alokdalok/core/app_theme.dart';
-import 'package:alokdalok/data/item_catalog.dart';
 import 'package:alokdalok/games/common/journey_trail.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
@@ -21,14 +19,11 @@ import 'screens_preview_test.dart' show st;
 
 const _frames = [0.0, .25, .5, .75];
 
-Widget _cell(Zodiac z, double step, [Map<ItemSlot, Item> items = const {}]) =>
-    SizedBox(
-      width: 75,
-      height: 90,
-      child: CustomPaint(
-        painter: WalkPainter(zodiac: z, items: items, step: step),
-      ),
-    );
+Widget _cell(Zodiac z, double step) => SizedBox(
+  width: 75,
+  height: 90,
+  child: CustomPaint(painter: WalkPainter(zodiac: z, step: step)),
+);
 
 Widget _sheet(Widget child) => MaterialApp(
   debugShowCheckedModeBanner: false,
@@ -69,7 +64,7 @@ void main() {
       width: 200,
       height: 240,
       child: CustomPaint(
-        painter: WalkPainter(zodiac: z, items: const {}, step: f),
+        painter: WalkPainter(zodiac: z, step: f),
       ),
     );
     await t.pumpWidget(
@@ -111,11 +106,7 @@ void main() {
                         width: 50,
                         height: 48,
                         child: CustomPaint(
-                          painter: WalkPainter(
-                            zodiac: z,
-                            items: const {},
-                            step: f,
-                          ),
+                          painter: WalkPainter(zodiac: z, step: f),
                         ),
                       ),
                   ],
@@ -128,48 +119,6 @@ void main() {
     await expectLater(
       find.byType(RepaintBoundary).first,
       matchesGoldenFile('shots/walk_small.png'),
-    );
-  });
-
-  testWidgets('walk outfits', (t) async {
-    t.view.physicalSize = const Size(1200, 480);
-    t.view.devicePixelRatio = 1;
-    Map<ItemSlot, Item> theme(OutfitTheme th) => {
-      for (final i in ItemCatalog.byTheme(th)) i.slot: i,
-    };
-    final looks = [
-      (Zodiac.tiger, theme(OutfitTheme.fire)),
-      (Zodiac.rabbit, theme(OutfitTheme.princess)),
-      (Zodiac.trex, theme(OutfitTheme.hero)),
-      (Zodiac.monkey, theme(OutfitTheme.chef)),
-      (Zodiac.pig, theme(OutfitTheme.police)),
-      (Zodiac.triceratops, theme(OutfitTheme.astronaut)),
-    ];
-    Widget cell(Zodiac z, double f, Map<ItemSlot, Item> items) => SizedBox(
-      width: 150,
-      height: 160,
-      child: CustomPaint(
-        painter: WalkPainter(zodiac: z, items: items, step: f),
-      ),
-    );
-    await t.pumpWidget(
-      _sheet(
-        Wrap(
-          children: [
-            for (final (z, items) in looks)
-              SizedBox(
-                width: 600,
-                child: Row(
-                  children: [for (final f in _frames) cell(z, f, items)],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-    await expectLater(
-      find.byType(RepaintBoundary).first,
-      matchesGoldenFile('shots/walk_outfits.png'),
     );
   });
 

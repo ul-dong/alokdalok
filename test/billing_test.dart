@@ -158,12 +158,12 @@ void main() {
       expect(jsonDecode(storage.raw!)['keepStages'], isNull);
     });
 
-    test('코인으로 아무 옷·탈것이나 지금처럼 산다', () async {
+    test('코인으로 아무 탈것이나 지금처럼 산다 (옷은 상점을 닫아 살 수 없다)', () async {
       final storage = MemoryStorage()
         ..raw = (SaveData.initial()..coins = 200).encode();
       final s = GameState(storage: storage, audio: RecordingAudio());
       await s.load();
-      expect(await s.purchase('crown_gold'), PurchaseResult.ok);
+      expect(await s.purchase('crown_gold'), PurchaseResult.unknownItem);
       expect(await s.buyVehicle('rocket'), PurchaseResult.ok);
     });
 
@@ -263,30 +263,25 @@ void main() {
       expect(r.total, greaterThan(0));
     });
 
-    test('잠긴 옷·탈것은 코인이 많아도 살 수 없다 (코인 그대로)', () async {
+    test('잠긴 탈것은 코인이 많아도 살 수 없다 (코인 그대로)', () async {
       final d = SaveData.initial()
         ..cameraNoticeSeen = true
         ..coins = Economy.maxCoins;
       final (s, _, _) = await billingState(data: d);
-      expect(await s.purchase('crown_gold'), PurchaseResult.locked);
       expect(await s.buyVehicle('rocket'), PurchaseResult.locked);
       expect(s.coins, Economy.maxCoins);
-      // 무료 범위: 로봇 옷과 열기구
-      expect(await s.purchase('helmet_robot'), PurchaseResult.ok);
+      // 무료 범위: 열기구
       expect(await s.buyVehicle('balloon'), PurchaseResult.ok);
-      expect(s.itemLocked('helmet_robot'), isFalse);
       expect(s.vehicleLocked('balloon'), isFalse);
     });
 
-    test('이미 가진 옷·탈것은 해금과 상관없이 입고 타고 꾸민다', () async {
+    test('이미 가진 탈것은 해금과 상관없이 타고 꾸민다', () async {
       final d = SaveData.initial()
         ..cameraNoticeSeen = true
         ..coins = 100
-        ..owned = {'crown_gold', 'rocket'};
+        ..owned = {'rocket'};
       final (s, _, _) = await billingState(data: d);
-      expect(s.itemLocked('crown_gold'), isFalse);
       expect(s.vehicleLocked('rocket'), isFalse);
-      expect(await s.equip('crown_gold'), isTrue);
       await s.setRide('rocket');
       expect(s.ride, 'rocket');
       expect(await s.buyPaint('rocket', 'paint_red'), PurchaseResult.ok);
@@ -370,7 +365,7 @@ void main() {
     });
 
     for (final size in l10nSizes) {
-      testWidgets('상점: 잠긴 옷은 가격 대신 자물쇠, 사기 버튼 대신 자물쇠 (${size.width.toInt()})', (
+      testWidgets('상점: 잠긴 탈것은 가격 대신 자물쇠, 사기 버튼 대신 자물쇠 (${size.width.toInt()})', (
         t,
       ) async {
         await _size(t, size);
@@ -382,21 +377,10 @@ void main() {
         await t.pumpWidget(_wrap(s, const ShopScreen()));
         await _settle(t);
         expect(t.takeException(), isNull);
-        // 첫 탭(로봇)은 무료: 가격표가 있다
-        expect(find.byType(PriceTag), findsWidgets);
-        // 공주 탭으로
-        // 작은 화면은 테마 탭도 화살표로 넘긴다
-        for (var i = 0;
-            i < 5 && _pressable(OutfitTheme.princess.label).evaluate().isEmpty;
-            i++) {
-          await t.tap(_pressable('다음 쪽').first);
-          await _settle(t);
-        }
-        await t.tap(_pressable(OutfitTheme.princess.label));
-        await _settle(t);
-        expect(find.byType(PriceTag), findsNothing, reason: '잠긴 옷에 가격 없음');
-        final crown = ItemCatalog.byId('crown_gold')!;
-        await t.tap(_pressable('${crown.name}, 잠겨 있음'));
+        // 무료 탈것(열기구)만 가격표가 있다
+        expect(find.byType(PriceTag), findsOneWidget);
+        final rocket = Vehicles.byId('rocket')!;
+        await t.tap(_pressable('${rocket.name}, 잠겨 있음'));
         await _settle(t);
         expect(_pressable('부모님께 보여 주세요'), findsOneWidget);
         expect(t.takeException(), isNull);
@@ -404,7 +388,7 @@ void main() {
         await t.tap(_pressable('부모님께 보여 주세요'));
         await _settle(t);
         expect(find.byType(ParentalGate), findsOneWidget);
-        expect(s.owns('crown_gold'), isFalse);
+        expect(s.ownsVehicle('rocket'), isFalse);
         expect(s.coins, 500);
       });
     }

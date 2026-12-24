@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:alokdalok/character/nickname.dart';
 import 'package:alokdalok/character/zodiac.dart';
 import 'package:alokdalok/core/economy.dart';
+import 'package:alokdalok/core/features.dart';
 import 'package:alokdalok/data/item_catalog.dart';
 import 'package:alokdalok/data/vehicles.dart';
 import 'package:alokdalok/services/audio_service.dart';
@@ -78,56 +79,31 @@ void main() {
   });
 
   group('상점과 꾸미기', () {
-    test('코인이 부족하면 살 수 없고 코인·보유 목록이 바뀌지 않는다', () async {
-      final s = await fresh();
-      final expensive = ItemCatalog.all.firstWhere((i) => i.price > s.coins);
-      final before = s.coins;
-      expect(await s.purchase(expensive.id), PurchaseResult.notEnoughCoins);
-      expect(s.coins, before);
-      expect(s.owns(expensive.id), isFalse);
-    });
-
-    test('사면 코인이 줄고 영구 보유, 다시 살 수 없다', () async {
-      final s = await fresh();
-      final cap = ItemCatalog.byId('ribbon_pink')!;
-      final before = s.coins;
-      expect(await s.purchase(cap.id), PurchaseResult.ok);
-      expect(s.coins, before - cap.price);
-      expect(s.owns(cap.id), isTrue);
-      expect(s.equipped[ItemSlot.accessory], cap.id, reason: '사자마자 입혀 준다');
-      expect(await s.purchase(cap.id), PurchaseResult.alreadyOwned);
-      expect(s.coins, before - cap.price);
-      expect(await s.purchase('없는_아이템'), PurchaseResult.unknownItem);
-    });
-
-    test('여러 부위를 조합하고, 같은 부위는 교체되며, 벗기·처음 모습이 된다', () async {
+    test('옷 상점을 닫아서 옷은 사지도 입지도 못하고, 코인·보유 목록은 그대로다', () async {
       final s = await fresh();
       await s.completeSession(GameKind.number, 1); // 코인 모으기
       for (var i = 0; i < 80; i++) {
         await s.rewardCorrect(firstTry: true);
       }
-      for (final id in [
-        'bone_head',
-        'suit_cave',
-        'sandal_cave',
-        'ribbon_pink',
-        'club_cave',
-        'cap_police',
-      ]) {
-        expect(await s.purchase(id), PurchaseResult.ok, reason: id);
+      final before = s.coins;
+      expect(kWearablesOpen, isFalse);
+      for (final item in ItemCatalog.all) {
+        expect(await s.purchase(item.id), PurchaseResult.unknownItem);
+        expect(await s.equip(item.id), isFalse);
       }
-      expect(s.equipped.length, 5, reason: '머리·옷·신발·장식·등 동시 장착');
-      expect(s.equipped[ItemSlot.head], 'cap_police');
-      expect(await s.equip('bone_head'), isTrue);
-      expect(s.equipped[ItemSlot.head], 'bone_head');
-
-      await s.toggleEquip('bone_head');
-      expect(s.equipped.containsKey(ItemSlot.head), isFalse);
-      await s.unequip(ItemSlot.outfit);
-      expect(s.equipped.containsKey(ItemSlot.outfit), isFalse);
-      await s.resetOutfit();
+      expect(s.coins, before);
+      expect(s.owned, isEmpty);
       expect(s.equipped, isEmpty);
-      expect(s.owned.length, 6, reason: '벗어도 보유는 유지');
+      expect(await s.purchase('없는_아이템'), PurchaseResult.unknownItem);
+    });
+
+    test('탈것은 지금처럼 코인으로 산다 (모자라면 못 산다)', () async {
+      final s = await fresh();
+      final expensive = Vehicles.all.firstWhere((v) => v.price > s.coins);
+      final before = s.coins;
+      expect(await s.buyVehicle(expensive.id), PurchaseResult.notEnoughCoins);
+      expect(s.coins, before);
+      expect(s.ownsVehicle(expensive.id), isFalse);
     });
 
     test('가지지 않은 아이템은 장착할 수 없다', () async {
@@ -193,14 +169,13 @@ void main() {
       await a.completeSession(GameKind.number, 1);
       await a.completeSession(GameKind.color, 1);
       await a.completeSession(GameKind.color, 2);
-      await a.purchase('ribbon_pink');
+      await a.buyVehicle('balloon');
       await a.setVoice(false);
 
       final b = await fresh(PrefsStorage()); // 재실행
       expect(b.nickname, '콩이');
       expect(b.coins, a.coins);
-      expect(b.owns('ribbon_pink'), isTrue);
-      expect(b.equipped[ItemSlot.accessory], 'ribbon_pink');
+      expect(b.ownsVehicle('balloon'), isTrue);
       expect(b.unlockedStage(GameKind.number), 2);
       expect(b.unlockedStage(GameKind.color), 3);
       expect(b.clearedStages(GameKind.color), {1, 2});
@@ -376,9 +351,10 @@ void main() {
           'equipped': {'head': 'cap_red', 'accessory': 'ribbon_pink'},
         }),
       );
-      expect(d.coins, 7 + 10 + 10);
-      expect(d.owned, {'ribbon_pink'});
-      expect(d.equipped, {ItemSlot.accessory: 'ribbon_pink'});
+      // v2→3: 없어진 옷(10 + 10), v11→12: 옷 상점을 닫아 분홍 리본(10)도 돌려준다
+      expect(d.coins, 7 + 10 + 10 + 10);
+      expect(d.owned, isEmpty);
+      expect(d.equipped, isEmpty);
     });
   });
 
@@ -589,13 +565,13 @@ void main() {
         'rocket',
         'paint_blue',
         'paint_purple',
-        'ribbon_pink',
       });
       expect(d.ride, 'car');
       expect(d.paints['car'], 'paint_blue', reason: '타고 있던 파란 차의 색');
       expect(d.paints['rocket'], 'paint_purple');
       // 빨간 자동차(40)는 자동차가 이미 있고 빨강은 기본 색이라 40개를 모두 돌려준다
-      expect(d.coins, 5 + 40);
+      // + 옷 상점을 닫아 분홍 리본(10)을 돌려준다 (v11→12)
+      expect(d.coins, 5 + 40 + 10);
       expect(d.stickers['car']!.length, 2, reason: '두 차의 스티커를 합친다');
       expect(d.stickers['rocket']!.single.kind, StickerKind.moon);
       expect(d.voiceStyle, 'pack', reason: '무서운 높은 목소리 대신 녹음 목소리로');

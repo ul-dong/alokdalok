@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:alokdalok/core/economy.dart';
-import 'package:alokdalok/data/item_catalog.dart';
 import 'package:alokdalok/data/vehicles.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/backup_code.dart';
@@ -311,8 +310,8 @@ void main() {
   });
 
   group('저장 버전 6', () {
-    test('버전 번호는 11이고(v7: 또 하기, v8: 언어, v9: 카메라 안내, v10: 1회 해금, v11: 새 놀이 4개), 단계 목록 길이와 같다', () {
-      expect(SaveData.currentVersion, 11);
+    test('버전 번호는 12이고(v7: 또 하기, v8: 언어, v9: 카메라 안내, v10: 1회 해금, v11: 새 놀이 4개, v12: 옷 상점 닫고 코인 환불), 단계 목록 길이와 같다', () {
+      expect(SaveData.currentVersion, 12);
       expect(SaveData.steps.length, SaveData.currentVersion);
     });
 
@@ -592,12 +591,11 @@ void main() {
         craft({
           'version': 6,
           'coins': 1 << 40,
-          'owned': ['ribbon_pink', 'ghost'],
+          'owned': ['car', 'ghost'],
         }),
       );
       expect(r.data!.coins, Economy.startingCoins);
-      expect(r.data!.owned, {'ribbon_pink'});
-      expect(ItemCatalog.exists('ribbon_pink'), isTrue);
+      expect(r.data!.owned, {'car'});
     });
 
     test('체크섬은 표준 FNV-1a 32비트 값과 같다 (웹·앱 같은 값)', () {

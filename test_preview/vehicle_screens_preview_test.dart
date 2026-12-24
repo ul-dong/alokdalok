@@ -67,10 +67,6 @@ void main() {
         'character': (
           () => const CharacterScreen(),
           (t) async {
-            await t.tap(pressable('탈것'));
-            for (var i = 0; i < 5; i++) {
-              await t.pump(const Duration(milliseconds: 100));
-            }
             await t.tap(pressable('열기구'));
             for (var i = 0; i < 5; i++) {
               await t.pump(const Duration(milliseconds: 100));

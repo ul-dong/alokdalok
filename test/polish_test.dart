@@ -244,7 +244,7 @@ void main() {
     });
 
     for (final size in sizes) {
-      testWidgets('상점·내 캐릭터 옷 칸은 밀지 않고 한 화면/화살표 (${size.width.toInt()})', (
+      testWidgets('상점·내 캐릭터 물건 칸은 밀지 않고 한 화면/화살표 (${size.width.toInt()})', (
         t,
       ) async {
         await setSize(t, size);
@@ -254,7 +254,7 @@ void main() {
           await settle(t);
           expect(t.takeException(), isNull);
           expect(find.byType(Scrollable), findsNothing, reason: '$w');
-          expect(find.byType(PagedGrid), findsWidgets, reason: '$w');
+          // 옷 테마 탭(화살표로 넘기는 칸)은 옷 상점과 함께 닫았다 (kWearablesOpen)
           await t.pumpWidget(const SizedBox());
         }
         await done(t);

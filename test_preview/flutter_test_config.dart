@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:alokdalok/character/friend_art.dart';
+import 'package:alokdalok/character/zodiac.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// - Jua: 앱 글꼴 (실제 글자 폭으로 넘침 검사)
 /// - MaterialIcons: 아이콘이 네모로 나오지 않게
 /// - Roboto: 글꼴을 따로 정하지 않은 글자의 기본 글꼴
+/// - 친구 그림: 24마리 서 있는 그림·앉은 그림·작은 그림
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // 한국어 기기로 돌린다 (언어 '자동'이 한국어가 되게). 영어는 테스트에서 직접 고른다.
   TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher
@@ -25,6 +28,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
       '$fonts/Roboto-Bold.ttf',
     ]);
   }
+  // 친구 그림(이미지 에셋)을 미리 풀어 둔다: 테스트 안(가짜 시간)에서는 그림이 풀리지 않는다
+  await FriendArt.preload(Zodiac.values, sit: true);
+  await FriendArt.preload(Zodiac.values, small: true);
   await testMain();
 }
 

@@ -376,3 +376,21 @@
 | 세기 판 숫자가 사과 위 숫자보다 한 박자 늦게 바뀜 | 고침 | 도장 숫자는 떨어지기 시작할 때 보이는데 판 숫자는 닿는 순간(`Stamped.impactDelay`, 약 0.22초 뒤)에 바뀌었다 → 같은 순간에 바뀌고, 판 숫자도 도장처럼 크게 나타났다 닿는 순간 내려앉는다. 소리·진동·목소리는 그대로 닿는 순간 |
 
 테스트: `test/web_prefetch_test.dart`(설정 줄 세 상태의 문구·아이콘·색, 개발자 모드 오류 줄, 등록·설치 약속), `test/web_offline_test.dart`(Flutter 기본 워커 자리의 지우기 워커), `test/play_polish_test.dart`(버튼이 다 사라진 뒤 판, 판 숫자 = 도장 수, 닿는 순간 소리). 헤드리스 Chromium·WebKit 확인은 커밋 메시지 참고.
+
+## 24. 친구 그림을 이미지 에셋으로, 옷 상점 닫기 (2026-12-24, 1단계)
+
+사양 변경 (사용자 결정): "모든 그림은 코드로" → **친구와 탈것은 그림 파일, 나머지는 코드**. MASTER_PROMPT 아트 절·옷 꾸미기 절, CLAUDE.md를 함께 고쳤다.
+
+| 항목 | 상태 | 코드 / 메모 |
+|---|---|---|
+| 친구 24마리 정면 그림 + 앉은 그림 13장 | 있음 | `assets/chars/*.webp` (37개, 약 2.4MB), `tool/make_char_assets.py`, `lib/character/friend_art.dart` (`FriendArt`: 한 번 풀어 기억, 시작할 때 지금 친구를 미리 풀기, 작은 칸은 작은 그림) |
+| 발 위치 | 있음 | 예전 그림과 같은 땅(캐릭터 좌표 200×240에서 발바닥 y 232, 키 200, 폭 최대 232) |
+| 기분 (기쁨·생각) | 부분 | 표정 그림 없이 기본 그림 하나. 기쁨 = 통통, 생각 = 갸웃 (`CharacterView`, 공용 20fps 시계) |
+| 이동 (놀이 길·놀이터) | 있음 | 정면 그대로 통통 뛰며 이동 (`WalkView`/`WalkPainter.hop`). 옆모습 걷기는 지움 |
+| 탈것 타기 | 부분 | 1단계: 앉은 그림(없으면 서 있는 그림)을 예전 자리에 올리기만 (`RiderPose.useImage`). 팔다리·손잡이 잡기 없음. **2단계에서 탈것 그림 파일과 함께 다시 만든다** |
+| 옷 상점 | 닫음 | `kWearablesOpen = false`: 상점은 탈것만, 내 캐릭터는 내 탈것만, 가방은 가진 탈것. 옷 사기·입기 막음 |
+| 저장 v12 | 있음 | 가진 옷 값만큼 코인 돌려주기, 가진 옷·입은 옷 비우기 (아이마다, 백업 복원 포함). `test/friend_art_test.dart` |
+| 웹 오프라인 | 있음 | `tool/web_offline_list.py`가 빌드 폴더 전체를 훑으므로 `assets/assets/chars/*.webp`도 목록에 들어간다 (테스트 추가) |
+| 남은 코드 | 메모 | `AnimalPainter`·`item_art`·`ItemThumb`·`RiderPose` 팔다리는 탈것 그림·테스트가 아직 써서 남겨 둠. 2단계에서 정리 |
+
+검증: `flutter test` **1137개 전부 통과** (전 1134개: 옷 상점 테스트를 빼고 친구 그림·환불·상점 닫기 테스트를 더함), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **886개 통과**.

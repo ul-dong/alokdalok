@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../character/animal_painter.dart';
 import '../character/character_view.dart';
+import '../character/friend_art.dart';
 import '../character/zodiac.dart';
 import '../core/palette.dart';
 import '../games/common/scene_game.dart';
@@ -53,6 +54,8 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
 
   Future<void> _done() async {
     final state = AppScope.read(context);
+    // 탈것에 앉은 그림도 미리 풀어 둔다
+    unawaited(FriendArt.preload([selected], sit: true));
     await state.setZodiac(selected);
     state.audio.play(Sfx.buy);
     if (!mounted) return;
@@ -429,7 +432,7 @@ class _NamePlate extends StatelessWidget {
   );
 }
 
-/// 탭에 붙이는 작은 친구 얼굴
+/// 탭에 붙이는 작은 친구 (온몸 그림을 작게)
 class FriendFace extends StatelessWidget {
   const FriendFace(this.zodiac, {super.key, this.size = 38});
   final Zodiac zodiac;
@@ -442,32 +445,9 @@ class FriendFace extends StatelessWidget {
     return SizedBox(
       width: face.width * k,
       height: size,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * .3),
-        child: CustomPaint(painter: _FacePainter(zodiac, k)),
-      ),
+      child: CustomPaint(painter: FriendFitPainter(zodiac)),
     );
   }
-}
-
-class _FacePainter extends CustomPainter {
-  const _FacePainter(this.zodiac, this.scale);
-  final Zodiac zodiac;
-  final double scale;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(scale);
-    canvas.translate(-ZodiacTile.face.left, -ZodiacTile.face.top);
-    AnimalPainter(
-      zodiac: zodiac,
-      items: const {},
-    ).paint(canvas, AnimalPainter.design);
-  }
-
-  @override
-  bool shouldRepaint(_FacePainter old) =>
-      old.zodiac != zodiac || old.scale != scale;
 }
 
 /// 동물 한 칸: 이름 글씨 없이 온몸을 크게 (이름은 누르면 말해 주고 왼쪽 이름표에 크게 쓴다)
@@ -528,7 +508,7 @@ class ZodiacTile extends StatelessWidget {
                 width: 200,
                 height: 240,
                 child: CustomPaint(
-                  painter: AnimalPainter(zodiac: zodiac, items: const {}),
+                  painter: FriendPainter(zodiac, small: true),
                 ),
               ),
             ),

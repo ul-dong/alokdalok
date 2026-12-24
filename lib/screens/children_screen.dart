@@ -2,8 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../character/animal_painter.dart';
-import '../character/character_view.dart';
+import '../character/friend_art.dart';
 import '../core/palette.dart';
 import '../l10n/l10n.dart';
 import '../l10n/phrases.dart';
@@ -283,11 +282,11 @@ class ChildFace extends StatelessWidget {
 }
 
 class _ChildFacePainter extends CustomPainter {
-  _ChildFacePainter(this.child);
+  _ChildFacePainter(this.child) : super(repaint: FriendArt.revision);
   final ChildProfile child;
 
-  /// 보여 줄 얼굴 영역 (200 x 240 좌표계): 긴 귀·모자 끝부터 턱 아래까지
-  static const face = Rect.fromLTRB(2, -26, 198, 166);
+  /// 보여 줄 영역 (200 x 240 좌표계): 귀·뿔 끝부터 배 아래까지 (친구 그림은 키 200, 발바닥 y 232)
+  static const face = Rect.fromLTRB(-4, 26, 204, 204);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -300,10 +299,7 @@ class _ChildFacePainter extends CustomPainter {
       ..translate(size.width / 2, size.height)
       ..scale(k)
       ..translate(-face.center.dx, -face.bottom);
-    AnimalPainter(
-      zodiac: child.zodiac,
-      items: CharacterView.resolve(child.equipped),
-    ).paint(canvas, AnimalPainter.design);
+    FriendArt.paintStanding(canvas, child.zodiac, small: true);
     canvas.restore();
   }
 

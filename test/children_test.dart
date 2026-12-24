@@ -107,7 +107,7 @@ void main() {
     test('기록은 따로, 설정은 함께. 다시 켜도 그대로다', () async {
       final store = MemoryStorage();
       final s = await family([tiger()], storage: store);
-      await s.purchase('crown_gold');
+      await s.buyVehicle('balloon');
       await s.setPlayLimit(45);
       await s.setSfx(false);
       await s.setLanguage('en');
@@ -127,7 +127,7 @@ void main() {
       expect((again.currentChild, again.nickname), (2, '콩이'));
       expect(await again.switchChild(1), isTrue);
       expect((again.nickname, again.coins), ('별이', coins));
-      expect(again.owns('crown_gold'), isTrue);
+      expect(again.ownsVehicle('balloon'), isTrue);
       expect(again.unlockedStage(GameKind.number), 1);
       expect(again.playLimitMin, 20, reason: '둘째로 놀 때 바꾼 제한 값');
       expect(again.children.map((c) => c.nickname), ['별이', '콩이']);

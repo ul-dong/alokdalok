@@ -4,13 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../data/item_catalog.dart';
 import '../widgets/common.dart';
-import 'animal_painter.dart';
-import 'character_view.dart';
-import 'rider_pose.dart';
+import 'friend_art.dart';
 import 'zodiac.dart';
 
-/// 걸어가는 친구 (옆모습, 가는 쪽 = 오른쪽). 크기는 [CharacterView]와 같다 (size x size*1.2).
-/// [step]은 걸음 주기(0~1): 0.5마다 앞뒤 발이 바뀐다. [still]이면 걷기 동작 없이 옆모습만.
+/// 이동하는 친구: 정면 그림 그대로 옆으로 통통 뛰며 간다 (옆모습 그림 없음, 2026-12-24).
+/// 크기는 [CharacterView]와 같다 (size x size*1.2).
+/// [step]은 걸음 주기(0~1): 0.5마다 한 번 통통. [still]이면 뛰지 않고 미끄러지듯 간다 (움직임 줄이기).
 class WalkView extends StatelessWidget {
   const WalkView({
     super.key,
@@ -21,6 +20,7 @@ class WalkView extends StatelessWidget {
     this.still = false,
   });
 
+  /// 장착 아이템 (옷 상점을 닫아서 그리지 않는다)
   final Map<ItemSlot, String> equipped;
   final double step;
   final double size;
@@ -35,7 +35,6 @@ class WalkView extends StatelessWidget {
       child: CustomPaint(
         painter: WalkPainter(
           zodiac: zodiac ?? AppScope.of(context).zodiac,
-          items: CharacterView.resolve(equipped),
           step: step,
           still: still,
         ),
@@ -44,52 +43,58 @@ class WalkView extends StatelessWidget {
   );
 }
 
-/// 걷는 옆모습 그림 ([RiderPose.paintWalk]). 캐릭터 좌표 200 x 240을 칸에 맞춘다.
+/// 통통 뛰며 가는 정면 그림. 캐릭터 좌표 200 x 240을 칸에 맞춘다 (발바닥 [FriendArt.feet]).
 class WalkPainter extends CustomPainter {
-  WalkPainter({
-    required this.zodiac,
-    required this.items,
-    required this.step,
-    this.still = false,
-  });
+  WalkPainter({required this.zodiac, required this.step, this.still = false})
+    : super(repaint: FriendArt.revision);
 
   final Zodiac zodiac;
-  final Map<ItemSlot, Item> items;
   final double step;
   final bool still;
 
+  /// 통통 높이 (캐릭터 좌표): 걸음마다(0.5) 한 번 떠올랐다 내려온다
+  static const double hopHeight = 12;
+
+  /// [step]일 때 땅에서 뜬 높이 (0~[hopHeight])
+  static double hop(double step) => sin(step * 2 * pi).abs() * hopHeight;
+
+  /// 좌우로 살짝 기우뚱 (라디안): 한 번은 왼발, 한 번은 오른발에 실린 듯
+  static double tilt(double step) => sin(step * 2 * pi) * .06;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final d = AnimalPainter.design;
+    const d = FriendPainter.design;
     final s = min(size.width / d.width, size.height / d.height);
-    final top = (size.height - d.height * s) / 2;
-    // 그림자는 땅에 그대로 (몸만 출렁인다)
+    final ox = (size.width - d.width * s) / 2;
+    final oy = (size.height - d.height * s) / 2;
+    final lift = still ? 0.0 : hop(step);
+    // 그림자는 땅에 그대로, 뜰수록 작고 옅게
+    final shade = 1 - lift / hopHeight * .35;
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(size.width / 2, top + 232 * s),
-        width: 84 * s,
-        height: 10 * s,
+        center: Offset(ox + FriendArt.feet.dx * s, oy + FriendArt.feet.dy * s),
+        width: 92 * s * shade,
+        height: 11 * s * shade,
       ),
-      Paint()..color = const Color(0x1C3E2A20),
+      Paint()..color = Color.fromRGBO(62, 42, 32, .11 * shade),
     );
-    RiderPose(
-      zodiac: zodiac,
-      items: items,
-      // 꼬리가 걸음에 맞춰 살랑 (눈 깜빡임 구간 0.94~은 피한다)
-      phase: (step * .9) % .9,
-    ).paintWalk(
-      canvas,
-      groundAt: Offset(size.width / 2, top + RiderPose.ground.dy * s),
-      scale: s,
-      step: step,
-      still: still,
-    );
+    canvas
+      ..save()
+      ..translate(ox, oy)
+      ..scale(s)
+      ..translate(FriendArt.feet.dx, FriendArt.feet.dy - lift);
+    if (!still) {
+      canvas.rotate(tilt(step));
+      // 땅에 닿는 순간 살짝 눌렸다가 뜨면서 늘어난다 (말랑한 몸)
+      final squash = 1 + (lift / hopHeight - .3) * .06;
+      canvas.scale(1 / squash, squash);
+    }
+    canvas.translate(-FriendArt.feet.dx, -FriendArt.feet.dy);
+    FriendArt.paintStanding(canvas, zodiac);
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(WalkPainter old) =>
-      old.zodiac != zodiac ||
-      old.items != items ||
-      old.step != step ||
-      old.still != still;
+      old.zodiac != zodiac || old.step != step || old.still != still;
 }

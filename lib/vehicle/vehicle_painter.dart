@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../character/animal_painter.dart';
+import '../character/friend_art.dart';
 import '../character/rider_pose.dart';
 import '../character/zodiac.dart';
 import '../data/item_catalog.dart';
@@ -23,7 +24,9 @@ class VehiclePainter extends CustomPainter {
     this.phase = 0,
     this.moving = false,
     this.mood = CharMood.normal,
-  }) : color = paint ?? Vehicles.defaultPaintOf(vehicle);
+  }) : color = paint ?? Vehicles.defaultPaintOf(vehicle),
+       // 탄 친구 그림이 늦게 풀리면 그때 다시 그린다
+       super(repaint: zodiac == null ? null : FriendArt.revision);
 
   final Vehicle vehicle;
   final List<PlacedSticker> stickers;
