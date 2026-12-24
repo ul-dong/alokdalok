@@ -17,6 +17,7 @@ import '../../widgets/common.dart';
 import '../../widgets/hold_button.dart';
 import '../../widgets/poke_character.dart';
 import '../../vehicle/ride_view.dart';
+import 'fence.dart';
 import 'paw_stones.dart';
 import 'scene_game.dart';
 
@@ -201,6 +202,15 @@ extension on _GameFrameState {
     return Stack(
       clipBehavior: Clip.none,
       children: [
+        // 풀밭의 하얀 울타리 (시안3): 친구 뒤에서 시작해 문제 그림 뒤를 지나 모래 길 바로 위에 선다
+        Positioned(
+          key: GameStage.fenceKey,
+          left: m.friendWidth * .75,
+          width: max(0, size.width * .62 - m.friendWidth * .75),
+          bottom: m.ground - (m.ground + 60) * .1,
+          height: (size.height * .15).clamp(40.0, 110.0).toDouble(),
+          child: const FenceDecor(),
+        ),
         // 모래 길 (화면 양 끝까지)
         Positioned(
           left: -600,
@@ -337,6 +347,9 @@ class GameStage extends InheritedWidget {
 
   /// 왼쪽 아래 친구 자리 (테스트용)
   static const friendKey = ValueKey('stageFriend');
+
+  /// 풀밭 울타리 자리 (테스트용)
+  static const fenceKey = ValueKey('stageFence');
 
   static GameStage? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GameStage>();

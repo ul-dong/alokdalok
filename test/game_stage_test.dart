@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'package:alokdalok/character/character_view.dart';
+import 'package:alokdalok/games/common/fence.dart';
 import 'package:alokdalok/games/common/game_frame.dart';
 import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
@@ -215,5 +216,50 @@ void main() {
         }
       });
     }
+  }
+
+  for (final size in const [Size(568, 320), Size(844, 390), Size(1280, 800)]) {
+    testWidgets('풀밭 울타리: 모래 길 위·친구 뒤에 서고 누름을 가로채지 않는다 ${size.width}', (
+      t,
+    ) async {
+      await setSize(t, size);
+      final s = await makeState();
+      await t.pumpWidget(
+        wrap(s, NumberGameScreen(stageId: 1, random: Random(5))),
+      );
+      await settle(t, 900);
+      expect(t.takeException(), isNull);
+      expect(find.byType(FenceDecor), findsOneWidget);
+      final fence = t.getRect(find.byKey(GameStage.fenceKey));
+      final stones = t.getRect(find.byType(PawStones));
+      final friend = t.getRect(find.byKey(GameStage.friendKey));
+      // 화면 아래쪽 풀밭에, 발자국 돌 위에 선다
+      expect(fence.top, greaterThan(size.height * .5));
+      expect(fence.bottom, lessThan(stones.bottom));
+      expect(fence.left, greaterThan(friend.left));
+      expect(fence.right, lessThan(size.width * .7));
+      // 배경 그림: 누르는 자리가 아니고, 친구보다 먼저(뒤에) 그린다
+      final hits = t.hitTestOnBinding(fence.center).path.map((e) => e.target);
+      final fencePaint = t.renderObject(
+        find.descendant(
+          of: find.byType(FenceDecor),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      expect(hits, isNot(contains(fencePaint)));
+      final order = find
+          .descendant(
+            of: find.byType(Stack),
+            matching: find.byWidgetPredicate(
+              (w) => w is FenceDecor || w.key == GameStage.friendKey,
+            ),
+          )
+          .evaluate()
+          .map((e) => e.widget is FenceDecor ? 'fence' : 'friend')
+          .toSet()
+          .toList();
+      expect(order, ['fence', 'friend']);
+      await close(t);
+    });
   }
 }
