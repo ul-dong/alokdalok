@@ -444,6 +444,40 @@ void main() {
     });
   });
 
+  group('탈것 크기 (공통 배율)', () {
+    test('한 칸에서는 모든 탈것이 같은 배율: 친구 크기가 같고, 가장 큰 탈것도 칸 안에', () {
+      for (final size in const [
+        Size(300, 200),
+        Size(170, 170),
+        Size(600, 400),
+      ]) {
+        final scales = {
+          for (final k in VehicleKind.values) VehiclePainter.layout(k, size).$1,
+        };
+        expect(scales.length, 1, reason: '$size');
+        final s = scales.single;
+        for (final k in VehicleKind.values) {
+          final (_, o) = VehiclePainter.layout(k, size);
+          final f = VehicleArt.spec(k).frameRect;
+          final r = Rect.fromLTRB(
+            o.dx + f.left * s,
+            o.dy + f.top * s,
+            o.dx + f.right * s,
+            o.dy + f.bottom * s,
+          );
+          expect(
+            r.left,
+            greaterThanOrEqualTo(-1e-6),
+            reason: '${k.name} $size',
+          );
+          expect(r.right, lessThanOrEqualTo(size.width + 1e-6), reason: k.name);
+          expect(r.top, greaterThanOrEqualTo(-1e-6), reason: k.name);
+          expect(r.bottom, closeTo(size.height, 1e-6), reason: k.name);
+        }
+      }
+    });
+  });
+
   group('색칠 (차체·포인트 색 바꾸기)', () {
     test('칠하기 층의 기준 픽셀(A=1, B=0)은 고른 색 그대로, 그늘은 어둡게', () {
       for (final p in Vehicles.paints) {

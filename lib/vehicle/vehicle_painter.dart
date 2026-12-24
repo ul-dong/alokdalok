@@ -13,8 +13,8 @@ import 'vehicle_art.dart';
 ///
 /// 그리는 순서: 탈것 바탕(칠한 색·스티커 포함) → 친구 → 친구 앞에 오는 탈것 조각 → 유리(반투명).
 /// 친구 크기는 머리 폭으로, 자리는 두 눈 가운데를 탈것 자리 가운데([VehicleArtSpec.seatX])에 맞춘다.
-/// 그림 전체는 [VehicleArtSpec.frame](어느 친구가 타도 다 담기는 상자, 가로 가운데 = 자리 가운데)을
-/// 칸에 맞춰 가운데·아래로 놓는다 ([layout]).
+/// 칸마다 모든 탈것이 같은 배율([sharedScale])을 써서 친구 머리 크기가 탈것과 상관없이 같고,
+/// 자리 가운데를 칸 가로 가운데에, 틀([VehicleArtSpec.frame]) 아래를 칸 아래에 놓는다 ([layout]).
 class VehiclePainter extends CustomPainter {
   VehiclePainter({
     required this.vehicle,
@@ -35,15 +35,34 @@ class VehiclePainter extends CustomPainter {
 
   VehicleArtSpec get spec => VehicleArt.spec(vehicle.kind);
 
-  /// 탈것 그림 px → 칸 좌표: (크기 배율, 그림 (0,0)이 놓이는 곳)
+  /// 모든 탈것이 함께 쓰는 틀 크기 (탈것 그림 px): 자리 가운데에서 가장 먼 가로 거리 × 2,
+  /// 틀 위에서 아래까지 가장 큰 높이. 탈것 그림은 모두 같은 크기 비율(친구 머리 폭이 같음)이라
+  /// 칸마다 배율 하나를 쓰면 탈것끼리의 크기 차이와 친구 크기가 그대로 지켜진다.
+  static final Size sharedFrame = () {
+    var half = 0.0, h = 0.0;
+    for (final k in VehicleKind.values) {
+      final s = VehicleArt.spec(k);
+      final f = s.frameRect;
+      half = max(half, max(s.seatX - f.left, f.right - s.seatX));
+      h = max(h, f.height);
+    }
+    return Size(half * 2, h);
+  }();
+
+  /// 칸 [size]에서 쓰는 배율 (탈것 종류와 상관없이 같다)
+  static double sharedScale(Size size) =>
+      min(size.width / sharedFrame.width, size.height / sharedFrame.height);
+
+  /// 탈것 그림 px → 칸 좌표: (크기 배율, 그림 (0,0)이 놓이는 곳).
+  /// 배율은 [sharedScale] (모든 탈것 같음), 자리 가운데는 칸 가로 가운데, 틀 아래는 칸 아래.
   static (double, Offset) layout(VehicleKind kind, Size size) {
-    final f = VehicleArt.spec(kind).frameRect;
-    final s = min(size.width / f.width, size.height / f.height);
+    final sp = VehicleArt.spec(kind);
+    final s = sharedScale(size);
     return (
       s,
       Offset(
-        (size.width - f.width * s) / 2 - f.left * s,
-        size.height - f.height * s - f.top * s,
+        size.width / 2 - sp.seatX * s,
+        size.height - sp.frameRect.bottom * s,
       ),
     );
   }
