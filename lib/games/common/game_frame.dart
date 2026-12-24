@@ -16,11 +16,12 @@ import '../../services/game_state.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hold_button.dart';
 import '../../widgets/poke_character.dart';
-import 'journey_trail.dart';
+import '../../vehicle/ride_view.dart';
+import 'paw_stones.dart';
 import 'scene_game.dart';
 
-/// 숫자·색깔 놀이 공통 화면 틀: 배경, 상단 상태 표시줄(일시정지·발자국·별·코인),
-/// 캐릭터와 말풍선, 일시정지·결과 화면.
+/// 모든 놀이의 공통 화면 틀 (시안3): 하늘·풀밭 배경, 왼쪽 위 멈춤·오른쪽 위 코인,
+/// 위 말풍선(문제), 왼쪽 아래 큰 친구, 아래 발자국 돌 진행과 골인 깃발, 멈춤·결과 화면.
 class GameFrame extends StatefulWidget {
   const GameFrame({
     super.key,
@@ -158,82 +159,10 @@ class _GameFrameState extends State<GameFrame> {
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 1180),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-                            child: Column(
-                              children: [
-                                SizedBox(
-                                  height: 60,
-                                  child: Row(
-                                    children: [
-                                      RoundIconButton(
-                                        icon: Icons.pause_rounded,
-                                        label: context.l10n.game_pause,
-                                        size: 58,
-                                        // 시안3: 초록 볼록 단추
-                                        color: const Color(0xFF8EE07A),
-                                        onTap: () {
-                                          state.audio.stopVoice();
-                                          _setPaused(true);
-                                        },
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: FitBox(
-                                            child: PawProgress(
-                                              total: widget.total,
-                                              done: widget.done,
-                                              color: accent,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      FitBox(
-                                        child: CountBadge(
-                                          icon: const CoinIcon(size: 32),
-                                          value: state.coins,
-                                          label: context.l10n.common_coins,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, c) {
-                                      // 아래쪽은 골인 지점까지 가는 길, 위쪽은 문제 카드
-                                      // (낮은 화면일수록 길을 낮춰 보기를 크게)
-                                      // 탈것을 타면 탈것과 친구가 잘 보이게 길을 더 높게
-                                      final riding = state.ride != null;
-                                      final trailH =
-                                          (c.maxHeight * (riding ? .3 : .22))
-                                              .clamp(
-                                                riding ? 64.0 : 54.0,
-                                                riding ? 180.0 : 140.0,
-                                              );
-                                      return Column(
-                                        children: [
-                                          Expanded(child: widget.card),
-                                          const SizedBox(height: 6),
-                                          SizedBox(
-                                            height: trailH,
-                                            child: JourneyTrail(
-                                              total: widget.total,
-                                              done: widget.done,
-                                              cheer: widget.cheer,
-                                              bubble: widget.bubble,
-                                              color: accent,
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
+                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                            child: LayoutBuilder(
+                              builder: (context, c) =>
+                                  _stage(context, state, c.biggest, accent),
                             ),
                           ),
                         ),
@@ -256,6 +185,187 @@ class _GameFrameState extends State<GameFrame> {
       ),
     );
   }
+}
+
+extension on _GameFrameState {
+  /// 시안3 배치: 왼쪽 위 멈춤, 오른쪽 위 코인, 위 말풍선(문제 카드가 그린다), 왼쪽 아래 큰 친구,
+  /// 아래 모래 길의 발자국 돌과 골인 깃발. 문제 카드는 [GameStage]로 이 자리들을 알고 비켜 놓는다.
+  Widget _stage(
+    BuildContext context,
+    GameState state,
+    Size size,
+    Color accent,
+  ) {
+    final m = GameStage.measure(size, riding: state.ride != null);
+    final friendBottom = m.ground * .3;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // 모래 길 (화면 양 끝까지)
+        Positioned(
+          left: -600,
+          right: -600,
+          bottom: -60,
+          height: m.ground + 60,
+          child: const CustomPaint(painter: SandPathPainter()),
+        ),
+        Positioned(
+          left: m.friendWidth + 4,
+          right: 0,
+          bottom: 0,
+          height: m.ground,
+          child: PawStones(
+            total: widget.total,
+            done: widget.done,
+            color: accent,
+          ),
+        ),
+        Positioned.fill(
+          child: GameStage(
+            metrics: m,
+            bubble: widget.bubble,
+            child: widget.card,
+          ),
+        ),
+        // 말하는 친구: 크게 왼쪽 아래 (탈것을 고르면 정면으로 타고 있다). 맞히면 폴짝.
+        Positioned(
+          left: 0,
+          bottom: friendBottom,
+          width: m.friendWidth,
+          child: Center(
+            key: GameStage.friendKey,
+            child: state.ride != null
+                ? RideView(width: m.friendWidth, cheer: widget.cheer)
+                : CharacterView(
+                    equipped: state.equipped,
+                    cheer: widget.cheer,
+                    mood: widget.mood,
+                    size: m.friendWidth,
+                  ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          top: (m.top - m.pause) / 2,
+          child: RoundIconButton(
+            icon: Icons.pause_rounded,
+            label: context.l10n.game_pause,
+            size: m.pause,
+            // 시안3: 초록 볼록 단추
+            color: const Color(0xFF8EE07A),
+            onTap: () {
+              state.audio.stopVoice();
+              _setPaused(true);
+            },
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 0,
+          width: m.coin,
+          height: min(m.top, 64),
+          child: FitBox(
+            alignment: Alignment.centerRight,
+            child: CountBadge(
+              icon: const CoinIcon(size: 32),
+              value: state.coins,
+              label: context.l10n.common_coins,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 놀이 화면의 자리 크기 (시안3 배치). [GameFrame]이 재고, 문제 카드([QuizCard])가 읽어서
+/// 말풍선은 멈춤·코인 사이 위 줄에, 보기는 친구 오른쪽·모래 길 위에 놓는다.
+class StageMetrics {
+  const StageMetrics({
+    this.top = 72,
+    this.pause = 60,
+    this.coin = 0,
+    this.friendWidth = 0,
+    this.ground = 0,
+    this.tailGap = 12,
+    this.tail = 0,
+  });
+
+  /// 위 줄(말풍선) 높이
+  final double top;
+
+  /// 멈춤 단추 지름 (말풍선은 그 오른쪽에서 시작)
+  final double pause;
+
+  /// 오른쪽 위 코인 자리 너비
+  final double coin;
+
+  /// 왼쪽 아래 친구(또는 탈것 탄 친구) 칸 너비
+  final double friendWidth;
+
+  /// 아래 모래 길(발자국 돌) 높이
+  final double ground;
+
+  /// 말풍선 아래 보기 자리까지의 틈
+  final double tailGap;
+
+  /// 말풍선 꼬리 길이 (친구 머리 위까지, 0이면 꼬리 없음)
+  final double tail;
+}
+
+/// 놀이 화면 틀이 문제 카드에게 알려 주는 자리와 친구의 말 ([bubble]: 칭찬·"다시 찾아볼까요?").
+class GameStage extends InheritedWidget {
+  const GameStage({
+    super.key,
+    required this.metrics,
+    this.bubble,
+    required super.child,
+  });
+
+  final StageMetrics metrics;
+  final String? bubble;
+
+  /// 왼쪽 아래 친구 자리 (테스트용)
+  static const friendKey = ValueKey('stageFriend');
+
+  static GameStage? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GameStage>();
+
+  /// 화면 크기에 맞춘 자리 크기
+  static StageMetrics measure(Size size, {bool riding = false}) {
+    final w = size.width, h = size.height;
+    final top = (h * .2).clamp(68.0, 112.0).toDouble();
+    final ground = (h * .15).clamp(46.0, 96.0).toDouble();
+    final tailGap = (h * .04).clamp(10.0, 26.0).toDouble();
+    // 친구 키(= 너비 × 1.2): 말풍선 꼬리 아래에 머리가 오도록
+    final room = h - top - tailGap - 8 - ground * .3;
+    // 좁은 휴대폰에서는 보기가 60px 아래로 줄지 않게 친구 칸을 조금 좁힌다
+    final walkW = min(min(h * .58, room) / 1.2, w * (w < 700 ? .2 : .23));
+    // 탈것 칸(높이 = 너비 × 2/3)은 조금 더 넓게
+    final rideW = min(min(h * .58, room) * 1.5, w * (w < 700 ? .24 : .26));
+    final friendW = riding ? rideW : walkW;
+    final friendH = riding ? friendW * 2 / 3 : friendW * 1.2;
+    // 꼬리는 친구 머리 바로 위까지 내려온다 (그림 위쪽 여백만큼 조금 더)
+    final friendTop = h - ground * .3 - friendH * .9;
+    final tail = (friendTop - top - 4).clamp(tailGap, h * .3).toDouble();
+    return StageMetrics(
+      top: top,
+      pause: min(top - 4, 72.0),
+      coin: (w * .16).clamp(110.0, 180.0).toDouble(),
+      friendWidth: friendW,
+      ground: ground,
+      tailGap: tailGap,
+      tail: tail,
+    );
+  }
+
+  @override
+  bool updateShouldNotify(GameStage old) =>
+      old.bubble != bubble ||
+      old.metrics.top != metrics.top ||
+      old.metrics.friendWidth != metrics.friendWidth ||
+      old.metrics.ground != metrics.ground ||
+      old.metrics.coin != metrics.coin;
 }
 
 class _PauseOverlay extends StatelessWidget {

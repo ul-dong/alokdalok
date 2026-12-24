@@ -380,7 +380,12 @@ class RoundIconButton extends StatelessWidget {
         color: color == Palette.panel ? Palette.text : Colors.white,
         shadows: color == Palette.panel
             ? null
-            : [Shadow(color: Raised.lineOf(color), offset: const Offset(0, 1.5))],
+            : [
+                Shadow(
+                  color: Raised.lineOf(color),
+                  offset: const Offset(0, 1.5),
+                ),
+              ],
       ),
     ),
   );
@@ -546,46 +551,6 @@ class CountBadge extends StatelessWidget {
               ),
             ),
           ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// 글자 없이 진행을 보여 주는 발자국 표시
-class PawProgress extends StatelessWidget {
-  const PawProgress({
-    super.key,
-    required this.total,
-    required this.done,
-    this.color = Palette.pink,
-  });
-
-  final int total;
-  final int done;
-
-  /// 지나온 발자국 색 (놀이마다 자기 색)
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: context.l10n.common_progress(total, done),
-    child: Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: chipDecoration(),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < total; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: AnimatedScale(
-                scale: i == done - 1 ? 1.15 : 1,
-                duration: const Duration(milliseconds: 300),
-                child: PawIcon(size: 30, filled: i < done, color: color),
-              ),
-            ),
         ],
       ),
     ),

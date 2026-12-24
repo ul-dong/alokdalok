@@ -1,12 +1,11 @@
 // 골인 길에서 정면 그림으로 통통 뛰어가는 미리보기
 // shots/walk_cycle.png  : 24마리 × 걸음 4장면 (0, 1/4, 1/2, 3/4)
-// shots/walk_game_844.png: 놀이 화면에서 정답을 맞히고 걸어가는 중
+// shots/walk_game_844.png: 놀이 화면에서 정답을 맞히고 친구가 폴짝 (시안3: 걷는 길 대신 발자국 돌)
 import 'dart:math';
 
 import 'package:alokdalok/character/walk_view.dart';
 import 'package:alokdalok/character/zodiac.dart';
 import 'package:alokdalok/core/app_theme.dart';
-import 'package:alokdalok/games/common/journey_trail.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/services/audio_service.dart';
@@ -151,17 +150,10 @@ void main() {
       final played = (s.audio as RecordingAudio).played;
       if (played.length > before && played.last.name == 'correct') break;
     }
-    // 걸어가는 중간 (한 깃발에 1.1초)
-    for (var i = 0; i < 12; i++) {
-      final walker = find.byType(JourneyWalker);
-      if (walker.evaluate().isNotEmpty &&
-          t.state<JourneyWalkerState>(walker).walking &&
-          i > 4) {
-        break;
-      }
+    // 맞힌 뒤: 왼쪽 아래 친구가 폴짝, 발자국 돌 하나에 발자국이 찍힌다 (시안3)
+    for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(find.byType(WalkView), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp).first,
       matchesGoldenFile('shots/walk_game_844.png'),

@@ -10,17 +10,15 @@ import 'game_frame.dart';
 
 export '../../widgets/paged_grid.dart' show GridRows, TileGrid;
 
-/// 문제 글 크기: 카드 높이에 비례해 키운다 (휴대폰 28 → 태블릿 약 40).
+/// 문제 글 크기: 놀이 화면 높이에 비례해 키운다 (휴대폰 28 → 태블릿 약 40).
 double quizPromptSize(double cardHeight) =>
     (cardHeight * .072).clamp(TextSizes.heading, 46.0).toDouble();
 
-/// 문제 줄(다시 듣기 + 힌트 + 문제 글) 높이: 큰 화면에서는 힌트 그림이 잘 보이게 조금 높다
-double quizHeaderHeight(double cardHeight) =>
-    (cardHeight * .22).clamp(68.0, 132.0).toDouble();
-
-/// 모든 놀이가 함께 쓰는 문제 카드.
-/// 위 줄: 왼쪽에 큰 노란 "다시 듣기", 그 옆에 그림 힌트(나올 때만)와 문제 글(부모님용).
-/// 아래: 남은 자리 전체가 보기 ([body]).
+/// 모든 놀이가 함께 쓰는 문제 자리 (시안3).
+/// 위: 친구가 하는 말인 흰 말풍선. 큰 노란 "다시 듣기", 그림 힌트(나올 때만), 문제 글(부모님용).
+/// 칭찬·"다시 찾아볼까요?" 같은 친구의 말([GameStage.bubble])이 있으면 그 말이 문제 글 자리에 뜬다.
+/// 말풍선 꼬리는 왼쪽 아래의 친구를 가리킨다.
+/// 아래: 흰 카드 없이 장면(하늘·풀밭) 위, 친구 오른쪽·모래 길 위의 남은 자리 전체가 보기 ([body]).
 class QuizCard extends StatelessWidget {
   const QuizCard({
     super.key,
@@ -43,10 +41,10 @@ class QuizCard extends StatelessWidget {
   /// 보기 영역 (남은 공간을 다 쓴다)
   final Widget body;
 
-  /// 위 줄 바탕색: 그 놀이의 연한 색. 색을 찾는 문제에서는 헷갈리지 않게 기본(중립색)을 쓴다.
+  /// 그 놀이의 연한 색 (말풍선 테두리에 살짝). 색을 찾는 문제에서는 기본(중립색)을 쓴다.
   final Color tint;
 
-  /// 그림 힌트 (null이면 없음). 위 줄에 나와서 보기가 흔들리지 않는다.
+  /// 그림 힌트 (null이면 없음). 말풍선 안에 나와서 보기가 흔들리지 않는다.
   final Widget? hint;
 
   /// 힌트가 바뀌었는지 알아보는 값 (바뀔 때만 다시 튀어나온다)
@@ -66,89 +64,189 @@ class QuizCard extends StatelessWidget {
   /// 다시 듣기 버튼 크기 (사양: 62px)
   static const replaySize = 62.0;
 
+  /// 위 말풍선 (테스트용)
+  static const bubbleKey = ValueKey('quizBubble');
+
+  /// 보기 자리 (테스트용)
+  static const bodyKey = ValueKey('quizBody');
+
   @override
-  Widget build(BuildContext context) => CreamCard(
-    padding: EdgeInsets.zero,
-    child: LayoutBuilder(
+  Widget build(BuildContext context) {
+    final stage = GameStage.maybeOf(context);
+    final m = stage?.metrics ?? const StageMetrics();
+    final said = stage?.bubble;
+    return LayoutBuilder(
       builder: (context, c) {
-        final header = quizHeaderHeight(c.maxHeight);
-        final pad = (c.maxHeight * .04).clamp(8.0, 20.0).toDouble();
-        final side = c.maxWidth < 620 ? 8.0 : 14.0;
+        final lead = m.pause > 0 && m.coin > 0 ? m.pause + 10 : 0.0;
+        final trail = m.coin > 0 ? m.coin + 10 : 0.0;
+        final bubbleH = m.top;
+        final hintH = bubbleH - 12;
+        // 꼬리 끝: 친구 머리 쪽 (말풍선 왼쪽 끝 기준)
+        final tailTip = m.friendWidth > 0 ? m.friendWidth * .55 - lead : 24.0;
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              height: header,
-              padding: const EdgeInsets.fromLTRB(14, 0, 18, Depth.edge),
-              decoration: BoxDecoration(
-                color: tint,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(Radii.xl),
-                ),
-              ),
-              child: Row(
-                children: [
-                  ReplayButton(size: replaySize, onTap: onReplay),
-                  const SizedBox(width: Gaps.md),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    transitionBuilder: (c, a) =>
-                        ScaleTransition(scale: a, child: c),
-                    child: hint == null
-                        ? const SizedBox.shrink(key: ValueKey('none'))
-                        : Padding(
-                            key: ValueKey(hintId ?? 'hint'),
-                            padding: const EdgeInsets.only(right: Gaps.md),
-                            child: SizedBox(
-                              width: (header - 6) * hintAspect,
-                              height: header - 6,
-                              child: hint,
+            Padding(
+              padding: EdgeInsets.only(left: lead, right: trail),
+              child: SizedBox(
+                key: bubbleKey,
+                height: bubbleH,
+                child: CustomPaint(
+                  painter: _BubblePainter(
+                    tail: m.friendWidth > 0 ? m.tail : 0,
+                    tailTip: tailTip,
+                    line: tint == Palette.inset
+                        ? Palette.panelLine
+                        : Color.lerp(tint, Palette.panelLine, .45)!,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 0, 14, 0),
+                    child: Row(
+                      children: [
+                        ReplayButton(size: replaySize, onTap: onReplay),
+                        const SizedBox(width: Gaps.md),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 300),
+                          transitionBuilder: (c, a) =>
+                              ScaleTransition(scale: a, child: c),
+                          child: hint == null
+                              ? const SizedBox.shrink(key: ValueKey('none'))
+                              : Padding(
+                                  key: ValueKey(hintId ?? 'hint'),
+                                  padding: const EdgeInsets.only(
+                                    right: Gaps.md,
+                                  ),
+                                  child: SizedBox(
+                                    width: hintH * hintAspect,
+                                    height: hintH,
+                                    child: hint,
+                                  ),
+                                ),
+                        ),
+                        Expanded(
+                          // 말이 바뀌면 살짝 떠오르며 나타난다
+                          child: TweenAnimationBuilder<double>(
+                            key: ValueKey(said ?? prompt),
+                            tween: Tween(begin: 0, end: 1),
+                            duration: const Duration(milliseconds: 220),
+                            builder: (_, t, child) =>
+                                Opacity(opacity: t, child: child),
+                            child: FitBox(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                said ?? prompt,
+                                style: TextStyle(
+                                  fontSize: quizPromptSize(c.maxHeight),
+                                  color: said == null
+                                      ? Palette.text
+                                      : const Color(0xFFE5537A),
+                                ),
+                              ),
                             ),
                           ),
-                  ),
-                  Expanded(
-                    child: FitBox(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        prompt,
-                        style: TextStyle(
-                          fontSize: quizPromptSize(c.maxHeight),
-                          color: Palette.text,
                         ),
-                      ),
+                        CoinPop(
+                          amount: coinPopAmount,
+                          trigger: coinPopTrigger,
+                          sparkle: coinPopSparkle,
+                        ),
+                      ],
                     ),
                   ),
-                  CoinPop(
-                    amount: coinPopAmount,
-                    trigger: coinPopTrigger,
-                    sparkle: coinPopSparkle,
-                  ),
-                ],
+                ),
               ),
             ),
+            SizedBox(height: m.tailGap),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(side, pad, side, pad + 4),
-                child: sample == null ? body : _withSample(sample!),
+                padding: EdgeInsets.fromLTRB(
+                  m.friendWidth > 0 ? m.friendWidth + 8 : 8,
+                  2,
+                  0,
+                  m.ground + 2,
+                ),
+                child: KeyedSubtree(
+                  key: bodyKey,
+                  child: sample == null ? body : _withSample(sample!),
+                ),
               ),
             ),
           ],
         );
       },
-    ),
-  );
+    );
+  }
 
   Widget _withSample(Widget sample) => LayoutBuilder(
     builder: (context, c) => Row(
       children: [
         SizedBox.square(
-          dimension: min(c.maxHeight, min(220.0, c.maxWidth * .2)),
+          dimension: min(c.maxHeight, min(220.0, c.maxWidth * .22)),
           child: sample,
         ),
-        const SizedBox(width: Gaps.xl),
+        SizedBox(width: c.maxWidth < 500 ? Gaps.md : Gaps.xl),
         Expanded(child: body),
       ],
     ),
   );
+}
+
+/// 흰 말풍선: 둥근 띠 + 아래 두께 + 왼쪽 아래 친구를 가리키는 꼬리 (시안3)
+class _BubblePainter extends CustomPainter {
+  const _BubblePainter({
+    required this.tail,
+    required this.tailTip,
+    required this.line,
+  });
+
+  /// 꼬리 길이 (0이면 꼬리 없음)
+  final double tail;
+
+  /// 꼬리 끝의 x (말풍선 왼쪽 끝 기준, 음수면 말풍선보다 왼쪽)
+  final double tailTip;
+  final Color line;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final r = Radius.circular(min(s.height * .42, 40));
+    final body = RRect.fromRectAndRadius(Offset.zero & s, r);
+    var path = Path()..addRRect(body);
+    if (tail > 0) {
+      final base = (s.height * .55 + 24).clamp(30.0, s.width * .3);
+      final tip = Offset(min(tailTip, base - 16), s.height + tail);
+      path = Path.combine(
+        PathOperation.union,
+        path,
+        Path()
+          ..moveTo(base - 20, s.height - 6)
+          ..quadraticBezierTo(base - 16, s.height + tail * .35, tip.dx, tip.dy)
+          ..quadraticBezierTo(
+            base + 4,
+            s.height + tail * .25,
+            base + 14,
+            s.height - 6,
+          )
+          ..close(),
+      );
+    }
+    c.drawPath(
+      path.shift(const Offset(0, 4)),
+      Paint()..color = const Color(0x332F6FB8),
+    );
+    c.drawPath(path, Paint()..color = Colors.white);
+    c.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeJoin = StrokeJoin.round
+        ..color = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BubblePainter old) =>
+      old.tail != tail || old.tailTip != tailTip || old.line != line;
 }
 
 /// 힌트·견본을 담는 모래빛 둥근 판

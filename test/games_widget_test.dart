@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:alokdalok/core/economy.dart';
 import 'package:alokdalok/core/palette.dart';
 import 'package:alokdalok/data/stages.dart';
-import 'package:alokdalok/games/common/journey_trail.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/match_game/match_game_screen.dart';
@@ -18,6 +17,7 @@ import 'package:alokdalok/screens/stage_picker.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/storage_service.dart';
+import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -382,7 +382,7 @@ void main() {
         5,
         reason: '다른 놀이는 그대로 5문제 = 별 5개',
       );
-      expect(t.widget<PawProgress>(find.byType(PawProgress)).total, 5);
+      expect(t.widget<PawStones>(find.byType(PawStones)).total, 5);
       expect(s.unlockedStage(GameKind.size), 2);
       await done(t);
     });
@@ -487,9 +487,9 @@ void main() {
         wrap(s, MatchGameScreen(stageId: 1, random: Random(9))),
       );
       await settle(t);
-      // 위 발자국과 아래 골인 길이 3칸
-      expect(t.widget<PawProgress>(find.byType(PawProgress)).total, 3);
-      expect(t.widget<JourneyTrail>(find.byType(JourneyTrail)).total, 3);
+      // 아래 모래 길의 발자국 돌이 3개
+      expect(t.widget<PawStones>(find.byType(PawStones)).total, 3);
+      expect(find.byType(PawStone), findsNWidgets(3));
       final start = s.coins;
       final stars = s.stars;
       MatchBoard? prev;
@@ -508,7 +508,7 @@ void main() {
           await tapTile(t, y);
         }
         await settle(t, 2400);
-        expect(t.widget<PawProgress>(find.byType(PawProgress)).done, k + 1);
+        expect(t.widget<PawStones>(find.byType(PawStones)).done, k + 1);
       }
       await settle(t, 600);
       expect(find.text('또 하기'), findsOneWidget);

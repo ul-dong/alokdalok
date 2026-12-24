@@ -431,11 +431,15 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
           reading: _reading,
           child: LayoutBuilder(
             builder: (context, c) {
-              // 넓은 가로 카드: 왼쪽에 셀 사물, 오른쪽에 큰 보기 버튼
+              // 시안3: 왼쪽에 셀 사물(장면 속), 오른쪽에 큰 보기 버튼.
+              // 좁은 휴대폰(왼쪽에 큰 친구가 서 있어 자리가 좁다)에서는 보기 쪽을 넓혀 60px 이상으로
+              final narrow = c.maxWidth < 480;
               return Row(
                 children: [
                   Expanded(
-                    flex: q.choices.length > 3 ? 10 : (q.scattered ? 14 : 11),
+                    flex: q.choices.length > 3 || narrow
+                        ? (narrow ? 9 : 10)
+                        : (q.scattered ? 12 : 10),
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -460,7 +464,9 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    flex: q.choices.length > 3 ? 11 : 9,
+                    flex: q.choices.length > 3 || narrow
+                        ? (narrow ? 12 : 11)
+                        : (q.scattered ? 10 : 11),
                     child: LayoutBuilder(
                       builder: (context, cc) {
                         final n = q.choices.length;
@@ -817,12 +823,15 @@ List<int> objectRows(int n) {
   return [(n + 1) ~/ 2, n ~/ 2];
 }
 
-/// 물건 칸 높이가 이보다 낮으면(568×320 휴대폰) 작은 화면 배치를 쓴다:
+/// 물건 칸 높이가 이보다 낮거나 너비가 [compactFieldNarrower]보다 좁으면(568×320 휴대폰) 작은 화면 배치를 쓴다:
 /// 물건을 칸에 꽉 차게 키우고, 도장은 물건보다 작게 오른쪽 위 모서리에 붙인다.
-/// 844×390(약 129)과 1280×800은 예전 배치 그대로.
+/// 844×390과 1280×800은 예전 배치 그대로.
+/// (시안3 배치에서는 왼쪽에 큰 친구가 서서 568 화면의 물건 칸이 좁고 높다)
 const compactFieldBelow = 100.0;
+const compactFieldNarrower = 250.0;
 
-bool isCompactField(Size area) => area.height < compactFieldBelow;
+bool isCompactField(Size area) =>
+    area.height < compactFieldBelow || area.width < compactFieldNarrower;
 
 /// 태블릿처럼 높은 물건 칸: 빈칸 없이 나눠 물건을 크게 놓는다
 bool isRoomyField(Size area) => area.height >= 260;

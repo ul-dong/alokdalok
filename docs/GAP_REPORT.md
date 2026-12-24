@@ -34,7 +34,7 @@
 | 놀이터 화면 (놀이 내용물 그림 5개, 이름표, 깬 단계만큼 별, 내 캐릭터 서 있음) | 있음 (2026-11-13 그림 바꿈) | `screens/playground_screen.dart` + `playground_art.dart` `PlayItemPainter`(1·2·3 계단 미끄럼틀, 풍선 다발, 도형 블록, 큰 공·작은 공, 양말 한 켤레). 짧게 누르면 "숫자 놀이!" → 단계 고르기 → 놀이 |
 | 길게 누르기(400ms) = 놀이 이름 듣기 | 있음 (2026-11-13) | `widgets/common.dart` `LongPress.sayName`(400ms 상수), `Pressable.onLongPress`. 놀이터 그림·홈 또 하기. 음성 5개 "숫자 놀이야!", "색깔 놀이야!", "모양 놀이야!", "크기 놀이야!", "짝 맞추기야!"(`GameKind.nameLine`) |
 | 단계 고르기: 카드에 문제 그림 + 계절 아이콘, 아래 골인 길 | 있음 | `screens/stage_picker.dart`: `PagedGrid`(화살표 쪽 넘기기), 잠긴 카드 흔들림(`ShakeOnChange`) + 음성. 카드 그림은 `StageArtBox`가 카드 크기에 맞춰 줄이고 키운다(1280 화면에서도 크게), 계절 아이콘은 카드 머리줄 오른쪽. 그림·놀이 연결은 `games/game_entry.dart`(`stageArt`, `openGame`) |
-| 놀이 화면: 위 멈춤·발자국·코인 / 가운데 문제 카드 / 아래 길·말풍선 | 있음 | `games/common/game_frame.dart` |
+| 놀이 화면 (시안3): 위 말풍선 질문(친구의 말, 꼬리가 친구를 가리킴) / 왼쪽 위 멈춤·오른쪽 위 코인 / 왼쪽 아래 큰 친구(탈것을 고르면 타고) / 장면 속 문제·오른쪽 볼록 보기 / 아래 모래 길 발자국 돌 + 골인 깃발 | 있음 (시안3 2026-12-24) | `games/common/game_frame.dart`(`GameStage`·`StageMetrics`로 자리 크기를 재서 문제 자리에 알려 줌), `games/common/quiz_widgets.dart`(`QuizCard`: 흰 카드 대신 위 말풍선 + 친구 오른쪽 보기 자리, 칭찬·"다시 찾아볼까요?"는 말풍선 글 자리에), `games/common/paw_stones.dart`(`PawStones`·`PawStone`). 맞히면 친구 폴짝(`cheer`), 돌 하나 찍힘. 예전 위 발자국 줄(`PawProgress`)과 놀이 화면 아래 골인 길은 없앰(`JourneyTrail`은 단계 고르기에만). 568 화면은 보기가 60px 아래로 줄지 않게 친구 칸을 조금 좁히고, 숫자 놀이 물건 칸이 좁으면(250px 미만) 작은 화면 배치(꽉 찬 물건·모서리 도장). 테스트 `test/game_stage_test.dart`(돌 개수·친구 폴짝·말풍선 말·탈것 타기·9놀이×3크기×걷기/타기 넘침), `test/play_layout_test.dart` |
 | 내 캐릭터: 옷 입기, 탈것 타기, 친구 바꾸기 | 있음 | `screens/character_screen.dart`. 옷 칸도 `PagedGrid`(밀기 없음). `screens/bag_screen.dart`는 홈에서 빠져 들어갈 길이 없음 — 지울지는 사용자 결정(13장) |
 | 설정: 눈 보호·놀이 시간·눈 쉬기 간격·소리·백업 | 있음 | `screens/settings_screen.dart`: 눈 보호(켜기·경고 거리 25/30/35/40cm·30cm 보정), 하루 놀이 시간, 눈 쉬기 간격, 소리, 부모 확인 켜기/끄기, 백업, 닉네임, 기록 지우기, 라이선스 |
 
@@ -170,7 +170,7 @@
 | Google Play 출시 준비 (AAB·targetSdk 36·권한·개인정보처리방침·스크린샷) | 있음 (2026-11-15) | `tool/build_android.sh`(AAB, 출시 키 없으면 멈춤, `--debug-signed`는 점검용), `build.gradle.kts` compileSdk·targetSdk 36·minSdk 24 고정, ABI에 x86_64 추가(크롬북), 매니페스트에서 INTERNET·RECORD_AUDIO·저장소·AD_ID 제거 + `camera.any` 선택 + `allowBackup=false` + Android 16 큰 화면 가로 유지 속성, `web/privacy.html`, `tool/store_shots.sh`(→ `tool/out/store_shots/`), `test_preview/insets_preview_test.dart`, `test/release_test.dart`. 콘솔 입력값·남은 일은 `docs/RELEASE.md`. 2026-11-15: 데이터 안전성 B안(ML Kit 진단 정보 신고) 확정, 개인정보처리방침에 ML Kit 진단 정보 문장, 문의 연락처는 앱 전용 이메일 자리표시 `[앱 전용 문의 이메일 — 출시 전 입력]` |
 | ML Kit Play 서비스 버전(용량 줄이기) | 있음 | `com.google.mlkit:face-detection` 제외 → `play-services-mlkit-face-detection:17.1.0`, 매니페스트 `com.google.mlkit.vision.DEPENDENCIES=face`. APK 89.6MB → 42.0MB. 2026-10-22 arm 전용 release APK(debug 키 서명) **43.3MB** 빌드 성공 (armeabi-v7a, arm64-v8a) |
 | 음성 `gen_voice.command` | 있음 | `tool/gen_voice.command` (목록 내보내기 → 없는 문장만 `assets/voice`에 녹음, manifest 합치기). 2026-10-22 `~/alokdev/melo-venv`로 135문장 녹음(69초) |
-| 테스트 142개 | 있음 | 1,082개 (2026-12-07 실행, 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
+| 테스트 142개 | 있음 | 1,194개 (2026-12-24 실행, 시안3 놀이 화면 `game_stage_test` 포함; 트랙 A `screens_test`, B `games_*_test`, C `safety_*_test`, D `vehicle_test`, 통합 `polish_test` 18개 등) |
 
 ## 12. iOS 준비 상태
 
@@ -234,7 +234,7 @@
 
 | 점검 항목 | 고친 내용 | 테스트 |
 |---|---|---|
-| 한 판이 길다 (마지막 단계 6쌍 × 5장 = 30짝) | 짝 맞추기만 한 판 3장(`Economy.matchQuestionsPerSession`). `QuizSession.questionCount`가 발자국(`PawProgress`)·골인 길(`JourneyTrail`)·결과 별 칸(`SessionSummary.total`) 수를 정한다. 별은 한 번에 맞힌 판마다 1개(3장 다 한 번에 → 별 3개 가득). 다른 놀이는 그대로 5문제 | 결과 화면 발자국 3칸·별 3칸 중 노란 별 2개·`+코인` = 실제 지급액. 크기 놀이는 별 5개·발자국 5칸 |
+| 한 판이 길다 (마지막 단계 6쌍 × 5장 = 30짝) | 짝 맞추기만 한 판 3장(`Economy.matchQuestionsPerSession`). `QuizSession.questionCount`가 발자국 돌(`PawStones`, 2026-12-24 시안3 전에는 위 발자국 줄·아래 골인 길)·결과 별 칸(`SessionSummary.total`) 수를 정한다. 별은 한 번에 맞힌 판마다 1개(3장 다 한 번에 → 별 3개 가득). 다른 놀이는 그대로 5문제 | 결과 화면 발자국 3칸·별 3칸 중 노란 별 2개·`+코인` = 실제 지급액. 크기 놀이는 별 5개·발자국 5칸 |
 | 쌍 수 | 2→2→3→3→4쌍. 2단계는 1단계(사과·오리·자동차)와 다른 물건(별·공·풍선·꽃·물고기). 5단계 4쌍은 같은 물건 다른 색, 색을 바꿀 수 있는 물건만(풍선·자동차·공·물고기·별) | `[2,2,3,3,4]`, 2단계 물건이 1단계와 겹치지 않음, 5단계 한 물건·4색·`tintable` |
 | 코인 | `core/economy.dart` 값 그대로 (한 번에 2, 다시 1, 한 판 3). 문제 수만 줄어 한 판 코인이 조금 적다 | 위 결과 화면 테스트 |
 

@@ -152,7 +152,8 @@ void main() {
             for (final e in tiles.evaluate())
               t.getRect(find.byWidget(e.widget)),
           ].reduce((a, b) => a.expandToInclude(b));
-          final card = t.getRect(find.byType(QuizCard));
+          // 시안3: 보기 자리는 왼쪽 큰 친구 오른쪽, 모래 길 위
+          final card = t.getRect(find.byKey(QuizCard.bodyKey));
           expect(
             (span.center.dx - card.center.dx).abs(),
             lessThanOrEqualTo(24),

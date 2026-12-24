@@ -262,7 +262,7 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
     final grid = QuizGrid(
       count: q.choiceCount,
       // 문제 그림과 나란하면 보기는 한 줄로
-      maxRows: picture == null ? 3 : 1,
+      maxRows: picture == null ? 3 : 2,
       builder: _tile,
     );
     return quizFrame(
