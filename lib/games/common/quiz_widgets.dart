@@ -181,7 +181,7 @@ class QuizCard extends StatelessWidget {
     builder: (context, c) => Row(
       children: [
         SizedBox.square(
-          dimension: min(c.maxHeight, min(220.0, c.maxWidth * .22)),
+          dimension: min(c.maxHeight, min(260.0, c.maxWidth * .23)),
           child: sample,
         ),
         SizedBox(width: c.maxWidth < 500 ? Gaps.md : Gaps.xl),

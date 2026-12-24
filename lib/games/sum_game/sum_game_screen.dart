@@ -121,8 +121,8 @@ class SumScene extends StatelessWidget {
                         SizedBox.square(
                           dimension: cell,
                           child: Padding(
-                            padding: EdgeInsets.all(cell * .07),
-                            child: _animal(i, cell * .86, c.maxWidth / cell),
+                            padding: EdgeInsets.all(cell * .04),
+                            child: _animal(i, cell * .92, c.maxWidth / cell),
                           ),
                         ),
                     ],

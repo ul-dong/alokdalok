@@ -571,7 +571,7 @@ void main() {
       final buttons = find.byType(PillButton);
       final big = [
         for (final e in buttons.evaluate())
-          if (t.getSize(find.byWidget(e.widget)).height > 150) e.widget,
+          if (t.getSize(find.byWidget(e.widget)).height > 180) e.widget,
       ];
       expect(big, isNotEmpty, reason: '1280 화면의 숫자 보기 동그라미');
       for (final b in big) {

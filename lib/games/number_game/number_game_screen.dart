@@ -440,14 +440,16 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
           child: LayoutBuilder(
             builder: (context, c) {
               // 시안3: 왼쪽에 셀 사물(장면 속), 오른쪽에 큰 보기 버튼.
-              // 좁은 휴대폰(왼쪽에 큰 친구가 서 있어 자리가 좁다)에서는 보기 쪽을 넓혀 60px 이상으로
-              final narrow = c.maxWidth < 480;
+              // 물건과 보기가 함께 가장 크게 보이는 비율로 나눈다 (보기는 60px 이상)
+              final split = numberFieldShare(
+                c.biggest,
+                objects: q.scattered ? q.scene.length : q.count,
+                choices: q.choices.length,
+              );
               return Row(
                 children: [
-                  Expanded(
-                    flex: q.choices.length > 3 || narrow
-                        ? (narrow ? 9 : 10)
-                        : (q.scattered ? 12 : 10),
+                  SizedBox(
+                    width: (c.maxWidth - 10) * split.share,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -472,32 +474,19 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    flex: q.choices.length > 3 || narrow
-                        ? (narrow ? 12 : 11)
-                        : (q.scattered ? 10 : 11),
                     child: LayoutBuilder(
                       builder: (context, cc) {
                         final n = q.choices.length;
-                        const gap = 8.0;
-                        // 1~3줄 중 버튼이 가장 크게 나오는 배치
-                        final g = TileGrid.fit(
+                        const gap = numberChoiceGap;
+                        final g = numberChoiceGrid(
                           n,
                           cc.biggest,
-                          aspect: 1.25,
-                          gap: gap,
-                          // 보기 3개까지는 한 줄로 (2+1로 들쭉날쭉하지 않게)
-                          maxRows: n <= 3 ? 1 : TileGrid.quizMaxRows,
+                          column: split.column,
                         );
                         final perRow = g.cols;
                         final rows = g.rows;
-                        final cellW =
-                            (cc.maxWidth - gap * (perRow - 1)) / perRow;
-                        // 줄 높이를 다 쓰되, 너무 길쭉하지 않게
-                        // 시안3: 둥근 네모 단추 (너무 길쭉하지 않게)
-                        final bh = min(
-                          (cc.maxHeight - gap * (rows - 1)) / rows,
-                          cellW * 1.2,
-                        );
+                        // 시안3: 둥근 네모 단추 (줄 높이를 다 쓰되 너무 길쭉하지 않게)
+                        final (cellW, bh) = numberChoiceCell(g, cc.biggest);
                         Widget button(int ch) => AnimatedOpacity(
                           duration: const Duration(milliseconds: 300),
                           opacity: round.wrongPicks.contains(ch) ? .35 : 1,
@@ -532,45 +521,50 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                             child: _ChoiceFace(value: ch, choices: q.choices),
                           ),
                         );
-                        final choices = Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (var r = 0; r < rows; r++) ...[
-                              if (r > 0) const SizedBox(height: gap),
-                              // 칸 너비를 모두 같게 (마지막 줄이 덜 차면 가운데로)
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  for (
-                                    var i = r * perRow;
-                                    i < min(n, (r + 1) * perRow);
-                                    i++
-                                  ) ...[
-                                    if (i > r * perRow)
-                                      const SizedBox(width: gap),
-                                    SizedBox(
-                                      width: cellW,
-                                      child: ValueListenableBuilder(
-                                        valueListenable: _reading,
-                                        // 읽는 보기만 잠깐 커진다
-                                        builder: (_, reading, child) =>
-                                            AnimatedScale(
-                                              scale: reading == q.choices[i]
-                                                  ? 1.12
-                                                  : 1,
-                                              duration: const Duration(
-                                                milliseconds: 180,
+                        // 문제가 바뀌어 단추 배치(한 줄 ↔ 세로 한 칸)가 바뀌면 단추 높이가 잠깐
+                        // 움직이며 바뀐다: 그동안 자리를 넘쳐도 오류 없이 가운데에 그린다
+                        final choices = OverflowBox(
+                          maxHeight: double.infinity,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (var r = 0; r < rows; r++) ...[
+                                if (r > 0) const SizedBox(height: gap),
+                                // 칸 너비를 모두 같게 (마지막 줄이 덜 차면 가운데로)
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    for (
+                                      var i = r * perRow;
+                                      i < min(n, (r + 1) * perRow);
+                                      i++
+                                    ) ...[
+                                      if (i > r * perRow)
+                                        const SizedBox(width: gap),
+                                      SizedBox(
+                                        width: cellW,
+                                        child: ValueListenableBuilder(
+                                          valueListenable: _reading,
+                                          // 읽는 보기만 잠깐 커진다
+                                          builder: (_, reading, child) =>
+                                              AnimatedScale(
+                                                scale: reading == q.choices[i]
+                                                    ? 1.12
+                                                    : 1,
+                                                duration: const Duration(
+                                                  milliseconds: 180,
+                                                ),
+                                                child: child,
                                               ),
-                                              child: child,
-                                            ),
-                                        child: button(q.choices[i]),
+                                          child: button(q.choices[i]),
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
-                                ],
-                              ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         );
                         return Stack(
                           clipBehavior: Clip.none,
@@ -831,6 +825,85 @@ List<int> objectRows(int n) {
   return [(n + 1) ~/ 2, n ~/ 2];
 }
 
+/// [n]개를 [r]줄로 고르게 나눈다 (위 줄이 같거나 더 많게). 예: (3, 2) → [2, 1]
+List<int> splitRows(int n, int r) =>
+    [for (var i = 0; i < r; i++) (n + i) ~/ r].reversed
+        .where((k) => k > 0)
+        .toList();
+
+/// 물건 [n]개를 [area]에 가장 크게 놓는 줄 나눔 (1~3줄). 줄이 칸보다 많은 세로 줄은 쓰지 않고,
+/// 여러 줄이 한 줄보다 뚜렷이(15%) 클 때만 줄을 나눈다 (휴대폰은 한 줄, 태블릿은 3개도 2+1).
+List<int> objectFieldRows(int n, Size area) {
+  if (n <= 0) return const [];
+  var best = splitRows(n, 1);
+  var bestCell = min(area.width / n, area.height);
+  for (var r = 2; r <= min(3, n); r++) {
+    final rows = splitRows(n, r);
+    if (rows.first < r) continue;
+    final cell = min(area.width / rows.first, area.height / r);
+    if (cell > bestCell * 1.15) (best, bestCell) = (rows, cell);
+  }
+  return best;
+}
+
+/// 숫자 놀이 보기 버튼의 줄·칸. 보기 3개까지는 한 줄 또는 (태블릿처럼 높은 자리에서) 한 칸 세로로만
+/// 놓는다 (2+1로 들쭉날쭉하지 않게).
+TileGrid numberChoiceGrid(int n, Size area, {bool column = false}) => column
+    ? TileGrid(n, 1, 0)
+    : TileGrid.fit(
+        n,
+        area,
+        aspect: 1.25,
+        gap: numberChoiceGap,
+        maxRows: n <= 3 ? 1 : TileGrid.quizMaxRows,
+      );
+
+/// 숫자 보기 버튼 사이
+const numberChoiceGap = 8.0;
+
+/// 숫자 보기 버튼 하나의 (너비, 높이): 줄 높이를 다 쓰되 너비의 1.2배까지
+(double, double) numberChoiceCell(TileGrid g, Size area) {
+  final rowH = (area.height - numberChoiceGap * (g.rows - 1)) / g.rows;
+  var w = (area.width - numberChoiceGap * (g.cols - 1)) / g.cols;
+  // 세로 한 칸: 단추가 넓적하지 않게 높이의 1.3배까지
+  if (g.cols == 1 && g.rows > 1) w = min(w, rowH * 1.3);
+  return (w, min(rowH, w * 1.2));
+}
+
+/// 숫자 놀이 보기 자리에서 왼쪽 물건 칸이 차지할 비율과 보기 버튼을 세로 한 칸으로 놓을지.
+/// 물건(가장 크게 놓은 칸)과 보기 단추 중 작은 쪽이 가장 커지는 배치를 고른다.
+/// 보기 단추는 60px 아래로 줄지 않게 [minButton] 이상을 남긴다.
+({double share, bool column}) numberFieldShare(
+  Size body, {
+  required int objects,
+  required int choices,
+  double gap = 10,
+  double minButton = 72,
+}) {
+  var best = (share: .45, column: false);
+  var bestScore = -1.0;
+  for (final column in [false, if (choices <= 3) true]) {
+    for (var s = .34; s <= .661; s += .02) {
+      final fieldW = (body.width - gap) * s;
+      final area = Size(body.width - gap - fieldW, body.height);
+      final g = numberChoiceGrid(choices, area, column: column);
+      final (bw, bh) = numberChoiceCell(g, area);
+      if (min(bw, bh) < minButton) continue;
+      final rows = objectFieldRows(objects, Size(fieldW, body.height));
+      final cell = rows.isEmpty
+          ? 0.0
+          : min(fieldW / rows.first, body.height / rows.length);
+      final object = min(cell * .9, ObjectField.maxObject);
+      // 물건은 단추보다 조금 작아도 괜찮다 (단추는 누르는 자리라 크게)
+      final score = min(object * 1.15, bw);
+      if (score > bestScore + .5) {
+        (best, bestScore) = ((share: s, column: column), score);
+      }
+    }
+  }
+  return best;
+}
+
 /// 물건 칸 높이가 이보다 낮거나 너비가 [compactFieldNarrower]보다 좁으면(568×320 휴대폰) 작은 화면 배치를 쓴다:
 /// 물건을 칸에 꽉 차게 키우고, 도장은 물건보다 작게 오른쪽 위 모서리에 붙인다.
 /// 844×390과 1280×800은 예전 배치 그대로.
@@ -884,22 +957,19 @@ class ObjectField extends StatelessWidget {
   final int count;
   final int hintShown;
 
+  /// 물건 하나의 가장 큰 크기 (태블릿에서 물건이 적을 때)
+  static const maxObject = 240.0;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        var rows = objectRows(count);
-        // 낮고 넓은 칸(휴대폰)에서 5개까지는 한 줄이 더 크면 한 줄로
-        if (count <= 5 &&
-            rows.length > 1 &&
-            c.maxWidth / count >
-                min(c.maxWidth / rows.first, c.maxHeight / rows.length)) {
-          rows = [count];
-        }
+        // 1~3줄 중 물건이 가장 크게 나오는 줄 나눔 (높은 칸에서는 3개도 2+1로 크게)
+        final rows = objectFieldRows(count, c.biggest);
         final cols = rows.isEmpty ? 1 : rows.first;
         final cell = min(c.maxWidth / cols, c.maxHeight / max(1, rows.length));
         final compact = isCompactField(c.biggest);
-        final size = min(cell * (compact ? .94 : .86), 200.0);
+        final size = min(cell * (compact ? .94 : .9), maxObject);
         var start = 0;
         final rowWidgets = <Widget>[];
         for (final n in rows) {
@@ -979,12 +1049,15 @@ class ScatterField extends StatelessWidget {
     final order = question.targetsInOrder;
     return LayoutBuilder(
       builder: (context, c) {
-        if (isCompactField(c.biggest) || isRoomyField(c.biggest)) {
-          return _filled(c.biggest, order);
-        }
         final cellW = c.maxWidth / question.cols;
         final cellH = c.maxHeight / question.rows;
-        final size = min(min(cellW * .8, cellH * .9), 150.0);
+        final size = min(min(cellW * .84, cellH * .9), 190.0);
+        // 원래 흩어 놓은 자리보다 칸을 다시 나눈 쪽이 물건이 더 크면 그쪽으로
+        if (isCompactField(c.biggest) ||
+            isRoomyField(c.biggest) ||
+            _filledSize(c.biggest) > size * 1.1) {
+          return _filled(c.biggest, order);
+        }
         final counting = hintShown > 0;
         var i = 0;
         return Stack(
@@ -1033,17 +1106,24 @@ class ScatterField extends StatelessWidget {
     );
   }
 
-  /// 작은 화면(568×320)과 태블릿: 칸 수를 화면 비율에 맞게 다시 나눠 물건을 가장 크게 놓는다.
+  /// 작은 화면(568×320)·태블릿, 또는 그쪽이 더 클 때: 칸 수를 화면 비율에 맞게 다시 나눠 물건을 가장 크게 놓는다.
   /// 읽는 순서(위→아래, 왼→오른)는 그대로 두고, 세는 물건은 도장 번호 순서대로 놓아
   /// 1, 2, 3 …이 화면에서도 왼쪽 위부터 차례로 찍힌다. 물건마다 살짝 흔들어 흩어 놓은 느낌을 남긴다.
+  /// 칸을 다시 나눠 놓을 때의 물건 크기
+  double _filledSize(Size area) {
+    final (rows, cols) = compactScatterGrid(question.scene.length, area);
+    // 넓은 칸은 흩어진 느낌이 나게 칸에 조금 여유를 둔다
+    return min(area.width / cols, area.height / rows) *
+        (isCompactField(area) ? .92 : .86);
+  }
+
   Widget _filled(Size area, List<SceneObject> order) {
     final compact = isCompactField(area);
     final n = question.scene.length;
     final (rows, cols) = compactScatterGrid(n, area);
     final cellW = area.width / cols;
     final cellH = area.height / rows;
-    // 태블릿은 흩어진 느낌이 나게 칸에 조금 여유를 둔다
-    final size = min(cellW, cellH) * (compact ? .92 : .86);
+    final size = _filledSize(area);
     // 원래 자리의 읽는 순서대로 칸에 놓는다 (세는 물건 자리에는 번호 순서대로)
     final reading = [...question.scene]
       ..sort((a, b) {

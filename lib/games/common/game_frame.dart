@@ -235,7 +235,17 @@ extension on _GameFrameState {
           child: Center(
             key: GameStage.friendKey,
             child: state.ride != null
-                ? RideView(width: m.friendWidth, cheer: widget.cheer)
+                ? SizedBox(
+                    width: m.friendWidth,
+                    height: m.friendWidth * GameStage.rideScale * 2 / 3,
+                    child: OverflowBox(
+                      maxWidth: m.friendWidth * GameStage.rideScale,
+                      child: RideView(
+                        width: m.friendWidth * GameStage.rideScale,
+                        cheer: widget.cheer,
+                      ),
+                    ),
+                  )
                 : CharacterView(
                     equipped: state.equipped,
                     cheer: widget.cheer,
@@ -331,20 +341,30 @@ class GameStage extends InheritedWidget {
   static GameStage? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GameStage>();
 
+  /// 탈것 그림을 친구 칸보다 넓게 그리는 배율 (그림 양옆의 빈 곳이 칸 밖으로 나간다)
+  static const rideScale = 1.4;
+
   /// 화면 크기에 맞춘 자리 크기
   static StageMetrics measure(Size size, {bool riding = false}) {
     final w = size.width, h = size.height;
-    final top = (h * .2).clamp(68.0, 112.0).toDouble();
-    final ground = (h * .15).clamp(46.0, 96.0).toDouble();
-    final tailGap = (h * .04).clamp(10.0, 26.0).toDouble();
+    // 위 말풍선·아래 모래 길은 조금 얇게: 문제 그림과 보기가 쓸 높이를 넓힌다
+    final top = (h * .18).clamp(68.0, 100.0).toDouble();
+    final ground = (h * .14).clamp(44.0, 88.0).toDouble();
+    final tailGap = (h * .03).clamp(8.0, 20.0).toDouble();
     // 친구 키(= 너비 × 1.2): 말풍선 꼬리 아래에 머리가 오도록
     final room = h - top - tailGap - 8 - ground * .3;
-    // 좁은 휴대폰에서는 보기가 60px 아래로 줄지 않게 친구 칸을 조금 좁힌다
-    final walkW = min(min(h * .58, room) / 1.2, w * (w < 700 ? .2 : .23));
-    // 탈것 칸(높이 = 너비 × 2/3)은 조금 더 넓게
-    final rideW = min(min(h * .58, room) * 1.5, w * (w < 700 ? .24 : .26));
+    // 좁은 휴대폰에서는 보기가 60px 아래로 줄지 않게 친구 칸을 조금 좁힌다.
+    // 휴대폰 가로(844)는 문제 그림·보기에 너비를 더 주려고 조금 좁게, 태블릿은 넉넉하게.
+    final share = w < 700 ? .2 : (w < 1000 ? .205 : .23);
+    final walkW = min(min(h * .58, room) / 1.2, w * share);
+    // 탈것 칸: 탈것 그림([RideView], 높이 = 너비 × 2/3)은 양옆이 비어 있어서
+    // 칸보다 [rideScale]배 넓게 그려 칸을 꽉 채운다 (탈것은 그림 폭의 70% 안쪽)
+    final rideW = min(
+      min(h * .58, room) * 1.5 / rideScale,
+      w * (w < 700 ? .21 : .22),
+    );
     final friendW = riding ? rideW : walkW;
-    final friendH = riding ? friendW * 2 / 3 : friendW * 1.2;
+    final friendH = riding ? friendW * rideScale * 2 / 3 : friendW * 1.2;
     // 꼬리는 친구 머리 바로 위까지 내려온다 (그림 위쪽 여백만큼 조금 더)
     final friendTop = h - ground * .3 - friendH * .9;
     final tail = (friendTop - top - 4).clamp(tailGap, h * .3).toDouble();

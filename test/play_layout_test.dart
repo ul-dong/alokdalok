@@ -66,7 +66,11 @@ void main() {
               expect(r.top, greaterThanOrEqualTo(replay.bottom), reason: why);
               expect(r.left, greaterThanOrEqualTo(card.left), reason: why);
               expect(r.right, lessThanOrEqualTo(card.right + .01), reason: why);
-              expect(r.bottom, lessThanOrEqualTo(card.bottom), reason: why);
+              expect(
+                r.bottom,
+                lessThanOrEqualTo(card.bottom + .01),
+                reason: why,
+              );
               for (final other in rects.skip(i + 1)) {
                 expect(r.overlaps(other), isFalse, reason: why);
               }
@@ -85,8 +89,7 @@ void main() {
                   t.getRect(find.byWidget(e.widget)),
               ];
               for (var i = 0; i < things.length; i++) {
-                // 시안3: 왼쪽에 큰 친구가 서서 물건 칸이 조금 좁다
-                expect(things[i].width, greaterThan(80), reason: why);
+                expect(things[i].width, greaterThan(100), reason: why);
                 for (final other in things.skip(i + 1)) {
                   expect(things[i].overlaps(other), isFalse, reason: why);
                 }
