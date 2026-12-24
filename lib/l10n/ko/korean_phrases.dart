@@ -1,6 +1,7 @@
 import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
 import '../../data/clock_time.dart';
+import '../../data/friend_decor.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
 import '../../data/pic_kinds.dart';
@@ -176,6 +177,9 @@ class KoreanPhrases extends Phrases {
 
   @override
   String paintName(VehiclePaint p) => p.nameKo;
+
+  @override
+  String decorName(FriendDecor d) => d.nameKo;
 
   // ---------- 수 ----------
 

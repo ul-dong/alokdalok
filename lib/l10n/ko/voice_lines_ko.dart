@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show Locale;
 
 import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
+import '../../data/friend_decor.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
 import '../../data/stages.dart';
@@ -145,6 +146,10 @@ class KoVoiceLines {
     }
     for (final v in Vehicles.all) {
       out.add(v.nameKo);
+    }
+    // 친구 전용 꾸미기: 꾸민 모습, 곁 소품 이름
+    for (final d in FriendDecors.all) {
+      out.add(d.nameKo);
     }
 
     // 색칠

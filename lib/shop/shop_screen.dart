@@ -3,9 +3,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../character/character_view.dart';
+import '../character/friend_art.dart';
 import '../character/item_thumb.dart';
 import '../core/features.dart';
 import '../core/palette.dart';
+import '../data/friend_decor.dart';
 import '../data/item_catalog.dart';
 import '../data/vehicles.dart';
 import '../l10n/l10n.dart';
@@ -20,14 +22,22 @@ import '../widgets/common.dart';
 import '../widgets/poke_character.dart';
 import 'item_widgets.dart';
 
-/// 꾸미기 상점. 탈것을 고른다 (옷 테마는 2026-12-24 닫음: [kWearablesOpen]).
+/// 꾸미기 상점. 탈것과 친구 전용 꾸미기(꾸민 모습·곁 소품, 2026-12-24)를 고른다
+/// (옷 테마는 2026-12-24 닫음: [kWearablesOpen]). 친구 꾸미기는 지금 친구의 것만 보이고 그 친구만 쓴다.
 /// 아이템을 누르면 바로 입혀 보고(미리보기), 게임 코인으로만 산다. 광고·뽑기·코인 판매는 없다.
 /// 1회 해금이 있어야 하는 물건(결제 기능이 켜졌을 때만)은 가격 대신 자물쇠만 보이고, 입어 보기도 하지 않는다.
 /// 자물쇠를 누르면 부모 확인 → 부모용 결제 화면이다 (코인으로는 살 수 없다).
 class ShopScreen extends StatefulWidget {
-  const ShopScreen({super.key, this.startWithVehicles = false});
+  const ShopScreen({
+    super.key,
+    this.startWithVehicles = false,
+    this.startWithDecor = false,
+  });
 
   final bool startWithVehicles;
+
+  /// 친구 꾸미기 탭으로 연다
+  final bool startWithDecor;
 
   @override
   State<ShopScreen> createState() => _ShopScreenState();
@@ -44,6 +54,49 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
   Item? selected;
   Vehicle? selectedVehicle;
   int cheer = 0;
+
+  /// 친구 꾸미기 탭 (옷 상점이 닫혀 있을 때 탈것 탭 옆)
+  late bool decorTab = widget.startWithDecor && !kWearablesOpen;
+  FriendDecor? selectedDecor;
+
+  void _selectDecor(FriendDecor d) {
+    setState(() => selectedDecor = d);
+    final state = AppScope.read(context);
+    _sayName(d.name, state.ownsDecor(d) ? 0 : d.price);
+  }
+
+  /// 왼쪽 친구에게 입혀 볼 모습: 지금 입은 것 + 아직 안 산 고른 꾸미기 (사기 전에 입어 보기)
+  FriendLook _decorPreview(GameState state) {
+    final look = state.lookOf(state.zodiac);
+    final d = selectedDecor;
+    // 가진 것은 입은 그대로 보여 준다 (입기·벗기 단추와 같게)
+    if (d == null || d.zodiac != state.zodiac || state.ownsDecor(d)) {
+      return look;
+    }
+    return d.kind == DecorKind.outfit
+        ? look.copyWith(outfit: true)
+        : look.copyWith(side: true);
+  }
+
+  Future<void> _buyDecor(FriendDecor d) async {
+    final state = AppScope.read(context);
+    final preview = SizedBox(
+      width: 110,
+      height: 110,
+      child: CustomPaint(
+        painter: DecorThumbPainter(
+          d.zodiac,
+          outfit: d.kind == DecorKind.outfit,
+        ),
+      ),
+    );
+    if (!await _confirm(d.name, d.price, preview)) return;
+    if (await state.buyDecor(d) == PurchaseResult.ok && mounted) {
+      state.audio.play(Sfx.buy);
+      state.audio.say(L10n.current.shop_boughtSay(d.name));
+      setState(() => cheer++);
+    }
+  }
 
   Map<ItemSlot, String> _preview(GameState state) {
     final map = Map<ItemSlot, String>.of(state.equipped);
@@ -119,7 +172,7 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final vehicleTab = theme == null;
+    final vehicleTab = theme == null && !decorTab;
     return DressingPage(
       top: Row(
         children: [
@@ -168,7 +221,16 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
           ),
         ],
       ),
-      stage: (context, area) => vehicleTab
+      stage: (context, area) => decorTab
+          ? PokeCharacter(
+              child: CharacterView(
+                equipped: state.equipped,
+                look: _decorPreview(state),
+                cheer: cheer,
+                size: DressingPage.characterSize(area),
+              ),
+            )
+          : vehicleTab
           ? RideView(
               width: min(area.width, area.height * 1.5),
               cheer: cheer,
@@ -181,7 +243,11 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
                 size: DressingPage.characterSize(area),
               ),
             ),
-      action: vehicleTab ? _vehicleAction(state) : _itemAction(state),
+      action: decorTab
+          ? _decorAction(state)
+          : vehicleTab
+          ? _vehicleAction(state)
+          : _itemAction(state),
       tabs: kWearablesOpen
           ? ThemeTabs(
               selected: theme,
@@ -191,8 +257,26 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
                 selectedVehicle = null;
               }),
             )
-          : null,
-      shelf: vehicleTab ? _vehicleGrid(state) : _itemGrid(state),
+          : SectionTabs(
+              selected: decorTab ? 1 : 0,
+              tabs: [
+                (SectionTabs.vehicleIcon, context.l10n.shop_vehicles),
+                (
+                  SectionTabs.friendIcon(state.zodiac),
+                  context.l10n.character_decorate,
+                ),
+              ],
+              onSelect: (i) => setState(() {
+                decorTab = i == 1;
+                selectedVehicle = null;
+                selectedDecor = null;
+              }),
+            ),
+      shelf: decorTab
+          ? _decorGrid(state)
+          : vehicleTab
+          ? _vehicleGrid(state)
+          : _itemGrid(state),
     );
   }
 
@@ -254,6 +338,49 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
       );
     },
   );
+
+  // 지금 친구의 꾸미기 두 가지 (꾸민 모습, 곁 소품)
+  Widget _decorGrid(GameState state) {
+    final list = FriendDecors.forFriend(state.zodiac);
+    return GoodsShelf(
+      key: ValueKey('decor-${state.zodiac.name}'),
+      count: list.length,
+      itemBuilder: (_, i) {
+        final d = list[i];
+        return DecorTile(
+          decor: d,
+          selected: selectedDecor?.id == d.id,
+          owned: state.ownsDecor(d),
+          worn: state.wearsDecor(d),
+          onTap: () => _selectDecor(d),
+        );
+      },
+    );
+  }
+
+  Widget _decorAction(GameState state) {
+    final d = selectedDecor;
+    if (d == null || d.zodiac != state.zodiac) {
+      return _Hint(text: context.l10n.shop_pickItem);
+    }
+    if (state.ownsDecor(d)) {
+      final wearing = state.wearsDecor(d);
+      return _ToggleButton(
+        on: wearing,
+        onLabel: context.l10n.shop_takeOff,
+        offLabel: context.l10n.shop_putOn,
+        onTap: () {
+          state.toggleDecor(d);
+          if (!wearing) setState(() => cheer++);
+        },
+      );
+    }
+    return _PriceButton(
+      price: d.price,
+      coins: state.coins,
+      onBuy: () => _buyDecor(d),
+    );
+  }
 
   Widget _itemAction(GameState state) {
     final item = selected;

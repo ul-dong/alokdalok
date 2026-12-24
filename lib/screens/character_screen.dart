@@ -4,6 +4,7 @@ import '../character/character_view.dart';
 import '../character/zodiac.dart';
 import '../core/features.dart';
 import '../core/palette.dart';
+import '../data/friend_decor.dart';
 import '../data/item_catalog.dart';
 import '../data/vehicles.dart';
 import '../l10n/l10n.dart';
@@ -17,8 +18,9 @@ import 'nickname_screen.dart';
 import 'zodiac_picker_screen.dart';
 import '../widgets/poke_character.dart';
 
-/// 내 캐릭터 (가로): 왼쪽에 내 친구와 이름·동물 바꾸기, 오른쪽에 내 탈것
+/// 내 캐릭터 (가로): 왼쪽에 내 친구와 이름·동물 바꾸기, 오른쪽에 내 탈것과 친구 꾸미기 탭
 /// (옷 입고 벗기는 옷 상점과 함께 닫음: [kWearablesOpen]).
+/// 친구 꾸미기(2026-12-24): 산 꾸민 모습·곁 소품을 누르면 입고, 다시 누르면 벗는다 (입은 칸은 초록 테두리 + 체크).
 class CharacterScreen extends StatefulWidget {
   const CharacterScreen({super.key});
 
@@ -34,11 +36,14 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
   OutfitTheme? theme = kWearablesOpen ? OutfitTheme.robot : null;
   int cheer = 0;
 
+  /// 친구 꾸미기 탭
+  bool decorTab = false;
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final vehicleTab = theme == null;
-    final mine = vehicleTab
+    final vehicleTab = theme == null && !decorTab;
+    final mine = theme == null
         ? const <Item>[]
         : ItemCatalog.byTheme(theme!).where((i) => state.owns(i.id)).toList();
     final myVehicles = Vehicles.all
@@ -106,8 +111,20 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
               selected: theme,
               onSelect: (t) => setState(() => theme = t),
             )
-          : null,
-      shelf: vehicleTab
+          : SectionTabs(
+              selected: decorTab ? 1 : 0,
+              tabs: [
+                (SectionTabs.vehicleIcon, context.l10n.shop_vehicles),
+                (
+                  SectionTabs.friendIcon(state.zodiac),
+                  context.l10n.character_decorate,
+                ),
+              ],
+              onSelect: (i) => setState(() => decorTab = i == 1),
+            ),
+      shelf: decorTab
+          ? _DecorShelf(onWear: () => setState(() => cheer++))
+          : vehicleTab
           ? _VehicleShelf(
               vehicles: myVehicles,
               onChanged: () => setState(() => cheer++),
@@ -137,6 +154,47 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
                 );
               },
             ),
+    );
+  }
+}
+
+/// 내 친구 꾸미기: 지금 친구의 산 꾸미기만. 누르면 이름을 말하고 입고, 다시 누르면 벗는다.
+/// 아직 없으면 상점(친구 꾸미기 탭)으로 가는 단추.
+class _DecorShelf extends StatelessWidget {
+  const _DecorShelf({required this.onWear});
+  final VoidCallback onWear;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final mine = FriendDecors.forFriend(state.zodiac)
+        .where(state.ownsDecor)
+        .toList();
+    if (mine.isEmpty) {
+      return _Empty(
+        onShop: () => Navigator.of(context)
+            .pushReplacement(softRoute(const ShopScreen(startWithDecor: true))),
+      );
+    }
+    return GoodsShelf(
+      key: ValueKey('decor-${state.zodiac.name}'),
+      count: mine.length,
+      itemBuilder: (_, i) {
+        final d = mine[i];
+        final on = state.wearsDecor(d);
+        return DecorTile(
+          decor: d,
+          selected: on,
+          greenRing: true,
+          owned: true,
+          worn: on,
+          onTap: () {
+            state.audio.say(d.name);
+            state.toggleDecor(d);
+            if (!on) onWear();
+          },
+        );
+      },
     );
   }
 }

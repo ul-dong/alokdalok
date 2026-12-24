@@ -51,7 +51,11 @@ Future<void> main() async {
   // 타고 있는 탈것 그림도 함께 (나머지 탈것은 화면에 나올 때 풀린다)
   final ride = state.ride == null ? null : Vehicles.byId(state.ride!);
   await Future.wait([
-    FriendArt.preload([state.zodiac], sit: true),
+    FriendArt.preload(
+      [state.zodiac],
+      sit: true,
+      look: state.lookOf(state.zodiac),
+    ),
     if (ride != null) VehicleArt.preload([ride.kind]),
   ]).timeout(const Duration(seconds: 3), onTimeout: () => const []);
 

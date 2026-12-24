@@ -4,10 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
 
+import '../character/friend_art.dart' show FriendLook;
 import '../character/nickname.dart';
 import '../character/zodiac.dart';
 import '../core/economy.dart';
 import '../core/features.dart';
+import '../data/friend_decor.dart';
 import '../data/item_catalog.dart';
 import '../data/stages.dart';
 import '../data/vehicles.dart';
@@ -510,6 +512,43 @@ class GameState extends ChangeNotifier {
     _d.equipped[item.slot] = itemId; // 사자마자 입혀 준다
     await _commit();
     return PurchaseResult.ok;
+  }
+
+  // ---------- 친구 전용 꾸미기 ----------
+
+  /// 이 꾸미기를 가졌는지
+  bool ownsDecor(FriendDecor d) => _d.decor.contains(d.id);
+
+  /// 이 꾸미기를 입었는지(놓았는지)
+  bool wearsDecor(FriendDecor d) => _d.decorOn.contains(d.id);
+
+  /// 친구 [z]가 지금 입은 꾸미기 (친구마다 따로 기억한다)
+  FriendLook lookOf(Zodiac z) => FriendLook(
+    outfit: _d.decorOn.contains(FriendDecors.idOf(z, DecorKind.outfit)),
+    side: _d.decorOn.contains(FriendDecors.idOf(z, DecorKind.side)),
+  );
+
+  /// 친구 전용 꾸미기를 놀이 코인으로만 산다 (현금 결제·뽑기 없음). 지금 친구의 것만 살 수 있다.
+  /// 사면 바로 입혀 준다. 코인이 모자라면 아무것도 바꾸지 않는다.
+  Future<PurchaseResult> buyDecor(FriendDecor d) async {
+    if (!FriendDecors.exists(d.id) || d.zodiac != _d.zodiac) {
+      return PurchaseResult.unknownItem;
+    }
+    if (_d.decor.contains(d.id)) return PurchaseResult.alreadyOwned;
+    if (_d.coins < d.price) return PurchaseResult.notEnoughCoins;
+    _d.coins -= d.price;
+    _d.decor.add(d.id);
+    _d.decorOn.add(d.id);
+    await _commit();
+    return PurchaseResult.ok;
+  }
+
+  /// 입기 / 벗기. 가진 것을 지금 친구만 입을 수 있다. 바뀌었으면 true.
+  Future<bool> toggleDecor(FriendDecor d) async {
+    if (d.zodiac != _d.zodiac || !_d.decor.contains(d.id)) return false;
+    if (!_d.decorOn.remove(d.id)) _d.decorOn.add(d.id);
+    await _commit();
+    return true;
   }
 
   // ---------- 탈것과 스티커 ----------

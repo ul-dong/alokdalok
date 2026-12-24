@@ -14,6 +14,7 @@ import 'zodiac.dart';
 
 /// 움직이는 캐릭터 (정면 그림 한 장, [FriendArt]). [cheer] 값이 바뀔 때마다 한 번 폴짝 뛰며 기뻐한다.
 /// 친구는 옷을 입지 않는다 (2026-12-24 옷 상점 닫음): [equipped]는 받기만 하고 그리지 않는다.
+/// 친구 전용 꾸미기([look]: 꾸민 모습·곁 소품)는 그린다.
 class CharacterView extends StatefulWidget {
   const CharacterView({
     super.key,
@@ -22,10 +23,15 @@ class CharacterView extends StatefulWidget {
     this.mood = CharMood.normal,
     this.size = 200,
     this.zodiac,
+    this.look,
   });
 
   /// 그릴 동물 (없으면 지금 고른 동물)
   final Zodiac? zodiac;
+
+  /// 친구 전용 꾸미기 (없으면 그 친구가 지금 입은 것, [GameState.lookOf]).
+  /// 꾸민 모습은 친구와 함께 움직이고, 곁 소품은 발 옆 땅에 가만히 있다.
+  final FriendLook? look;
 
   /// 부위별 장착 아이템 id (옷 상점을 닫아서 그리지 않는다. 부르는 쪽을 바꾸지 않으려고 남겨 둔다)
   final Map<ItemSlot, String> equipped;
@@ -109,7 +115,9 @@ class _CharacterViewState extends State<CharacterView>
 
   @override
   Widget build(BuildContext context) {
-    final zodiac = widget.zodiac ?? AppScope.of(context).zodiac;
+    final state = AppScope.maybeOf(context);
+    final zodiac = widget.zodiac ?? state!.zodiac;
+    final look = widget.look ?? state?.lookOf(zodiac) ?? FriendLook.bare;
     final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final size = widget.size;
     final mood = widget.mood;
@@ -118,13 +126,24 @@ class _CharacterViewState extends State<CharacterView>
       child: SizedBox(
         width: size,
         height: size * 1.2,
-        child: LiveTransform(
-          listenable: _move,
-          transform: (box) => calm ? null : _motion(box, mood),
-          // 그림은 한 장(정면)이라 움직임은 모두 위치·기울기로 낸다 (GPU). 그림은 친구가 바뀔 때만 다시 그린다.
-          child: RepaintBoundary(
-            child: CustomPaint(painter: FriendPainter(zodiac)),
-          ),
+        child: Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            LiveTransform(
+              listenable: _move,
+              transform: (box) => calm ? null : _motion(box, mood),
+              // 그림은 한 장(정면)이라 움직임은 모두 위치·기울기로 낸다 (GPU). 그림은 친구가 바뀔 때만 다시 그린다.
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: FriendPainter(zodiac, outfit: look.outfit),
+                ),
+              ),
+            ),
+            // 곁 소품: 친구 앞, 발 옆 땅에 가만히 (친구가 뛰어도 그대로)
+            if (look.side)
+              CustomPaint(painter: FriendPainter(zodiac, side: true)),
+          ],
         ),
       ),
     );

@@ -247,6 +247,7 @@
   "settings_note1Billing": "No sign-up, servers, ads, tracking or subscriptions. The only payment is the one-time 'Unlock everything' on this parents' screen.",
   "shop_tileLocked": "{name}, locked",
   "shop_lockedHint": "Show a grown-up",
+  "decor_wearing": "{name}, wearing",
   "children_title": "Who's playing?",
   "children_note": "Coins, outfits and levels are saved for each child. Settings like sound and play time are shared.",
   "children_open": "Switch or add a child",

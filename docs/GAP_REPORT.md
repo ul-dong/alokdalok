@@ -35,7 +35,7 @@
 | 길게 누르기(400ms) = 놀이 이름 듣기 | 있음 (2026-11-13) | `widgets/common.dart` `LongPress.sayName`(400ms 상수), `Pressable.onLongPress`. 놀이터 그림·홈 또 하기. 음성 5개 "숫자 놀이야!", "색깔 놀이야!", "모양 놀이야!", "크기 놀이야!", "짝 맞추기야!"(`GameKind.nameLine`) |
 | 단계 고르기: 카드에 문제 그림 + 계절 아이콘, 아래 골인 길 | 있음 | `screens/stage_picker.dart`: `PagedGrid`(화살표 쪽 넘기기), 잠긴 카드 흔들림(`ShakeOnChange`) + 음성. 카드 그림은 `StageArtBox`가 카드 크기에 맞춰 줄이고 키운다(1280 화면에서도 크게), 계절 아이콘은 카드 머리줄 오른쪽. 그림·놀이 연결은 `games/game_entry.dart`(`stageArt`, `openGame`) |
 | 놀이 화면 (시안3): 위 말풍선 질문(친구의 말, 꼬리가 친구를 가리킴) / 왼쪽 위 멈춤·오른쪽 위 코인 / 왼쪽 아래 큰 친구(탈것을 고르면 타고) / 장면 속 문제·오른쪽 볼록 보기 / 아래 모래 길 발자국 돌 + 골인 깃발 | 있음 (시안3 2026-12-24) | `games/common/game_frame.dart`(`GameStage`·`StageMetrics`로 자리 크기를 재서 문제 자리에 알려 줌), `games/common/quiz_widgets.dart`(`QuizCard`: 흰 카드 대신 위 말풍선 + 친구 오른쪽 보기 자리, 칭찬·"다시 찾아볼까요?"는 말풍선 글 자리에), `games/common/paw_stones.dart`(`PawStones`·`PawStone`). 맞히면 친구 폴짝(`cheer`), 돌 하나 찍힘. 예전 위 발자국 줄(`PawProgress`)과 놀이 화면 아래 골인 길은 없앰(`JourneyTrail`은 단계 고르기에만). 568 화면은 보기가 60px 아래로 줄지 않게 친구 칸을 조금 좁히고, 숫자 놀이 물건 칸이 좁으면(250px 미만) 작은 화면 배치(꽉 찬 물건·모서리 도장). 문제 그림 키우기(2026-12-24): 위 말풍선(높이 18%)·모래 길(14%)을 얇게, 숫자 놀이는 물건과 보기 단추가 함께 가장 크게 보이는 비율로 나누고(`numberFieldShare`, 보기 72px 이상) 물건 줄 나눔도 가장 크게(`objectFieldRows`, 높은 칸에서 3개 → 2+1, 태블릿은 보기를 세로 한 칸으로), 탈것 그림은 친구 칸보다 1.4배 넓게 그려 칸을 채움(`GameStage.rideScale`). 풀밭 울타리(2026-12-24 시안3): `games/common/fence.dart`(`FenceDecor`·`FencePainter`, 뾰족 머리 하얀 기둥 + 가로대 두 줄, 높이는 화면의 15%(40~110px), 친구 칸 3/4 지점부터 화면 62%까지, 모래 길보다 먼저 그려 친구·문제·보기 뒤에 둠, `IgnorePointer`·`RepaintBoundary`·다시 그리지 않음). 테스트 `test/game_stage_test.dart`(돌 개수·친구 폴짝·말풍선 말·탈것 타기·9놀이×3크기×걷기/타기 넘침), `test/play_layout_test.dart`, `test/play_size_test.dart`(세 크기 물건·보기·친구·탈것 아래 한계) |
-| 내 캐릭터: 옷 입기, 탈것 타기, 친구 바꾸기 | 있음 | `screens/character_screen.dart`. 옷 칸도 `PagedGrid`(밀기 없음). `screens/bag_screen.dart`는 홈에서 빠져 들어갈 길이 없음 — 지울지는 사용자 결정(13장) |
+| 내 캐릭터: 탈것 타기, 친구 바꾸기, 친구 전용 꾸미기 입기·벗기 (옷 입기는 2026-12-24 닫음) | 있음 | `screens/character_screen.dart`. 오른쪽 위 탈것·꾸미기 탭(`SectionTabs`), 칸은 `PagedGrid`(밀기 없음). 친구 꾸미기는 26장. `screens/bag_screen.dart`는 홈에서 빠져 들어갈 길이 없음 — 지울지는 사용자 결정(13장) |
 | 설정: 눈 보호·놀이 시간·눈 쉬기 간격·소리·백업 | 있음 | `screens/settings_screen.dart`: 눈 보호(켜기·경고 거리 25/30/35/40cm·30cm 보정), 하루 놀이 시간, 눈 쉬기 간격, 소리, 부모 확인 켜기/끄기, 백업, 닉네임, 기록 지우기, 라이선스 |
 
 ## 2. 놀이 9종
@@ -409,3 +409,20 @@
 
 검증: `flutter test` **1160개 전부 통과** (전 1137개), `flutter analyze` **0건**. 미리 보기: `test_preview/shots/ride_all24_a.png`·`ride_all24_b.png`(24친구 × 7종), `vehicle.png`(색·스티커), `ride_game_844_car.png`(놀이 길).
 
+## 26. 친구 전용 꾸미기 (2026-12-24, 사용자 결정)
+
+| 항목 | 상태 | 코드 / 메모 |
+|---|---|---|
+| 친구마다 두 가지: 꾸민 모습 60코인, 곁 소품 40코인 | 있음 | `lib/data/friend_decor.dart` (`FriendDecors`, id `<친구>_outfit`·`<친구>_side`, 한국어 이름은 `KoreanPhrases.decorName`, 영어 `EnglishPhrases.decorName`) |
+| 그림 파일 | 있음 | `tool/make_char_assets.py decor` → `assets/chars/<id>_outfit.webp` 24개(약 1.87MB), `assets/items/<id>_side.webp` 24개(약 0.26MB, 높이 256), 자리 자료 `lib/character/friend_decor_data.dart`. 꾸민 그림은 몸 아래쪽(키의 42%) 모양이 가장 잘 겹치는 배율·가로 자리로 맞춤(겹침 0.95~0.995), 맨몸과 같은 px 배율로 저장 |
+| 입고 벗어도 몸이 그대로 | 있음 | `FriendArt.decorRect`/`mapDecor`: 맨몸 그림 자리를 구한 뒤 자료의 사각형으로 옮김. 미리보기 `shots/decor_toggle.png`(맨몸 / 꾸민 / +곁 소품 / 겹쳐 보기, 발 줄 빨간 선) |
+| 곁 소품 자리 | 있음 | `design_mock/items/dress.py` 규칙(키의 32%, 발 왼쪽, 아래를 발 줄에, 친구별 gap·x·dy)을 스크립트에 옮김. `CharacterView`에서 친구와 따로 그려 친구가 뛰어도 땅에 가만히 |
+| 상점 | 있음 | 오른쪽 위 탈것·꾸미기 탭. 꾸미기 탭은 지금 친구의 두 칸, 누르면 이름 말하기 + 입어 보기, 코인으로만 사기(✔/✖ 확인, 사면 바로 입음), 모자라면 모으자는 안내. 결제·자물쇠 없음 |
+| 내 캐릭터 | 있음 | 꾸미기 탭: 산 것만, 누르면 이름 말하고 입기/다시 누르면 벗기, 입은 칸은 초록 테두리 + 체크(`GoodsTile.greenRing`). 없으면 상점(꾸미기 탭) 가기 |
+| 보이는 곳 | 있음 | `CharacterView`가 `GameState.lookOf`로 그림(홈·놀이터·놀이·결과·내 캐릭터·상점·친구 고르기). 길 가기(`WalkView`)는 꾸민 모습만 |
+| 탈것에 탈 때 | 있음 | 앉은 그림으로 타는 13마리는 맨몸 앉은 그림, 서서 타는 11마리는 꾸민 모습(`VehiclePainter.ridesInOutfit`, 맨몸 자리에서 옮겨 눈 자리 같음). 곁 소품은 타는 동안 안 보임. 창틀(`riderClip`)에 모자 끝이 가려질 수 있음 (`shots/decor_ride.png`) |
+| 저장 v14 | 있음 | `decor`(가진 것)·`decorOn`(입은 것, 가진 것 안에서만), 백업 포함. v13→14는 빈 목록 |
+| 녹음 | 있음 | 이름 25개(꾸민 모습 + 곁 소품 24, 사과·딸기 등 일부는 이미 있던 조각) ko 23개·en 46개 새로 녹음(Supertonic F3). 받아쓰기 점검 fail: "뼈다귀"(뼈다기로 들림), "북"(한 글자) — 귀로 확인 필요 |
+| 하얀 소품 가장자리 | 부분 | 프테라노돈 종이비행기·용 여의주(구름) 둘레에 흰 테가 조금 남음 (원본 그림 그대로, 받아들임) |
+
+검증: `flutter test` **1252개 전부 통과** (전 1221개, `test/friend_decor_test.dart` 31개 추가), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **904개 통과** (`shots/decor_<home·character·shop·shop_try·game·game_ride>_<568·844·1280>.png`, `decor_ride.png`, `decor_toggle.png`, `decor_tabs.png`).

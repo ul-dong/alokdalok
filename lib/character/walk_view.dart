@@ -28,27 +28,40 @@ class WalkView extends StatelessWidget {
   final bool still;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size * 1.2,
-    child: RepaintBoundary(
-      child: CustomPaint(
-        painter: WalkPainter(
-          zodiac: zodiac ?? AppScope.of(context).zodiac,
-          step: step,
-          still: still,
+  Widget build(BuildContext context) {
+    final state = AppScope.maybeOf(context);
+    final z = zodiac ?? state!.zodiac;
+    return SizedBox(
+      width: size,
+      height: size * 1.2,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: WalkPainter(
+            zodiac: z,
+            step: step,
+            still: still,
+            // 가는 동안은 꾸민 모습만 (곁 소품은 땅에 두는 물건이라 들고 가지 않는다)
+            outfit: state?.lookOf(z).outfit ?? false,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// 통통 뛰며 가는 정면 그림. 캐릭터 좌표 200 x 240을 칸에 맞춘다 (발바닥 [FriendArt.feet]).
 class WalkPainter extends CustomPainter {
-  WalkPainter({required this.zodiac, required this.step, this.still = false})
-    : super(repaint: FriendArt.revision);
+  WalkPainter({
+    required this.zodiac,
+    required this.step,
+    this.still = false,
+    this.outfit = false,
+  }) : super(repaint: FriendArt.revision);
 
   final Zodiac zodiac;
+
+  /// 꾸민 모습 그림으로 그린다
+  final bool outfit;
   final double step;
   final bool still;
 
@@ -90,11 +103,14 @@ class WalkPainter extends CustomPainter {
       canvas.scale(1 / squash, squash);
     }
     canvas.translate(-FriendArt.feet.dx, -FriendArt.feet.dy);
-    FriendArt.paintStanding(canvas, zodiac);
+    FriendArt.paintStanding(canvas, zodiac, outfit: outfit);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(WalkPainter old) =>
-      old.zodiac != zodiac || old.step != step || old.still != still;
+      old.zodiac != zodiac ||
+      old.step != step ||
+      old.still != still ||
+      old.outfit != outfit;
 }

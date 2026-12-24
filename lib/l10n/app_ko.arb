@@ -543,6 +543,12 @@
     }
   },
   "shop_lockedHint": "부모님께 보여 주세요",
+  "decor_wearing": "{name}, 입는 중",
+  "@decor_wearing": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "children_title": "누가 놀까요?",
   "children_note": "코인, 옷, 놀이 단계는 아이마다 따로 저장하고, 소리와 놀이 시간 같은 설정은 함께 써요.",
   "children_open": "아이 바꾸기와 추가",

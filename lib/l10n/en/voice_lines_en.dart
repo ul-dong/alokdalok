@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' show Locale;
 
 import '../../character/zodiac.dart';
+import '../../data/friend_decor.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
 import '../../data/stages.dart';
@@ -125,6 +126,11 @@ class EnVoiceLines {
       out
         ..add(p.vehicleName(v))
         ..add(p.exclaim(p.vehicleName(v)));
+    }
+    for (final d in FriendDecors.all) {
+      out
+        ..add(p.decorName(d))
+        ..add(p.exclaim(p.decorName(d)));
     }
     for (final c in Vehicles.paints) {
       out

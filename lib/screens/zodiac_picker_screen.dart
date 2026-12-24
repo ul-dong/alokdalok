@@ -55,7 +55,9 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
   Future<void> _done() async {
     final state = AppScope.read(context);
     // 탈것에 앉은 그림도 미리 풀어 둔다
-    unawaited(FriendArt.preload([selected], sit: true));
+    unawaited(
+      FriendArt.preload([selected], sit: true, look: state.lookOf(selected)),
+    );
     await state.setZodiac(selected);
     state.audio.play(Sfx.buy);
     if (!mounted) return;
@@ -503,9 +505,7 @@ class ZodiacTile extends StatelessWidget {
               child: SizedBox(
                 width: 200,
                 height: 240,
-                child: CustomPaint(
-                  painter: FriendPainter(zodiac, small: true),
-                ),
+                child: CustomPaint(painter: FriendPainter(zodiac, small: true)),
               ),
             ),
           ),

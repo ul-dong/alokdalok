@@ -15,8 +15,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// - 친구 그림: 24마리 서 있는 그림·앉은 그림·작은 그림
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // 한국어 기기로 돌린다 (언어 '자동'이 한국어가 되게). 영어는 테스트에서 직접 고른다.
-  TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher
-      .localesTestValue = const [Locale('ko', 'KR')];
+  TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .localesTestValue = const [
+    Locale('ko', 'KR'),
+  ];
   await _load('Jua', ['assets/fonts/Jua-Regular.ttf']);
 
   final root = _flutterRoot();
@@ -32,6 +35,16 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // 친구 그림(이미지 에셋)을 미리 풀어 둔다: 테스트 안(가짜 시간)에서는 그림이 풀리지 않는다
   await FriendArt.preload(Zodiac.values, sit: true);
   await FriendArt.preload(Zodiac.values, small: true);
+  // 친구 전용 꾸미기: 꾸민 모습(큰·작은 그림)과 곁 소품
+  await FriendArt.preload(
+    Zodiac.values,
+    look: const FriendLook(outfit: true, side: true),
+  );
+  await FriendArt.preload(
+    Zodiac.values,
+    small: true,
+    look: const FriendLook(outfit: true),
+  );
   await VehicleArt.preload();
   await testMain();
 }

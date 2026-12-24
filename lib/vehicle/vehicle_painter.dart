@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import '../character/friend_art.dart';
+import '../character/friend_decor_data.dart';
 import '../character/zodiac.dart';
 import '../data/vehicles.dart';
 import 'sticker_art.dart';
@@ -21,6 +22,7 @@ class VehiclePainter extends CustomPainter {
     required this.stickers,
     VehiclePaint? paint,
     this.zodiac,
+    this.outfit = false,
   }) : color = paint ?? Vehicles.defaultPaintOf(vehicle),
        super(
          repaint: Listenable.merge([VehicleArt.revision, FriendArt.revision]),
@@ -32,6 +34,14 @@ class VehiclePainter extends CustomPainter {
 
   /// 타고 있는 친구 (null이면 빈 탈것)
   final Zodiac? zodiac;
+
+  /// 친구가 꾸민 모습을 입었는지. 서 있는 그림으로 타는 친구만 꾸민 모습으로 탄다
+  /// (앉은 그림으로 타는 말·공룡은 앉은 맨몸 그림 그대로). 곁 소품은 타는 동안 보이지 않는다.
+  final bool outfit;
+
+  /// 이 친구가 탈것에서 꾸민 모습으로 보이는지
+  static bool ridesInOutfit(Zodiac z, bool outfit) =>
+      outfit && !RiderSpec.of(z).sit;
 
   VehicleArtSpec get spec => VehicleArt.spec(vehicle.kind);
 
@@ -141,12 +151,26 @@ class VehiclePainter extends CustomPainter {
     final box = Rect.fromLTWH(0, 0, sp.width, sp.height);
     _vehicle(canvas, box);
     final z = zodiac;
+    final dressed = z != null && ridesInOutfit(z, outfit)
+        ? FriendArt.imageAt(FriendArt.outfitAsset(z))
+        : null;
     final friend = z == null
         ? null
-        : FriendArt.image(z, sit: RiderSpec.of(z).sit);
+        : dressed ?? FriendArt.image(z, sit: RiderSpec.of(z).sit);
     if (z != null && friend != null) {
-      final rect = RiderSpec.of(z)
-          .rectOn(sp, Size(friend.width.toDouble(), friend.height.toDouble()));
+      // 꾸민 모습: 맨몸 그림 자리를 구한 뒤 자료의 자리로 옮긴다 (몸·눈 자리가 맨몸과 같다)
+      final rect = dressed != null
+          ? FriendArt.mapDecor(
+              RiderSpec.of(z).rectOn(
+                sp,
+                Size(friendDecorSpecs[z]!.bareWidth, FriendArt.artHeight),
+              ),
+              friendDecorSpecs[z]!.outfit,
+            )
+          : RiderSpec.of(z).rectOn(
+              sp,
+              Size(friend.width.toDouble(), friend.height.toDouble()),
+            );
       canvas.save();
       if (sp.riderClip.isNotEmpty) {
         canvas.clipPath(ArtShape.union(sp.riderClip));
@@ -171,6 +195,7 @@ class VehiclePainter extends CustomPainter {
       old.vehicle != vehicle ||
       old.color != color ||
       old.zodiac != zodiac ||
+      old.outfit != outfit ||
       !_sameStickers(old.stickers, stickers);
 
   static bool _sameStickers(List<PlacedSticker> a, List<PlacedSticker> b) {

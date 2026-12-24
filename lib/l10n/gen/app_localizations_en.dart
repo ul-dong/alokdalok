@@ -860,6 +860,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shop_lockedHint => 'Show a grown-up';
 
   @override
+  String decor_wearing(Object name) {
+    return '$name, wearing';
+  }
+
+  @override
   String get children_title => 'Who\'s playing?';
 
   @override

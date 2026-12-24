@@ -2,8 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../character/friend_art.dart';
 import '../character/item_thumb.dart';
+import '../character/zodiac.dart';
 import '../core/palette.dart';
+import '../data/friend_decor.dart';
 import '../data/item_catalog.dart';
 import '../games/common/scene_game.dart';
 import '../l10n/l10n.dart';
@@ -99,6 +102,90 @@ class ThemeTabs extends StatelessWidget {
   }
 }
 
+/// 상점·내 캐릭터 오른쪽 위의 몇 안 되는 탭 (탈것 / 친구 꾸미기). 모양은 [ThemeTabs]와 같다.
+/// 탭이 적어서 쪽 넘기기 없이 왼쪽부터 놓는다.
+class SectionTabs extends StatelessWidget {
+  const SectionTabs({
+    super.key,
+    required this.tabs,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  /// (그림, 이름) 목록
+  final List<(Widget, String)> tabs;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  static const height = 78.0;
+  static const cellWidth = 104.0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Row(
+      children: [
+        for (var i = 0; i < tabs.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          SizedBox(
+            width: cellWidth,
+            child: Pressable(
+              onTap: () => onSelect(i),
+              semanticLabel: tabs[i].$2,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: ShopStyle.tab(selected: i == selected),
+                padding: const EdgeInsets.all(ShopStyle.tabRing),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: i == selected ? ShopStyle.tabOn : ShopStyle.surface,
+                    borderRadius: BorderRadius.circular(
+                      Radii.md - ShopStyle.tabRing / 2,
+                    ),
+                  ),
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Column(
+                    children: [
+                      Expanded(child: FitBox(child: tabs[i].$1)),
+                      FitBox(
+                        child: Text(
+                          tabs[i].$2,
+                          style: const TextStyle(
+                            fontSize: TextSizes.small,
+                            color: Palette.text,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  /// 탈것 탭 그림
+  static const Widget vehicleIcon = SizedBox(
+    width: 60,
+    height: 40,
+    child: Icon(
+      Icons.directions_car_rounded,
+      size: 40,
+      color: ShopStyle.carIcon,
+    ),
+  );
+
+  /// 친구 꾸미기 탭 그림: 꾸민 모습의 내 친구
+  static Widget friendIcon(Zodiac z) => SizedBox(
+    width: 44,
+    height: 48,
+    child: CustomPaint(painter: DecorThumbPainter(z, outfit: true)),
+  );
+}
+
 /// 물건 칸의 상태. 칸 아래 색 띠 하나로 한눈에 구분한다.
 /// 노랑 + 코인 값 = 살 수 있음, 분홍 하트 = 가지고 있음, 초록 체크 = 입고(타고) 있음, 회색 자물쇠 = 잠김.
 enum GoodsState { price, owned, inUse, locked }
@@ -113,7 +200,11 @@ class GoodsTile extends StatelessWidget {
     required this.onTap,
     required this.label,
     this.price = 0,
+    this.greenRing = false,
   });
+
+  /// 고른 칸 둘레를 초록으로 (입은 꾸미기: 초록 테두리 + 체크)
+  final bool greenRing;
 
   final Widget art;
   final GoodsState state;
@@ -130,7 +221,7 @@ class GoodsTile extends StatelessWidget {
     semanticLabel: label,
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      decoration: ShopStyle.tile(selected: selected),
+      decoration: ShopStyle.tile(selected: selected, green: greenRing),
       padding: const EdgeInsets.all(ShopStyle.tabRing),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(Radii.lg - ShopStyle.tabRing),
@@ -232,6 +323,53 @@ class ItemTile extends StatelessWidget {
     art: LayoutBuilder(
       builder: (context, c) => Center(
         child: ItemThumb(item: item, size: max(1, c.biggest.shortestSide)),
+      ),
+    ),
+  );
+}
+
+/// 친구 전용 꾸미기 한 칸 (꾸민 모습·곁 소품)
+class DecorTile extends StatelessWidget {
+  const DecorTile({
+    super.key,
+    required this.decor,
+    required this.selected,
+    required this.owned,
+    required this.worn,
+    required this.onTap,
+    this.greenRing = false,
+  });
+
+  final FriendDecor decor;
+  final bool selected;
+  final bool owned;
+  final bool worn;
+  final VoidCallback onTap;
+
+  /// 고른 칸을 초록 테두리로 (내 캐릭터: 입은 것)
+  final bool greenRing;
+
+  @override
+  Widget build(BuildContext context) => GoodsTile(
+    onTap: onTap,
+    selected: selected,
+    greenRing: greenRing,
+    price: decor.price,
+    state: worn
+        ? GoodsState.inUse
+        : owned
+        ? GoodsState.owned
+        : GoodsState.price,
+    label: worn
+        ? context.l10n.decor_wearing(decor.name)
+        : owned
+        ? context.l10n.shop_tileOwned(decor.name)
+        : context.l10n.shop_tilePrice(decor.name, decor.price),
+    art: CustomPaint(
+      size: Size.infinite,
+      painter: DecorThumbPainter(
+        decor.zodiac,
+        outfit: decor.kind == DecorKind.outfit,
       ),
     ),
   );
@@ -362,7 +500,11 @@ class FlatRoundButton extends StatelessWidget {
     child: Container(
       width: size,
       height: size,
-      decoration: Raised.box(ShopStyle.surface, shape: BoxShape.circle, depth: 5),
+      decoration: Raised.box(
+        ShopStyle.surface,
+        shape: BoxShape.circle,
+        depth: 5,
+      ),
       child: Icon(icon, size: size * .48, color: Palette.text),
     ),
   );
@@ -553,11 +695,14 @@ class ShopStyle {
   static const carIcon = Color(0xFFF58C80);
 
   /// 아이템·탈것 칸
-  static BoxDecoration tile({required bool selected}) => Raised.box(
-    selected ? tileOn : surface,
-    radius: Radii.lg,
-    line: selected ? const Color(0xFFD9506F) : null,
-  );
+  static BoxDecoration tile({required bool selected, bool green = false}) =>
+      Raised.box(
+        selected ? (green ? mintDeep : tileOn) : surface,
+        radius: Radii.lg,
+        line: selected
+            ? (green ? const Color(0xFF3E9A70) : const Color(0xFFD9506F))
+            : null,
+      );
 
   /// 알약 모양 면
   static BoxDecoration pill(Color color, double height) =>

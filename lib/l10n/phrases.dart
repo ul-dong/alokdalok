@@ -1,5 +1,6 @@
 import '../character/zodiac.dart';
 import '../data/clock_time.dart';
+import '../data/friend_decor.dart';
 import '../data/game_objects.dart';
 import '../data/item_catalog.dart';
 import '../data/pic_kinds.dart';
@@ -66,6 +67,9 @@ abstract class Phrases {
   String outfitTheme(OutfitTheme t);
   String vehicleName(Vehicle v);
   String paintName(VehiclePaint p);
+
+  /// 친구 전용 꾸미기 이름: 꾸민 모습 / 치즈 · Dress-up / Cheese
+  String decorName(FriendDecor d);
 
   // ---------- 수 ----------
 

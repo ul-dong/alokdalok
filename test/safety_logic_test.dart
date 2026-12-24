@@ -310,8 +310,8 @@ void main() {
   });
 
   group('저장 버전 6', () {
-    test('버전 번호는 13이고(v7: 또 하기, v8: 언어, v9: 카메라 안내, v10: 1회 해금, v11: 새 놀이 4개, v12: 옷 상점 닫고 코인 환불, v13: 탈것 그림 바뀌어 스티커 자리 옮김), 단계 목록 길이와 같다', () {
-      expect(SaveData.currentVersion, 13);
+    test('버전 번호는 14이고(v7: 또 하기, v8: 언어, v9: 카메라 안내, v10: 1회 해금, v11: 새 놀이 4개, v12: 옷 상점 닫고 코인 환불, v13: 탈것 그림 바뀌어 스티커 자리 옮김, v14: 친구 전용 꾸미기), 단계 목록 길이와 같다', () {
+      expect(SaveData.currentVersion, 14);
       expect(SaveData.steps.length, SaveData.currentVersion);
     });
 

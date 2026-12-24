@@ -5,6 +5,7 @@ import 'dart:ui' show Offset;
 import '../character/nickname.dart';
 import '../character/zodiac.dart';
 import '../core/economy.dart';
+import '../data/friend_decor.dart';
 import '../data/item_catalog.dart';
 import '../data/stages.dart';
 import '../data/vehicles.dart';
@@ -72,12 +73,16 @@ class SaveData {
     this.unlocked = false,
     this.keepStages,
     Map<String, PlayProgress>? plays,
+    Set<String>? decor,
+    Set<String>? decorOn,
   }) : plays = plays ?? {},
+       decor = decor ?? {},
+       decorOn = decorOn ?? {},
        shapeStageCleared = shapeStageCleared ?? {},
        sizeStageCleared = sizeStageCleared ?? {},
        matchStageCleared = matchStageCleared ?? {};
 
-  static const int currentVersion = 13;
+  static const int currentVersion = 14;
 
   String nickname;
 
@@ -201,6 +206,13 @@ class SaveData {
   /// 한 번 정한다. 아직 정하지 않았으면 null. 기기를 옮겨도 지키도록 백업에 넣는다.
   Map<String, int>? keepStages;
 
+  /// 가진 친구 전용 꾸미기 (v14부터, `FriendDecors` id: '<친구>_outfit', '<친구>_side').
+  /// 놀이 코인으로만 산다. 친구를 바꿔도 그대로 가지고 있다.
+  final Set<String> decor;
+
+  /// 입은(놓은) 친구 전용 꾸미기 (v14부터). 항상 [decor] 안에 있다. 친구마다 따로 기억한다.
+  final Set<String> decorOn;
+
   /// 가진 꾸미기 아이템 / 탈것 (둘 다 [owned]에 함께 저장)
   bool ownsVehicle(String id) => owned.contains(id) && Vehicles.exists(id);
 
@@ -289,6 +301,8 @@ class SaveData {
     'cameraPermission': cameraPermission,
     'unlocked': unlocked,
     if (keepStages != null) 'keepStages': keepStages,
+    'decor': decor.toList()..sort(),
+    'decorOn': decorOn.toList()..sort(),
   };
 
   String encode() => jsonEncode(toJson());
@@ -342,6 +356,7 @@ class SaveData {
     _v10to11,
     _v11to12,
     _v12to13,
+    _v13to14,
   ];
 
   /// 매번 도는 정리 단계 (버전과 무관, 멱등)
@@ -472,6 +487,12 @@ class SaveData {
     }
     return {...json, 'stickers': out};
   }
+
+  // 버전 13: 친구 전용 꾸미기(꾸민 모습·곁 소품)가 생겼다(2026-12-24). 예전 저장값은 가진 것도 입은 것도 없다.
+  // 기기 공통 값(DeviceSettings)처럼 owned가 없는 저장값에는 넣지 않는다.
+  static SaveJson _v13to14(SaveJson json) => json.containsKey('owned')
+      ? {...json, 'decor': <Object?>[], 'decorOn': <Object?>[]}
+      : json;
 
   /// 예전 그림(300 x 200 칸)에서 스티커를 붙일 수 있던 차체 상자 (왼, 위, 오른, 아래)
   static const Map<VehicleKind, (double, double, double, double)>
@@ -771,6 +792,14 @@ class SaveData {
         ? cam
         : 'unknown';
     d.unlocked = json['unlocked'] == true;
+    final decor = json['decor'];
+    if (decor is List) {
+      d.decor.addAll(decor.whereType<String>().where(FriendDecors.exists));
+    }
+    final decorOn = json['decorOn'];
+    if (decorOn is List) {
+      d.decorOn.addAll(decorOn.whereType<String>().where(d.decor.contains));
+    }
     final keep = json['keepStages'];
     if (keep is Map) {
       d.keepStages = {

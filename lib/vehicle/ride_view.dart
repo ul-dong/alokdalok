@@ -107,6 +107,7 @@ class _RideViewState extends State<RideView> with TickerProviderStateMixin {
       paint: state.paintOf(vehicle.id),
       stickers: stickers,
       zodiac: widget.showRider ? state.zodiac : null,
+      outfit: state.lookOf(state.zodiac).outfit,
     );
     return SizedBox(
       width: widget.width,

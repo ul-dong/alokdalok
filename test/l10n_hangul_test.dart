@@ -14,6 +14,7 @@ const allowedFiles = {
   // 한국어 원본 이름 자료. 다른 언어 이름은 lib/l10n/<언어>/ 문장 조립기가 id로 찾는다
   'lib/data/item_catalog.dart': '아이템 한국어 원본 이름',
   'lib/data/vehicles.dart': '탈것·물감 한국어 원본 이름',
+  'lib/data/friend_decor.dart': '친구 전용 꾸미기 한국어 원본 이름',
   'lib/character/zodiac.dart': '친구 한국어 원본 이름',
   // 한국어 랜덤 이름, 기본 닉네임(저장값), 한글 비속어 거르기, 한글 허용 규칙
   'lib/character/nickname.dart': '한국어 이름 자료·비속어 거르기',

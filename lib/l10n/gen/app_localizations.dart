@@ -1580,6 +1580,12 @@ abstract class AppLocalizations {
   /// **'부모님께 보여 주세요'**
   String get shop_lockedHint;
 
+  /// No description provided for @decor_wearing.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}, 입는 중'**
+  String decor_wearing(Object name);
+
   /// No description provided for @children_title.
   ///
   /// In ko, this message translates to:

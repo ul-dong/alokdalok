@@ -1,6 +1,7 @@
 import '../../character/nickname.dart';
 import '../../character/zodiac.dart';
 import '../../data/clock_time.dart';
+import '../../data/friend_decor.dart';
 import '../../data/game_objects.dart';
 import '../../data/item_catalog.dart';
 import '../../data/pic_kinds.dart';
@@ -255,6 +256,36 @@ class EnglishPhrases extends Phrases {
 
   @override
   String paintName(VehiclePaint p) => cap(paintWord(p));
+
+  @override
+  String decorName(FriendDecor d) => d.kind == DecorKind.outfit
+      ? 'Dress-up'
+      : switch (d.zodiac) {
+          Zodiac.rat => 'Cheese',
+          Zodiac.ox => 'Clover',
+          Zodiac.tiger => 'Lucky pouch',
+          Zodiac.rabbit => 'Carrot',
+          Zodiac.dragon => 'Magic pearl',
+          Zodiac.snake => 'Mushroom',
+          Zodiac.horse => 'Apple',
+          Zodiac.sheep => 'Yarn ball',
+          Zodiac.monkey => 'Bananas',
+          Zodiac.rooster => 'Microphone',
+          Zodiac.dog => 'Bone',
+          Zodiac.pig => 'Strawberry',
+          Zodiac.trex => 'Cookie',
+          Zodiac.triceratops => 'Watering can',
+          Zodiac.stegosaurus => 'Flower pot',
+          Zodiac.brachiosaurus => 'Backpack',
+          Zodiac.pteranodon => 'Paper plane',
+          Zodiac.parasaurolophus => 'Trumpet',
+          Zodiac.spinosaurus => 'Fish',
+          Zodiac.iguanodon => 'Soccer ball',
+          Zodiac.dilophosaurus => 'Umbrella',
+          Zodiac.velociraptor => 'Sneakers',
+          Zodiac.pachycephalosaurus => 'Blocks',
+          Zodiac.ankylosaurus => 'Drum',
+        };
 
   // ---------- 수 ----------
 

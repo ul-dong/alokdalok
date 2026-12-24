@@ -837,6 +837,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shop_lockedHint => '부모님께 보여 주세요';
 
   @override
+  String decor_wearing(Object name) {
+    return '$name, 입는 중';
+  }
+
+  @override
   String get children_title => '누가 놀까요?';
 
   @override

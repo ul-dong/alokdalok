@@ -26,5 +26,5 @@ abstract final class Features {
 /// 옷 상점 (친구 옷·모자·신발·장식 72가지, `lib/data/item_catalog.dart`).
 /// 2026-12-24 닫음: 친구 그림이 이미지 에셋으로 바뀌면서 친구는 옷을 입지 않는다.
 /// 상점·내 친구·가방에서 옷이 보이지 않고, 사거나 입을 수 없다. 이미 산 옷은 저장값을 옮길 때
-/// 산 값만큼 코인으로 돌려주었다 (`SaveData` v12). 친구 전용 꾸미기는 나중에 따로 만든다.
+/// 산 값만큼 코인으로 돌려주었다 (`SaveData` v12). 대신 친구 전용 꾸미기(`lib/data/friend_decor.dart`)가 있다.
 const bool kWearablesOpen = false;
