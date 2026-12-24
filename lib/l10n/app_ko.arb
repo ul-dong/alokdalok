@@ -396,7 +396,7 @@
       "coins": {}
     }
   },
-  "garage_fullSay": "스티커가 가득 찼어요. 지우개로 떼어 볼까요?",
+  "garage_fullSay": "스티커가 가득 찼어요.",
   "@garage_fullSay": {
     "description": "[음성] 말한다"
   },
@@ -408,7 +408,6 @@
     }
   },
   "garage_pickColor": "오른쪽에서 색을 골라요",
-  "garage_eraser": "지우개",
   "garage_riding": "타는 중",
   "garage_stickers": "스티커",
   "garage_paints": "물감",

@@ -610,8 +610,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get garage_fullSay =>
-      'No more room for stickers. Shall we use the eraser?';
+  String get garage_fullSay => 'No more room for stickers.';
 
   @override
   String get garage_empty =>
@@ -624,9 +623,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get garage_pickColor => 'Pick a color on the right';
-
-  @override
-  String get garage_eraser => 'Eraser';
 
   @override
   String get garage_riding => 'Riding';

@@ -83,11 +83,11 @@
 
 | 사양 | 상태 | 메모 |
 |---|---|---|
-| 열기구 20 · 기차 25 · 자동차 40 · 오토바이 40 · 탱크 50 · 비행기 50 · 우주선 50 | 있음 | `data/vehicles.dart` 7종. 기차·열기구는 `vehicle/vehicle_painter.dart`에 새로 그림 (다리는 기관실·바구니 안, 스티커 자리 넓음) |
+| 열기구 20 · 기차 25 · 자동차 40 · 오토바이 40 · 탱크 50 · 비행기 50 · 우주선 50 | 있음 | `data/vehicles.dart` 7종. 그림은 제미나이 v3 그림 파일 (`assets/vehicles`, `vehicle/vehicle_art.dart`) |
 | 자전거·킥보드 → 기차·열기구 저장 마이그레이션 (스티커·색 옮김) | 있음 | `SaveData.migrate` 끝에서 버전과 상관없이 `Vehicles.retired`에 있는 id를 옮김 (가진 탈것·타는 탈것·스티커·칠한 색·산 색). 여러 번 돌려도 같음. 버전 번호는 그대로 |
 | 고르고 "탑승!" 눌러야 탄다 | 있음 | 내 친구·상점·꾸미기 모두 고르기(이름 말하기) → "탑승!". 사도 바로 타지 않음 (`buyVehicle`) |
-| 타면 캐릭터가 옆을 보며 앉음 (방향) | 있음 | `character/rider_pose.dart` 공통 변환(얼굴 돌리기 `AnimalPainter.sideways` + 앉은 팔다리). 24마리 × 7종 |
-| 스티커 10종 × 6색, 고르고→누르기, 지우개, 드래그 없음 | 있음 | `StickerKind` 10, `stickerColors` 6, `vehicle/garage_screen.dart` (최대 12장) |
+| 타면 친구가 앉음 (정면, 2026-12-24 바뀜) | 있음 | `vehicle/vehicle_painter.dart`: 머리 폭 맞춤 + 두 눈 가운데를 자리 가운데에 (`riderSpecs`). 24마리 × 7종 |
+| 스티커 10종 × 6색, 고르고→누르기, 덮어쓰기·같은 스티커로 떼기, 드래그 없음 | 있음 | `StickerKind` 10, `stickerColors` 6, `StickerRules.tap`, `vehicle/garage_screen.dart` (최대 12장) |
 | 색칠: 탈것마다 따로, 한 색 10코인, 처음 색 공짜 | 있음 | `Vehicles.paintPrice = 10`, `paintKey('paint@vehicle')`, `canPaint`. 코인이 모자라면 꾸미기 화면에 "놀이하면서 코인을 모아요" + 진행 막대 |
 | 가로 스크롤 금지 | 있음 | 꾸미기·내 친구·상점 탈것 칸 모두 공용 `PagedGrid` (예전 `vehicle/fit_grid.dart`는 합치면서 없앰) |
 
@@ -387,10 +387,25 @@
 | 발 위치 | 있음 | 예전 그림과 같은 땅(캐릭터 좌표 200×240에서 발바닥 y 232, 키 200, 폭 최대 232) |
 | 기분 (기쁨·생각) | 부분 | 표정 그림 없이 기본 그림 하나. 기쁨 = 통통, 생각 = 갸웃 (`CharacterView`, 공용 20fps 시계) |
 | 이동 (놀이 길·놀이터) | 있음 | 정면 그대로 통통 뛰며 이동 (`WalkView`/`WalkPainter.hop`). 옆모습 걷기는 지움 |
-| 탈것 타기 | 부분 | 1단계: 앉은 그림(없으면 서 있는 그림)을 예전 자리에 올리기만 (`RiderPose.useImage`). 팔다리·손잡이 잡기 없음. **2단계에서 탈것 그림 파일과 함께 다시 만든다** |
+| 탈것 타기 | 있음 | 2단계(아래 25절)에서 정면 탈것 그림과 함께 다시 만듦 |
 | 옷 상점 | 닫음 | `kWearablesOpen = false`: 상점은 탈것만, 내 캐릭터는 내 탈것만, 가방은 가진 탈것. 옷 사기·입기 막음 |
 | 저장 v12 | 있음 | 가진 옷 값만큼 코인 돌려주기, 가진 옷·입은 옷 비우기 (아이마다, 백업 복원 포함). `test/friend_art_test.dart` |
 | 웹 오프라인 | 있음 | `tool/web_offline_list.py`가 빌드 폴더 전체를 훑으므로 `assets/assets/chars/*.webp`도 목록에 들어간다 (테스트 추가) |
-| 남은 코드 | 메모 | `AnimalPainter`·`item_art`·`ItemThumb`·`RiderPose` 팔다리는 탈것 그림·테스트가 아직 써서 남겨 둠. 2단계에서 정리 |
+| 남은 코드 | 메모 | `RiderPose`·옛 탈것 그림은 2단계에서 지움. `AnimalPainter`·`item_art`·`ItemThumb`는 닫아 둔 옷 상점 코드(`kWearablesOpen`)가 아직 써서 남겨 둠 |
 
 검증: `flutter test` **1137개 전부 통과** (전 1134개: 옷 상점 테스트를 빼고 친구 그림·환불·상점 닫기 테스트를 더함), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **886개 통과**.
+
+## 25. 탈것 그림을 이미지 에셋으로, 정면 앉아 타기 (2026-12-24, 2단계)
+
+| 항목 | 상태 | 코드 / 메모 |
+|---|---|---|
+| 탈것 7종 그림 | 있음 | 제미나이 v3 그림. `tool/make_vehicle_assets.py`(설정 `tool/vehicle/ride.json`) → `assets/vehicles/*.webp` 30개(약 457KB) + `lib/vehicle/vehicle_art_data.dart` |
+| 정면 앉아 타기 | 있음 | 바탕 → 친구 → 앞 조각 → 유리. 머리 폭 맞춤, 두 눈 가운데를 자리 가운데에. 열기구는 바구니 테두리 아래로 바구니 안에서만 보임. 카드는 자리 가운데 기준 |
+| 색칠 | 있음 | 차체·포인트 칠하기 층 + `ColorFilter.matrix` (그늘·반짝임 유지). 처음 색 = 원래 그림 |
+| 스티커 | 있음 | 차체 안에만 보임(스티커 자리 그림), 놓을 수 있는 칸 안에만. 겹치면 덮어쓰기, 같은 스티커로 누르면 떼기 (지우개 지움) |
+| 저장 v13 | 있음 | 예전 스티커 자리(300×200 칸 비율)를 새 그림의 스티커 자리로 옮김 (`SaveData.movedSticker`) |
+| 놀이 길 | 있음 | 정면 탈것이 옆으로 가며 통통·기우뚱 (`RideView`) |
+| 탈것 소리·바퀴 돌기 | 없음 | 그림 파일이라 바퀴·불꽃이 움직이지 않는다 (통통 튀기로 대신) |
+
+검증: `flutter test` **1160개 전부 통과** (전 1137개), `flutter analyze` **0건**. 미리 보기: `test_preview/shots/ride_all24_a.png`·`ride_all24_b.png`(24친구 × 7종), `vehicle.png`(색·스티커), `ride_game_844_car.png`(놀이 길).
+

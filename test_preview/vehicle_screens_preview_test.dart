@@ -5,6 +5,7 @@ import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/storage_service.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
 import 'package:alokdalok/vehicle/garage_screen.dart';
+import 'package:alokdalok/vehicle/vehicle_art.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/core/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -31,14 +32,19 @@ Future<GameState> rich({int coins = 400}) async {
     }
     await s.setPaint('train', 'paint_yellow');
   }
-  for (final (k, x, y) in [
-    (StickerKind.star, .3, .62),
-    (StickerKind.heart, .55, .62),
-    (StickerKind.flower, .78, .6),
+  final spec = VehicleArt.spec(VehicleKind.train);
+  final a = spec.stickerAreaRect;
+  for (final (k, u, v) in [
+    (StickerKind.star, .15, .5),
+    (StickerKind.heart, .85, .5),
+    (StickerKind.flower, .5, .3),
   ]) {
-    await s.addSticker(
+    final p = spec.toRatio(
+      spec.snap(Offset(a.left + a.width * u, a.top + a.height * v)),
+    );
+    await s.tapSticker(
       'train',
-      PlacedSticker(kind: k, color: 0xFFE8352B, x: x, y: y),
+      PlacedSticker(kind: k, color: 0xFFE8352B, x: p.dx, y: p.dy),
     );
   }
   return s;

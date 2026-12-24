@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import '../l10n/phrases.dart';
 
-/// 탈것 종류. 그림은 lib/vehicle/vehicle_painter.dart
+/// 탈것 종류. 그림은 이미지 에셋 (lib/vehicle/vehicle_art.dart, assets/vehicles)
 enum VehicleKind { car, rocket, tank, motorcycle, train, balloon, airplane }
 
 /// 탈것 한 종류. 종류마다 한 대씩 있고, 색은 [VehiclePaint]로 칠한다.

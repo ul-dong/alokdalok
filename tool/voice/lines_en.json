@@ -56,8 +56,8 @@
   "text": "Let's go!"
  },
  {
-  "file": "v0013.mp3",
-  "text": "No more room for stickers. Shall we use the eraser?"
+  "file": "v1207.mp3",
+  "text": "No more room for stickers."
  },
  {
   "file": "v0014.mp3",
@@ -4782,10 +4782,6 @@
  {
   "file": "v0990.mp3",
   "text": "Paint"
- },
- {
-  "file": "v0991.mp3",
-  "text": "Eraser"
  },
  {
   "file": "v0992.mp3",

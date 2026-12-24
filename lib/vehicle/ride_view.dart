@@ -4,15 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../core/slow_clock.dart';
 
-import '../character/animal_painter.dart';
 import '../character/character_view.dart';
 import '../data/vehicles.dart';
 import '../widgets/common.dart';
 import 'vehicle_painter.dart';
 
 /// 지금 고른 탈것에 내 친구가 탄 모습. 탈것이 없으면 걸어 다니는 친구를 보여 준다.
-/// 탄 친구는 가는 쪽(오른쪽)을 보고 앉는다 (`RiderPose`, 24마리 공통 변환).
-/// [cheer]가 바뀌면 웃으며 한 번 폴짝, [moving]이면 바퀴가 굴러가고 불꽃이 흔들린다.
+/// 친구와 탈것 모두 앞(보는 사람)을 본다 ([VehiclePainter]).
+/// [cheer]가 바뀌면 한 번 폴짝, [moving]이면 통통 튀며 달린다 (옆으로 가도 그림은 정면).
 class RideView extends StatefulWidget {
   const RideView({
     super.key,
@@ -36,7 +35,7 @@ class RideView extends StatefulWidget {
 }
 
 class _RideViewState extends State<RideView> with TickerProviderStateMixin {
-  // 바퀴·불꽃 움직임: 달릴 때만, 초당 20번 (발열 줄이기). 서 있으면 멈춘다.
+  // 통통 튀기: 달릴 때만, 초당 20번 (발열 줄이기). 서 있으면 멈춘다.
   static const _loopMs = 1600;
   bool _ticking = false;
   double _loopT = 0;
@@ -103,39 +102,37 @@ class _RideViewState extends State<RideView> with TickerProviderStateMixin {
       );
     }
     final stickers = state.stickersOf(vehicle.id);
-    final items = CharacterView.resolve(state.equipped);
+    final painter = VehiclePainter(
+      vehicle: vehicle,
+      paint: state.paintOf(vehicle.id),
+      stickers: stickers,
+      zodiac: widget.showRider ? state.zodiac : null,
+    );
     return SizedBox(
       width: widget.width,
       height: widget.width * 2 / 3,
       child: AnimatedBuilder(
         animation: _hop,
-        builder: (context, _) {
-          final bump = widget.moving
-              ? sin(_loopT * 2 * pi * 4).abs() * widget.width * .01
+        builder: (context, child) {
+          // 달릴 때: 한 바퀴(1.6초)에 네 번 통통, 살짝 기우뚱
+          final bob = widget.moving
+              ? sin(_loopT * 2 * pi * 4).abs() * widget.width * .025
               : 0.0;
+          final tilt = widget.moving ? sin(_loopT * 2 * pi * 2) * .025 : 0.0;
           final hop = _hop.isAnimating
               ? -sin(_hop.value * pi) * widget.width * .08
               : 0.0;
           return Transform.translate(
-            offset: Offset(0, hop - bump),
-            // 그림은 따로 떼어 두고(RepaintBoundary) 초당 20번만 새로 그린다 (발열 줄이기).
-            // 서 있을 때는 그림이 바뀌지 않으므로 다시 그리지 않는다.
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: VehiclePainter(
-                  vehicle: vehicle,
-                  paint: state.paintOf(vehicle.id),
-                  stickers: stickers,
-                  zodiac: widget.showRider ? state.zodiac : null,
-                  items: items,
-                  phase: widget.moving ? (_loopT * 32).floorToDouble() / 32 : 0,
-                  moving: widget.moving,
-                  mood: _hop.isAnimating ? CharMood.happy : CharMood.normal,
-                ),
-              ),
+            offset: Offset(0, hop - bob),
+            child: Transform.rotate(
+              angle: tilt,
+              alignment: Alignment.bottomCenter,
+              child: child,
             ),
           );
         },
+        // 그림은 따로 떼어 두고(RepaintBoundary) 움직임은 위치·기울기로만 낸다 (발열 줄이기)
+        child: RepaintBoundary(child: CustomPaint(painter: painter)),
       ),
     );
   }

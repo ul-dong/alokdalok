@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' show Offset;
 
 import '../character/nickname.dart';
 import '../character/zodiac.dart';
@@ -7,6 +8,7 @@ import '../core/economy.dart';
 import '../data/item_catalog.dart';
 import '../data/stages.dart';
 import '../data/vehicles.dart';
+import '../vehicle/vehicle_art.dart';
 import 'play_clock.dart';
 
 /// 저장값 JSON (마이그레이션 단계가 주고받는 형식)
@@ -75,7 +77,7 @@ class SaveData {
        sizeStageCleared = sizeStageCleared ?? {},
        matchStageCleared = matchStageCleared ?? {};
 
-  static const int currentVersion = 12;
+  static const int currentVersion = 13;
 
   String nickname;
 
@@ -339,6 +341,7 @@ class SaveData {
     _v9to10,
     _v10to11,
     _v11to12,
+    _v12to13,
   ];
 
   /// 매번 도는 정리 단계 (버전과 무관, 멱등)
@@ -446,6 +449,57 @@ class SaveData {
     }
     if (json.containsKey('equipped')) out['equipped'] = <String, Object?>{};
     return out;
+  }
+
+  // 버전 12: 탈것 그림이 이미지 에셋(정면 그림)으로 바뀌었다(2026-12-24). 스티커 자리(0~1 비율)의 기준이
+  // 예전 그림 칸(300 x 200)에서 새 탈것 그림 크기로 바뀐다. 예전 차체 상자([_oldStickerBox]) 안의
+  // 상대 위치를 새 스티커 자리 상자로 옮기고, 붙일 수 없는 곳이면 가장 가까운 칸으로 옮긴다.
+  // 없어진 탈것(자전거·킥보드)의 스티커는 옮겨 갈 탈것(기차·열기구) 기준으로 옮긴다.
+  static SaveJson _v12to13(SaveJson json) {
+    final stickers = json['stickers'];
+    if (stickers is! Map) return json;
+    final out = <Object?, Object?>{};
+    for (final e in stickers.entries) {
+      final key = e.key;
+      final id = key is String ? (Vehicles.retired[key]?.$1 ?? key) : null;
+      final v = id == null ? null : Vehicles.byId(id);
+      final list = e.value;
+      if (v == null || list is! List) {
+        out[key] = list;
+        continue;
+      }
+      out[key] = [for (final j in list) movedSticker(v.kind, j)];
+    }
+    return {...json, 'stickers': out};
+  }
+
+  /// 예전 그림(300 x 200 칸)에서 스티커를 붙일 수 있던 차체 상자 (왼, 위, 오른, 아래)
+  static const Map<VehicleKind, (double, double, double, double)>
+  _oldStickerBox = {
+    VehicleKind.car: (28, 98, 278, 162),
+    VehicleKind.rocket: (44, 74, 290, 162),
+    VehicleKind.tank: (34, 76, 272, 144),
+    VehicleKind.motorcycle: (92, 96, 224, 150),
+    VehicleKind.train: (30, 92, 264, 150),
+    VehicleKind.balloon: (66, 0, 234, 88),
+    VehicleKind.airplane: (28, 40, 276, 150),
+  };
+
+  /// 예전 스티커 한 장(JSON)을 새 그림 기준 자리로. 모양이 이상한 값은 그대로 둔다 (읽을 때 버려진다).
+  static Object? movedSticker(VehicleKind kind, Object? j) {
+    if (j is! Map) return j;
+    final x = j['x'], y = j['y'];
+    if (x is! num || y is! num) return j;
+    final (l, t, r, b) = _oldStickerBox[kind]!;
+    final u = ((x * 300 - l) / (r - l)).clamp(0.0, 1.0);
+    final w = ((y * 200 - t) / (b - t)).clamp(0.0, 1.0);
+    final spec = VehicleArt.spec(kind);
+    final area = spec.stickerAreaRect;
+    final p = spec.snap(
+      Offset(area.left + u * area.width, area.top + w * area.height),
+    );
+    final q = spec.toRatio(p);
+    return {...j, 'x': q.dx.clamp(0.0, 1.0), 'y': q.dy.clamp(0.0, 1.0)};
   }
 
   /// 없어진 탈것을 [Vehicles.retired]의 새 탈것으로 옮긴다: 가진 탈것, 타는 탈것,

@@ -15,10 +15,12 @@ import '../widgets/common.dart';
 import '../widgets/paged_grid.dart';
 import 'ride_view.dart';
 import 'sticker_art.dart';
+import 'vehicle_art.dart';
 import 'vehicle_painter.dart';
 
-/// 탈것 꾸미기: 산 탈것에 스티커를 톡톡 붙이고(지우개로 떼기), 코인으로 산 색을 칠한다.
+/// 탈것 꾸미기: 산 탈것에 스티커를 톡톡 붙이고, 코인으로 산 색을 칠한다.
 /// 정밀한 드래그 없이 "고르고 → 누르기"만으로 할 수 있게 만들었다.
+/// 붙은 스티커와 겹치게 붙이면 덮어쓰고, 같은 스티커를 고른 채 붙은 스티커를 누르면 떼어진다 (지우개 없음).
 class GarageScreen extends StatefulWidget {
   const GarageScreen({super.key, this.vehicleId});
 
@@ -35,7 +37,6 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
   String? vehicleId;
   StickerKind kind = StickerKind.star;
   Color color = Vehicles.stickerColors.first;
-  bool eraser = false;
   bool painting = false;
 
   /// 좁은 화면에서 스티커 색을 고르는 판을 열었는지 (색 칸을 60px 이상으로 따로 보여 준다)
@@ -53,49 +54,21 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
 
   Future<void> _tap(Offset local, Size box, Vehicle v) async {
     final state = AppScope.read(context);
-    // 위젯 좌표 → 탈것 설계 좌표 (VehiclePainter와 같은 맞춤 방식)
-    final s = min(
-      box.width / VehiclePainter.design.width,
-      box.height / VehiclePainter.design.height,
-    );
-    final dx = (box.width - VehiclePainter.design.width * s) / 2;
-    final dy = (box.height - VehiclePainter.design.height * s) / 2;
-    final p = Offset((local.dx - dx) / s, (local.dy - dy) / s);
-
-    if (eraser) {
-      final list = state.stickersOf(v.id);
-      var best = -1;
-      var bestDist = 30.0; // 손가락이 조금 빗나가도 떼어지게
-      for (var i = 0; i < list.length; i++) {
-        final d =
-            (Offset(
-                      list[i].x * VehiclePainter.design.width,
-                      list[i].y * VehiclePainter.design.height,
-                    ) -
-                    p)
-                .distance;
-        if (d < bestDist) {
-          bestDist = d;
-          best = i;
-        }
-      }
-      if (best >= 0) {
-        await state.removeSticker(v.id, best);
-        state.audio.play(Sfx.tap);
-      }
-      return;
-    }
-
-    final pos = VehiclePainter.toSticker(v.kind, p);
-    if (pos == null) return; // 차체 밖
-    final ok = await state.addSticker(
+    // 위젯 좌표 → 탈것 그림 px → 스티커 비율 좌표 (VehiclePainter와 같은 맞춤 방식)
+    final spec = VehicleArt.spec(v.kind);
+    final p = spec.toRatio(VehiclePainter.toImage(v.kind, box, local));
+    if (p.dx < 0 || p.dx > 1 || p.dy < 0 || p.dy > 1) return;
+    final result = await state.tapSticker(
       v.id,
-      PlacedSticker(kind: kind, color: color.toARGB32(), x: pos.dx, y: pos.dy),
+      PlacedSticker(kind: kind, color: color.toARGB32(), x: p.dx, y: p.dy),
     );
-    if (ok) {
-      state.audio.play(Sfx.tap);
-    } else {
-      state.audio.say(L10n.current.garage_fullSay);
+    switch (result) {
+      case StickerTap.added || StickerTap.replaced || StickerTap.removed:
+        state.audio.play(Sfx.tap);
+      case StickerTap.full:
+        state.audio.say(L10n.current.garage_fullSay);
+      case StickerTap.outside:
+        break;
     }
   }
 
@@ -273,7 +246,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
     },
   );
 
-  /// 탈것 아래: 지우개(스티커) 또는 코인 안내(색칠) + 탑승 버튼
+  /// 탈것 아래: 고른 스티커(스티커) 또는 코인 안내(색칠) + 탑승 버튼
   Widget _bottomBar(GameState state, Vehicle v) {
     final riding = state.ride == v.id;
     final short =
@@ -300,28 +273,16 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                     ),
                   ),
                 )
-              : PillButton(
-                  height: 60,
-                  glow: eraser,
-                  onTap: () => setState(() => eraser = !eraser),
-                  semanticLabel: context.l10n.garage_eraser,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+              : Center(
                   child: FitBox(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        StickerIcon(kind: kind, color: color, size: 44),
                         const Icon(
-                          Icons.auto_fix_normal_rounded,
-                          size: 28,
-                          color: Palette.text,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          context.l10n.garage_eraser,
-                          style: const TextStyle(
-                            fontSize: TextSizes.button,
-                            color: Palette.text,
-                          ),
+                          Icons.touch_app_rounded,
+                          size: 30,
+                          color: Palette.textSoft,
                         ),
                       ],
                     ),
@@ -402,7 +363,6 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
           () => setState(() {
             painting = false;
             choosingColor = false;
-            eraser = false;
             wanted = null;
           }),
         ),
@@ -413,7 +373,6 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
             () => setState(() {
               painting = false;
               choosingColor = true;
-              eraser = false;
               wanted = null;
             }),
           ),
@@ -423,7 +382,6 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
           () => setState(() {
             painting = true;
             choosingColor = false;
-            eraser = false;
             wanted = null;
           }),
         ),
@@ -585,10 +543,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
   }
 
   Widget _stickerTile(StickerKind k, double cell) => Pressable(
-    onTap: () => setState(() {
-      kind = k;
-      eraser = false;
-    }),
+    onTap: () => setState(() => kind = k),
     semanticLabel: context.l10n.garage_sticker,
     child: Container(
       width: cell,
@@ -597,8 +552,8 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
         color: Colors.white,
         borderRadius: BorderRadius.circular(cell * .25),
         border: Border.all(
-          color: !eraser && k == kind ? Palette.pink : Palette.panelEdge,
-          width: !eraser && k == kind ? 4 : 2,
+          color: k == kind ? Palette.pink : Palette.panelEdge,
+          width: k == kind ? 4 : 2,
         ),
       ),
       child: StickerIcon(kind: k, color: color, size: cell * .9),
@@ -608,10 +563,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
   /// 색 하나: 누르는 칸은 [cell] 크기 그대로, 동그라미는 조금 작게
   Widget _colorDot(Color col, double cell, {VoidCallback? then}) => Pressable(
     onTap: () {
-      setState(() {
-        color = col;
-        eraser = false;
-      });
+      setState(() => color = col);
       then?.call();
     },
     semanticLabel: context.l10n.garage_color,
@@ -625,7 +577,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
             color: col,
             shape: BoxShape.circle,
             border: Border.all(
-              color: col == color && !eraser ? Palette.text : Colors.white,
+              color: col == color ? Palette.text : Colors.white,
               width: 3,
             ),
           ),

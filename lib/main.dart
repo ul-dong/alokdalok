@@ -7,12 +7,14 @@ import 'package:flutter/services.dart';
 import 'app.dart';
 import 'character/friend_art.dart';
 import 'core/credits.dart';
+import 'data/vehicles.dart';
 import 'l10n/l10n.dart';
 import 'services/audio_service.dart';
 import 'services/device_heat.dart';
 import 'services/game_state.dart';
 import 'services/perf_monitor.dart';
 import 'services/storage_service.dart';
+import 'vehicle/vehicle_art.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,8 +48,12 @@ Future<void> main() async {
   await audio.init();
   // 내 친구 그림(서 있는 그림·앉은 그림)을 미리 풀어 둔다: 첫 화면에서 친구가 비어 보이지 않게.
   // 웹에서 느리게 받아지면 오래 기다리지 않는다 (풀리는 대로 다시 그린다).
-  await FriendArt.preload([state.zodiac], sit: true)
-      .timeout(const Duration(seconds: 3), onTimeout: () {});
+  // 타고 있는 탈것 그림도 함께 (나머지 탈것은 화면에 나올 때 풀린다)
+  final ride = state.ride == null ? null : Vehicles.byId(state.ride!);
+  await Future.wait([
+    FriendArt.preload([state.zodiac], sit: true),
+    if (ride != null) VehicleArt.preload([ride.kind]),
+  ]).timeout(const Duration(seconds: 3), onTimeout: () => const []);
 
   runApp(AlokdalokApp(state: state));
 }

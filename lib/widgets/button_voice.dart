@@ -36,7 +36,6 @@ abstract final class ButtonVoice {
     l.garage_stickers,
     l.garage_paints,
     l.garage_paint,
-    l.garage_eraser,
     l.nickname_ok,
     l.nickname_dice,
   ];

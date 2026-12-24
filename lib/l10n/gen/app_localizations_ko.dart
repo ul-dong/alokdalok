@@ -594,7 +594,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get garage_fullSay => '스티커가 가득 찼어요. 지우개로 떼어 볼까요?';
+  String get garage_fullSay => '스티커가 가득 찼어요.';
 
   @override
   String get garage_empty => '상점에서 탈것을 사면\n스티커를 붙이고 색칠할 수 있어요';
@@ -606,9 +606,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get garage_pickColor => '오른쪽에서 색을 골라요';
-
-  @override
-  String get garage_eraser => '지우개';
 
   @override
   String get garage_riding => '타는 중';

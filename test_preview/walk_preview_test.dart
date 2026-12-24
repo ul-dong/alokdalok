@@ -22,7 +22,9 @@ const _frames = [0.0, .25, .5, .75];
 Widget _cell(Zodiac z, double step) => SizedBox(
   width: 75,
   height: 90,
-  child: CustomPaint(painter: WalkPainter(zodiac: z, step: step)),
+  child: CustomPaint(
+    painter: WalkPainter(zodiac: z, step: step),
+  ),
 );
 
 Widget _sheet(Widget child) => MaterialApp(
@@ -168,4 +170,49 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
   });
+
+  // 탈것을 타고 길을 가는 모습 (정면 탈것이 옆으로 통통 튀며 간다)
+  for (final ride in ['car', 'balloon']) {
+    testWidgets('ride in game 844 $ride', (t) async {
+      t.view.physicalSize = const Size(844, 390);
+      t.view.devicePixelRatio = 1;
+      final s = await st();
+      for (var i = 0; i < 40; i++) {
+        await s.rewardCorrect(firstTry: true);
+      }
+      await s.buyVehicle(ride);
+      await s.setRide(ride);
+      await t.pumpWidget(
+        AppScope(
+          state: s,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildAppTheme(),
+            home: gameScreen(GameKind.shape, 1, random: Random(7)),
+          ),
+        ),
+      );
+      for (var i = 0; i < 15; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      final tiles = find.byType(QuizTile);
+      for (var i = 0; i < tiles.evaluate().length; i++) {
+        final before = (s.audio as RecordingAudio).played.length;
+        await t.tap(tiles.at(i), warnIfMissed: false);
+        await t.pump(const Duration(milliseconds: 50));
+        final played = (s.audio as RecordingAudio).played;
+        if (played.length > before && played.last.name == 'correct') break;
+      }
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(
+        find.byType(MaterialApp).first,
+        matchesGoldenFile('shots/ride_game_844_$ride.png'),
+      );
+      for (var i = 0; i < 30; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    });
+  }
 }

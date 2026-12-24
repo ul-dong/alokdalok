@@ -1151,7 +1151,7 @@ abstract class AppLocalizations {
   /// [음성] 말한다
   ///
   /// In ko, this message translates to:
-  /// **'스티커가 가득 찼어요. 지우개로 떼어 볼까요?'**
+  /// **'스티커가 가득 찼어요.'**
   String get garage_fullSay;
 
   /// No description provided for @garage_empty.
@@ -1171,12 +1171,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'오른쪽에서 색을 골라요'**
   String get garage_pickColor;
-
-  /// No description provided for @garage_eraser.
-  ///
-  /// In ko, this message translates to:
-  /// **'지우개'**
-  String get garage_eraser;
 
   /// No description provided for @garage_riding.
   ///

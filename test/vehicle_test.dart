@@ -1,10 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:alokdalok/character/animal_painter.dart';
-import 'package:alokdalok/character/rider_pose.dart';
+import 'package:alokdalok/character/friend_art.dart';
 import 'package:alokdalok/character/zodiac.dart';
-import 'package:alokdalok/data/item_catalog.dart';
 import 'package:alokdalok/data/vehicles.dart';
 import 'package:alokdalok/screens/character_screen.dart';
 import 'package:alokdalok/services/audio_service.dart';
@@ -14,6 +13,8 @@ import 'package:alokdalok/services/storage_service.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
 import 'package:alokdalok/vehicle/garage_screen.dart';
 import 'package:alokdalok/vehicle/sticker_art.dart';
+import 'package:alokdalok/vehicle/vehicle_art.dart';
+import 'package:alokdalok/vehicle/vehicle_art_data.dart';
 import 'package:alokdalok/vehicle/vehicle_painter.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/widgets/paged_grid.dart';
@@ -128,30 +129,87 @@ void main() {
       expect(Vehicles.maxStickers, greaterThanOrEqualTo(10));
     });
 
-    test('기차·열기구는 스티커 붙일 자리가 넓다 (자동차의 4분의 3 이상)', () {
-      double area(VehicleKind k) {
-        final path = VehiclePainter.bodyPath(k);
-        final b = path.getBounds();
-        var hit = 0;
-        for (var x = b.left; x < b.right; x += 2) {
-          for (var y = b.top; y < b.bottom; y += 2) {
-            if (path.contains(Offset(x, y))) hit++;
+    test('탈것마다 스티커를 겹치지 않게 4장 이상 붙일 자리가 있다', () {
+      for (final k in VehicleKind.values) {
+        final spec = VehicleArt.spec(k);
+        // 놓을 수 있는 칸 가운데를 차례로, 이미 놓은 것과 겹치지 않게 (지름만큼 떨어지게)
+        final placed = <Offset>[];
+        for (var gy = 0; gy < spec.stickerCells.length; gy++) {
+          for (var gx = 0; gx < spec.stickerCells[gy].length; gx++) {
+            final c = Offset(
+              (gx + .5) * spec.stickerCell,
+              (gy + .5) * spec.stickerCell,
+            );
+            if (!spec.canPlace(c)) continue;
+            if (placed.every(
+              (p) => (p - c).distance >= spec.stickerRadius * 2,
+            )) {
+              placed.add(c);
+            }
           }
         }
-        return hit * 4.0;
+        expect(placed.length, greaterThanOrEqualTo(4), reason: k.name);
+        // 놓는 칸은 모두 그림 안
+        expect(
+          (Offset.zero & Size(spec.width, spec.height)).contains(
+            spec.stickerAreaRect.bottomRight - const Offset(1, 1),
+          ),
+          isTrue,
+          reason: k.name,
+        );
       }
+    });
+  });
 
-      final car = area(VehicleKind.car);
-      expect(area(VehicleKind.train), greaterThan(car * .75));
-      expect(area(VehicleKind.balloon), greaterThan(car * .75));
+  group('탈것 그림 에셋', () {
+    test('탈것 7종 모두 바탕·칠하기·스티커 자리(·유리) 그림이 있고 WebP다', () {
+      final files = <String>{};
+      for (final k in VehicleKind.values) {
+        expect(vehicleArtSpecs[k], isNotNull, reason: k.name);
+        for (final l in VehicleArt.layers(k)) {
+          final path = VehicleArt.asset(k, l);
+          files.add(path.split('/').last);
+          final f = File(path);
+          expect(f.existsSync(), isTrue, reason: path);
+          final head = f.readAsBytesSync().sublist(0, 12);
+          expect(ascii.decode(head.sublist(0, 4)), 'RIFF', reason: path);
+          expect(ascii.decode(head.sublist(8, 12)), 'WEBP', reason: path);
+        }
+      }
+      // 남는 파일이 없다 (목록과 파일이 같다)
       expect(
-        VehiclePainter.stickerRadius(VehicleKind.train),
-        VehiclePainter.stickerRadius(VehicleKind.car),
+        Directory(VehicleArt.folder)
+            .listSync()
+            .map((f) => f.uri.pathSegments.last)
+            .where((n) => n.endsWith('.webp'))
+            .toSet(),
+        files,
       );
       expect(
-        VehiclePainter.stickerRadius(VehicleKind.balloon),
-        VehiclePainter.stickerRadius(VehicleKind.car),
+        File('pubspec.yaml').readAsStringSync(),
+        contains('- ${VehicleArt.folder}/'),
       );
+    });
+
+    test('그림 자료: 자리 가운데가 틀 가운데, 틀이 탈것을 다 담는다', () {
+      for (final k in VehicleKind.values) {
+        final s = VehicleArt.spec(k);
+        final f = s.frameRect;
+        expect(
+          f.center.dx,
+          closeTo(s.seatX, .01),
+          reason: '${k.name} 카드는 자리 가운데 기준',
+        );
+        expect(f.bottom, lessThanOrEqualTo(s.height + .01), reason: k.name);
+        expect(s.seatX, inExclusiveRange(0, s.width), reason: k.name);
+        expect(s.neckY, inExclusiveRange(0, s.height), reason: k.name);
+        expect(s.front, isNotEmpty, reason: k.name);
+      }
+      // 열기구는 바구니 테두리 아래로 친구를 자른다 (꼬리·발이 바구니 밖으로 안 나오게)
+      final b = VehicleArt.spec(VehicleKind.balloon);
+      final clip = ArtShape.union(b.riderClip);
+      expect(clip.contains(Offset(b.seatX, b.neckY - 40)), isTrue);
+      expect(clip.contains(const Offset(10, 480)), isFalse);
     });
   });
 
@@ -316,75 +374,278 @@ void main() {
     });
   });
 
-  group('탄 모습 (옆을 보고 앉기)', () {
-    test('24마리 × 7종 모두 그려진다 (옷 입은 친구 포함)', () {
-      final fire = {
-        for (final i in ItemCatalog.byTheme(OutfitTheme.fire)) i.slot: i,
-      };
-      for (final v in Vehicles.all) {
+  group('탄 모습 (정면으로 앉기)', () {
+    test('24마리 모두 탈 때 쓰는 자리 자료가 있다 (앉은 그림이 있으면 앉은 그림)', () {
+      for (final z in Zodiac.values) {
+        final r = riderSpecs[z];
+        expect(r, isNotNull, reason: z.name);
+        expect(r!.sit, FriendArt.sitters.contains(z), reason: z.name);
+        expect(r.eyeX, inExclusiveRange(.2, .8), reason: z.name);
+        expect(r.neckY, inExclusiveRange(.3, .7), reason: z.name);
+        expect(r.height, inExclusiveRange(120, 400), reason: z.name);
+      }
+    });
+
+    test('친구는 두 눈 가운데가 탈것 자리 가운데에, 목이 목 높이에 온다', () {
+      for (final k in VehicleKind.values) {
+        final v = VehicleArt.spec(k);
         for (final z in Zodiac.values) {
-          for (final moving in [false, true]) {
-            final rec = ui.PictureRecorder();
-            VehiclePainter(
-              vehicle: v,
-              stickers: const [],
-              zodiac: z,
-              items: z.index.isEven ? fire : const {},
-              moving: moving,
-              phase: .4,
-              mood: CharMood.happy,
-            ).paint(Canvas(rec), const Size(300, 200));
-            rec.endRecording().dispose();
-          }
+          final r = RiderSpec.of(z);
+          final rect = r.rectOn(v, const Size(600, 768));
+          expect(
+            rect.left + rect.width * r.eyeX,
+            closeTo(v.seatX, 1e-6),
+            reason: '${k.name} ${z.name}',
+          );
+          expect(rect.top + rect.height * r.neckY, closeTo(v.neckY, 1e-6));
+          expect(rect.height, closeTo(r.height, 1e-6));
         }
       }
     });
 
-    test('탈것에 타면 24마리 모두 얼굴이 가는 쪽(오른쪽)을 본다', () {
-      for (final z in Zodiac.values) {
-        expect(
-          RiderPose(zodiac: z).faceDirection,
-          FaceDirection.right,
-          reason: z.name,
-        );
-        expect(
-          AnimalPainter(zodiac: z, items: const {}).faceDirection,
-          FaceDirection.front,
-          reason: '서 있을 때(홈·결과·친구 고르기)는 정면 그대로',
-        );
-        // 코·부리 끝은 머리 오른쪽 가장자리(x 약 165) 밖으로 살짝 나온다
-        final nose = AnimalPainter.noseAt(z, sideways: true);
-        expect(nose.dx, greaterThan(160), reason: z.name);
-        expect(AnimalPainter.noseAt(z).dx, 100, reason: z.name);
-      }
-      // 귀·뿔·볏은 뒤쪽(왼쪽)으로
-      expect(AnimalPainter.earX(150, sideways: true), lessThan(150));
-      expect(AnimalPainter.earX(50, sideways: true), lessThan(50));
-      expect(AnimalPainter.earX(150), 150);
-    });
-
-    test('옆얼굴은 머리 아이템·장식을 써도 그려진다', () {
-      for (final z in Zodiac.values) {
-        for (final th in OutfitTheme.values) {
+    test('24마리 × 7종 모두 그려진다 (그림이 아직 안 풀려도)', () {
+      for (final v in Vehicles.all) {
+        for (final z in [null, ...Zodiac.values]) {
           final rec = ui.PictureRecorder();
-          RiderPose(
+          VehiclePainter(
+            vehicle: v,
+            stickers: const [
+              PlacedSticker(
+                kind: StickerKind.star,
+                color: 0xFFFFCC00,
+                x: .5,
+                y: .6,
+              ),
+            ],
+            paint: Vehicles.paints[z == null ? 0 : z.index % 9],
             zodiac: z,
-            items: {for (final i in ItemCatalog.byTheme(th)) i.slot: i},
-            mood: z.index.isEven ? CharMood.happy : CharMood.normal,
-          ).paint(Canvas(rec), seatAt: const Offset(150, 150), scale: .5);
+          ).paint(Canvas(rec), const Size(300, 200));
           rec.endRecording().dispose();
         }
       }
     });
 
-    test('옆모습은 다시 그릴 조건에 들어간다', () {
-      final a = AnimalPainter(zodiac: Zodiac.tiger, items: const {});
-      final b = AnimalPainter(
-        zodiac: Zodiac.tiger,
-        items: const {},
-        sideways: true,
+    test('칸 좌표 ↔ 탈것 그림 좌표가 서로 맞고, 탈것은 칸 가운데 아래에 놓인다', () {
+      for (final k in VehicleKind.values) {
+        const size = Size(300, 200);
+        final s = VehicleArt.spec(k);
+        final (scale, o) = VehiclePainter.layout(k, size);
+        // 자리 가운데가 칸 가로 가운데
+        expect(
+          o.dx + s.seatX * scale,
+          closeTo(size.width / 2, 1e-6),
+          reason: k.name,
+        );
+        // 틀 아래가 칸 아래
+        expect(o.dy + s.frameRect.bottom * scale, closeTo(size.height, 1e-6));
+        final p = VehiclePainter.toImage(k, size, const Offset(150, 120));
+        expect(o + p * scale, offsetMoreOrLessEquals(const Offset(150, 120)));
+      }
+    });
+  });
+
+  group('색칠 (차체·포인트 색 바꾸기)', () {
+    test('칠하기 층의 기준 픽셀(A=1, B=0)은 고른 색 그대로, 그늘은 어둡게', () {
+      for (final p in Vehicles.paints) {
+        // A = 1 → R = 127.5, B = 0 → G = 127.5
+        final c = VehicleArt.applyPaint(128, 128, p.body);
+        expect((c.r - p.body.r).abs(), lessThan(.02), reason: p.id);
+        expect((c.g - p.body.g).abs(), lessThan(.02), reason: p.id);
+        expect((c.b - p.body.b).abs(), lessThan(.02), reason: p.id);
+        final dark = VehicleArt.applyPaint(64, 128, p.body);
+        expect(dark.r, lessThanOrEqualTo(c.r), reason: '그늘 ${p.id}');
+      }
+      // 색을 바꾸면 차체 색이 바뀐다
+      final red = VehicleArt.applyPaint(
+        128,
+        128,
+        Vehicles.paintById('paint_red')!.body,
       );
+      final blue = VehicleArt.applyPaint(
+        128,
+        128,
+        Vehicles.paintById('paint_blue')!.body,
+      );
+      expect(red.r, greaterThan(red.b));
+      expect(blue.b, greaterThan(blue.r));
+    });
+
+    test('기본 색이면 원래 그림 그대로, 다른 색이면 다시 그린다', () {
+      final car = Vehicles.byId('car')!;
+      final a = VehiclePainter(vehicle: car, stickers: const []);
+      final b = VehiclePainter(
+        vehicle: car,
+        stickers: const [],
+        paint: Vehicles.paintById('paint_blue'),
+      );
+      expect(a.color.id, car.defaultPaint);
       expect(b.shouldRepaint(a), isTrue);
+      expect(
+        VehiclePainter(vehicle: car, stickers: const []).shouldRepaint(a),
+        isFalse,
+      );
+    });
+  });
+
+  group('스티커 붙이기 (덮어쓰기, 같은 스티커로 떼기)', () {
+    final car = VehicleArt.spec(VehicleKind.car);
+    // 자동차에서 스티커를 놓을 수 있는 두 곳 (멀리 떨어진)
+    Offset spot(bool left) {
+      for (var gx = 0; gx < car.stickerCells.first.length; gx++) {
+        final x = left ? gx : car.stickerCells.first.length - 1 - gx;
+        for (var gy = 0; gy < car.stickerCells.length; gy++) {
+          final c = Offset(
+            (x + .5) * car.stickerCell,
+            (gy + .5) * car.stickerCell,
+          );
+          if (car.canPlace(c)) return car.toRatio(c);
+        }
+      }
+      throw StateError('no spot');
+    }
+
+    PlacedSticker st(StickerKind k, Offset r, [int color = 0xFFFFCC00]) =>
+        PlacedSticker(kind: k, color: color, x: r.dx, y: r.dy);
+
+    test('빈 곳에 붙이고, 차체 밖에는 안 붙는다', () {
+      final (one, r1) = StickerRules.tap(
+        const [],
+        st(StickerKind.star, spot(true)),
+        car,
+      );
+      expect(r1, StickerTap.added);
+      expect(one.length, 1);
+      final (same, r2) = StickerRules.tap(
+        one,
+        st(StickerKind.star, const Offset(.02, .02)),
+        car,
+      );
+      expect(r2, StickerTap.outside);
+      expect(same, one);
+    });
+
+    test('겹치게 붙이면 겹친 스티커를 덮어쓴다', () {
+      final a = spot(true), b = spot(false);
+      var (list, _) = StickerRules.tap(const [], st(StickerKind.star, a), car);
+      (list, _) = StickerRules.tap(list, st(StickerKind.moon, b), car);
+      expect(list.length, 2);
+      // 별 바로 옆(반지름 절반)에 하트 → 별이 없어지고 하트
+      final near = car.toRatio(
+        car.toPx(st(StickerKind.star, a)) + Offset(car.stickerRadius * .5, 0),
+      );
+      final (out, r) = StickerRules.tap(
+        list,
+        st(StickerKind.heart, near, 0xFFE8352B),
+        car,
+      );
+      expect(r, StickerTap.replaced);
+      expect(
+        out.map((s) => s.kind),
+        unorderedEquals([StickerKind.moon, StickerKind.heart]),
+      );
+    });
+
+    test('같은 스티커를 고른 채 붙은 스티커를 누르면 떼어진다 (색이 달라도)', () {
+      final a = spot(true);
+      final (list, _) = StickerRules.tap(
+        const [],
+        st(StickerKind.star, a),
+        car,
+      );
+      final (out, r) = StickerRules.tap(
+        list,
+        st(StickerKind.star, a, 0xFF1E6FE0),
+        car,
+      );
+      expect(r, StickerTap.removed);
+      expect(out, isEmpty);
+    });
+
+    test('가득 차면 빈 곳에는 더 못 붙이지만 덮어쓰기·떼기는 된다', () {
+      final a = spot(true), b = spot(false);
+      final full = [
+        for (var i = 0; i < Vehicles.maxStickers; i++) st(StickerKind.note, a),
+      ];
+      final (_, r1) = StickerRules.tap(full, st(StickerKind.star, b), car);
+      expect(r1, StickerTap.full);
+      final (o2, r2) = StickerRules.tap(full, st(StickerKind.star, a), car);
+      expect(r2, StickerTap.replaced);
+      expect(o2.single.kind, StickerKind.star);
+    });
+
+    test('GameState: 붙이기 → 덮어쓰기 → 떼기가 저장된다', () async {
+      final s = await fresh(rewards: 60);
+      await s.buyVehicle('car');
+      final a = spot(true);
+      expect(
+        await s.tapSticker('car', st(StickerKind.star, a)),
+        StickerTap.added,
+      );
+      expect(
+        await s.tapSticker('car', st(StickerKind.heart, a)),
+        StickerTap.replaced,
+      );
+      expect(s.stickersOf('car').single.kind, StickerKind.heart);
+      expect(
+        await s.tapSticker('car', st(StickerKind.heart, a)),
+        StickerTap.removed,
+      );
+      expect(s.stickersOf('car'), isEmpty);
+      expect(
+        await s.tapSticker('rocket', st(StickerKind.star, a)),
+        StickerTap.outside,
+        reason: '안 산 탈것',
+      );
+    });
+  });
+
+  group('저장값 옮기기 (탈것 그림이 바뀜, 버전 12 → 13)', () {
+    test('예전 스티커는 새 그림의 스티커 자리 안으로 옮겨지고, 좌우 순서는 그대로', () {
+      final d = SaveData.decode(
+        jsonEncode({
+          'version': 12,
+          'owned': ['car', 'balloon', 'tank'],
+          'stickers': {
+            'car': [
+              {'k': 'star', 'c': 0xFFFFCC00, 'x': .2, 'y': .65},
+              {'k': 'heart', 'c': 0xFFE8352B, 'x': .8, 'y': .65},
+            ],
+            'balloon': [
+              {'k': 'moon', 'c': 0xFF1E6FE0, 'x': .5, 'y': .2},
+            ],
+            'tank': [
+              {'k': 'paw', 'c': 0xFF19A84A, 'x': .99, 'y': .01},
+            ],
+          },
+        }),
+      );
+      for (final e in d.stickers.entries) {
+        final spec = VehicleArt.spec(Vehicles.byId(e.key)!.kind);
+        for (final st in e.value) {
+          expect(
+            spec.canPlace(spec.toPx(st)),
+            isTrue,
+            reason: '${e.key} ${st.kind}',
+          );
+        }
+      }
+      final car = d.stickers['car']!;
+      expect(car.map((s) => s.kind), [StickerKind.star, StickerKind.heart]);
+      expect(car.first.x, lessThan(car.last.x));
+      expect(d.stickers['balloon']!.single.color, 0xFF1E6FE0);
+    });
+
+    test('지금 버전 저장값은 다시 옮기지 않는다', () {
+      final json = <String, Object?>{
+        'version': SaveData.currentVersion,
+        'owned': ['car'],
+        'stickers': {
+          'car': [
+            {'k': 'star', 'c': 0xFFFFCC00, 'x': .3, 'y': .5},
+          ],
+        },
+      };
+      expect(jsonEncode(SaveData.migrate(Map.of(json))), jsonEncode(json));
     });
   });
 
@@ -491,7 +752,8 @@ void main() {
 
         final stickers = pressable('스티커');
         expect(stickers, findsNWidgets(StickerKind.values.length + 1));
-        allOnScreen([stickers, pressable('지우개')]);
+        allOnScreen([stickers]);
+        expect(pressable('지우개'), findsNothing, reason: '같은 스티커를 눌러서 뗀다');
         // 좁은 판은 색을 '물감' 탭에서 크게 고른다 (칸을 60px 이상으로)
         if (pressable('물감').evaluate().isNotEmpty) {
           expect(pressable('색'), findsNothing);

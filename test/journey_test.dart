@@ -261,8 +261,6 @@ class Journey {
       }
     }
     expect(s.stickersOf(v.id).length, before + 1, reason: '[$at] 스티커');
-    await press(l.garage_eraser);
-    await press(l.garage_eraser);
     await press(l.garage_paint);
     await press(l.common_home);
     at = '상점 나가기';

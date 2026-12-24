@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:alokdalok/character/friend_art.dart';
 import 'package:alokdalok/character/zodiac.dart';
+import 'package:alokdalok/vehicle/vehicle_art.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // 친구 그림(이미지 에셋)을 미리 풀어 둔다: 테스트 안(가짜 시간)에서는 그림이 풀리지 않는다
   await FriendArt.preload(Zodiac.values, sit: true);
   await FriendArt.preload(Zodiac.values, small: true);
+  await VehicleArt.preload();
   await testMain();
 }
 

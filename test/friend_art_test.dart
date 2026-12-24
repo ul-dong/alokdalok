@@ -238,7 +238,7 @@ void main() {
       expect(json['coins'], 3 + total);
       expect(json['owned'], isEmpty);
       expect(json['equipped'], isEmpty);
-      expect(json['version'], 12);
+      expect(json['version'], SaveData.currentVersion);
     });
 
     test('기기 공통 값(코인·물건 없음)은 건드리지 않는다', () {

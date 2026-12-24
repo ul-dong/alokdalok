@@ -13,6 +13,7 @@ import '../data/stages.dart';
 import '../data/vehicles.dart';
 import '../l10n/l10n.dart';
 import '../l10n/phrases.dart';
+import '../vehicle/vehicle_art.dart';
 import 'audio_service.dart';
 import 'backup_code.dart';
 import 'child_profile.dart';
@@ -583,6 +584,28 @@ class GameState extends ChangeNotifier {
     list.add(sticker);
     await _commit();
     return true;
+  }
+
+  /// 탈것 꾸미기에서 [sticker] 자리를 눌렀을 때 ([StickerRules.tap]):
+  /// 같은 모양 스티커 위면 떼고, 겹치면 덮어쓰고, 빈 곳이면 붙인다.
+  Future<StickerTap> tapSticker(String vehicleId, PlacedSticker sticker) async {
+    final v = Vehicles.byId(vehicleId);
+    if (v == null || !_d.ownsVehicle(vehicleId)) return StickerTap.outside;
+    final (list, result) = StickerRules.tap(
+      _d.stickers[vehicleId] ?? const [],
+      sticker,
+      VehicleArt.spec(v.kind),
+    );
+    if (result == StickerTap.outside || result == StickerTap.full) {
+      return result;
+    }
+    if (list.isEmpty) {
+      _d.stickers.remove(vehicleId);
+    } else {
+      _d.stickers[vehicleId] = list;
+    }
+    await _commit();
+    return result;
   }
 
   Future<void> removeSticker(String vehicleId, int index) async {

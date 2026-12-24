@@ -9,6 +9,9 @@ import 'package:alokdalok/screens/bag_screen.dart';
 import 'package:alokdalok/screens/settings_screen.dart';
 import 'package:alokdalok/shop/item_widgets.dart';
 import 'package:alokdalok/vehicle/garage_screen.dart';
+import 'package:alokdalok/vehicle/vehicle_art.dart';
+import 'package:alokdalok/vehicle/vehicle_painter.dart';
+import 'package:alokdalok/data/vehicles.dart';
 import 'package:alokdalok/screens/character_screen.dart';
 import 'package:alokdalok/screens/stage_picker.dart';
 import 'package:alokdalok/screens/zodiac_picker_screen.dart';
@@ -336,10 +339,11 @@ void main() {
   testWidgets('상점: 확인 후 구매, 코인 부족하면 구매 버튼 대신 안내', (t) async {
     await setSize(t, const Size(844, 390));
     final storage = MemoryStorage()
-      ..raw = (SaveData.initial()
-            ..nicknameChosen = true
-            ..coins = 20)
-          .encode();
+      ..raw =
+          (SaveData.initial()
+                ..nicknameChosen = true
+                ..coins = 20)
+              .encode();
     final s = GameState(storage: storage, audio: RecordingAudio());
     await s.load();
     await t.pumpWidget(wrap(s, const ShopScreen()));
@@ -383,7 +387,7 @@ void main() {
     Size(1340, 800), // 갤럭시 탭 S 계열 (가로, dp)
   ]) {
     final name = '${size.width.toInt()}x${size.height.toInt()}';
-    for (final vehicle in ['rocket', 'balloon', 'train', 'airplane']) {
+    for (final vehicle in Vehicles.all.map((v) => v.id)) {
       testWidgets('탈것 꾸미기($vehicle): $name에서 스티커 붙이고 지우기', (t) async {
         await setSize(t, size);
         final s = await makeState();
@@ -396,22 +400,20 @@ void main() {
         expect(t.takeException(), isNull);
         final body = find.bySemanticsLabel(RegExp('눌러서 스티커 붙이기'));
         expect(body, findsOneWidget);
-        // 차체 안쪽 한 점을 눌러 붙인다 (탈것마다 차체 위치가 다르다)
+        // 스티커를 놓을 수 있는 칸 가운데 하나를 눌러 붙인다 (탈것마다 차체 위치가 다르다)
         final box = t.getRect(body);
-        final scale = min(box.width / 300, box.height / 200);
-        final origin = box.center - Offset(150 * scale, 100 * scale);
-        final spot = switch (vehicle) {
-          'balloon' => const Offset(150, 40),
-          'train' => const Offset(190, 120),
-          'airplane' => const Offset(120, 112),
-          _ => const Offset(120, 118),
-        };
-        await t.tapAt(origin + spot * scale);
+        final kind = Vehicles.byId(vehicle)!.kind;
+        final spec = VehicleArt.spec(kind);
+        final area = spec.stickerAreaRect.center;
+        final px = spec.snap(area);
+        final (scale, o) = VehiclePainter.layout(kind, box.size);
+        final spot = box.topLeft + o + px * scale;
+        await t.tapAt(spot);
         await settle(t, 300);
         expect(s.stickersOf(vehicle).length, 1);
-        await t.tap(pressable('지우개'));
-        await settle(t, 200);
-        await t.tapAt(origin + spot * scale);
+        // 같은 스티커를 고른 채 다시 누르면 떼어진다 (지우개 없음)
+        expect(pressable('지우개'), findsNothing);
+        await t.tapAt(spot);
         await settle(t, 300);
         expect(s.stickersOf(vehicle), isEmpty);
         expect(t.takeException(), isNull);
