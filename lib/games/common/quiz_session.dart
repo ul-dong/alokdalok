@@ -10,6 +10,7 @@ import '../../services/game_state.dart';
 import '../../services/round_memo.dart';
 import '../../widgets/common.dart';
 import 'game_frame.dart';
+import 'retry_bubble.dart';
 import 'scene_game.dart';
 
 /// 모양·크기·짝 맞추기 놀이가 함께 쓰는 한 판 흐름.
@@ -55,6 +56,7 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
   /// 한 번에 맞혔다: 코인에 금빛 반짝이, 장면에 큰 금별을 더한다 (보상은 그대로)
   bool coinPopSparkle = false;
   String? bubble;
+  final _retryBubble = RetryBubble();
   SessionSummary? summary;
   SceneGame? scene;
 
@@ -103,6 +105,7 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
   /// dispose에서 부른다.
   void stopQuiz() {
     _nextToken++;
+    _retryBubble.cancel();
     _quizAudio.stopMusic(_musicId);
   }
 
@@ -149,8 +152,17 @@ mixin QuizSession<T extends StatefulWidget> on State<T> {
   /// 오답: 혼내지 않고 "다시 찾아볼까요?" 하고 부드럽게 다시 이끈다.
   void onWrong(String line) {
     state.audio.play(Sfx.tryAgain);
-    setState(() => bubble = L10n.current.game_tryAgainSay);
+    showTryAgain();
     state.audio.say(line);
+  }
+
+  /// 말풍선에 "다시 찾아볼까요?"를 띄우고, [RetryBubble.showFor] 뒤 문제 글로 돌린다.
+  void showTryAgain() {
+    final said = L10n.current.game_tryAgainSay;
+    setState(() => bubble = said);
+    _retryBubble.start(() {
+      if (mounted && bubble == said) setState(() => bubble = null);
+    });
   }
 
   /// 칭찬을 끝까지 들려준 뒤 다음 문제로 (최소 1.6초는 기뻐할 시간)

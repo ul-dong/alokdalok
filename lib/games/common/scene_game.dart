@@ -51,7 +51,11 @@ class SeasonLook {
   final Color? falling;
 
   /// 시안3: 모든 계절에 같은 맑은 파란 하늘 (위 진하게 → 아래 연하게)
-  static const skyColors = [Color(0xFF5DB8F5), Color(0xFF8FD0FA), Color(0xFFCFEFFF)];
+  static const skyColors = [
+    Color(0xFF5DB8F5),
+    Color(0xFF8FD0FA),
+    Color(0xFFCFEFFF),
+  ];
 
   static SeasonLook of(Season s) => switch (s) {
     // 분홍 벚꽃 숲
@@ -478,12 +482,7 @@ class _Cloud extends Component {
     final u = min(w, h * .62) / 400;
     final y = h * (.09 + (index % 2) * .04);
     // 흰 판·이름표와 겹쳐도 구분되게 하늘색이 조금 섞인 흰색
-    paperCloud(
-      canvas,
-      Offset(x, y),
-      (index == 1 ? 34 : 26) * u,
-      Colors.white,
-    );
+    paperCloud(canvas, Offset(x, y), (index == 1 ? 34 : 26) * u, Colors.white);
   }
 }
 

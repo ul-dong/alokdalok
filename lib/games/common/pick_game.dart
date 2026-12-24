@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/economy.dart';
 import '../../data/game_kinds.dart';
-import '../../l10n/l10n.dart';
 import '../../services/audio_service.dart';
 import '../number_game/choice_reader.dart';
 import '../number_game/number_round.dart' show AnswerOutcome;
@@ -209,8 +208,8 @@ abstract class PickGameState<W extends PickGame, Q extends PickQuestion>
       setState(() {
         _wobbleIndex = i;
         _wobbles++;
-        bubble = L10n.current.game_tryAgainSay;
       });
+      showTryAgain();
       state.audio.play(Sfx.tryAgain);
       _explain(token, q.wrongLine(i));
     }

@@ -20,6 +20,7 @@ import '../common/number_colors.dart';
 import '../common/pick_game.dart' show BigText;
 import '../common/object_art.dart';
 import '../common/quiz_widgets.dart';
+import '../common/retry_bubble.dart';
 import '../common/scene_game.dart';
 import '../common/stamp.dart';
 import 'choice_reader.dart';
@@ -67,6 +68,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
   bool coinPopSparkle = false;
   int hintShown = 0;
   String? bubble;
+  final _retryBubble = RetryBubble();
 
   SessionSummary? summary;
   SceneGame? scene;
@@ -137,6 +139,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
   @override
   void dispose() {
     _countToken++;
+    _retryBubble.cancel();
     _reading.dispose();
     _audio.stopMusic(_musicId);
     super.dispose();
@@ -247,6 +250,11 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
         choicesOut = false;
         // 말풍선에 "같이 세어 볼까요?"가 남지 않게: 이제 다시 고를 차례
         bubble = L10n.current.game_tryAgainSay;
+      });
+      _retryBubble.start(() {
+        if (mounted && bubble == L10n.current.game_tryAgainSay) {
+          setState(() => bubble = null);
+        }
       });
       _reader.currentState?.arm();
     }

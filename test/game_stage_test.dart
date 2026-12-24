@@ -130,7 +130,11 @@ void main() {
       findsOneWidget,
     );
     await t.tap(choiceButton('${q.choices.firstWhere((c) => c != q.count)}'));
-    await settle(t, 9000);
+    // 같이 세기 판이 내려가면 "다시 찾아볼까요?"가 뜬다
+    final retry = find.text(L10n.current.game_tryAgainSay);
+    for (var i = 0; i < 200 && retry.evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(
       find.descendant(
         of: find.byKey(QuizCard.bubbleKey),
@@ -138,6 +142,16 @@ void main() {
       ),
       findsOneWidget,
     );
+    // 3초 뒤에는 문제 글로 돌아와서 부모도 문제를 다시 볼 수 있다
+    await settle(t, 3200);
+    expect(
+      find.descendant(
+        of: find.byKey(QuizCard.bubbleKey),
+        matching: find.text(q.prompt),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(L10n.current.game_tryAgainSay), findsNothing);
     await close(t);
   });
 

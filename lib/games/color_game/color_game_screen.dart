@@ -15,6 +15,7 @@ import '../../widgets/common.dart';
 import '../common/game_frame.dart';
 import '../common/object_art.dart';
 import '../common/quiz_widgets.dart';
+import '../common/retry_bubble.dart';
 import '../common/scene_game.dart';
 import 'color_round.dart';
 
@@ -50,6 +51,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
   int wobbleIndex = -1;
   int wobbleTrigger = 0;
   String? bubble;
+  final _retryBubble = RetryBubble();
   SessionSummary? summary;
   SceneGame? scene;
   bool busy = false;
@@ -107,6 +109,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
     _nextToken++;
     _audio.stopMusic(_musicId);
     _nextTimer?.cancel();
+    _retryBubble.cancel();
     super.dispose();
   }
 
@@ -154,6 +157,11 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
         wobbleIndex = index;
         wobbleTrigger++;
         bubble = L10n.current.game_oneMore;
+      });
+      _retryBubble.start(() {
+        if (mounted && bubble == L10n.current.game_oneMore) {
+          setState(() => bubble = null);
+        }
       });
       // 누른 색의 이름을 알려 주며 다시 찾아보게 한다 (틀렸다고 강조하지 않음)
       state.audio.say(Phrases.current.colorWrong(picked.color, target.color));

@@ -95,8 +95,15 @@ void main() {
         expect(audio.played.where((p) => p == Sfx.tap).length, taps + 1);
         expect(s.coins, coins);
 
-        // 판이 내려가면: 말풍선은 "같이 세어 볼까요?" 대신 다시 고르자는 말
-        await settle(t, 8000);
+        // 판이 내려가면: 말풍선은 "같이 세어 볼까요?" 대신 다시 고르자는 말 (3초 동안)
+        for (
+          var i = 0;
+          i < 100 && find.byType(CountBoard).evaluate().isNotEmpty;
+          i++
+        ) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        await settle(t, 600);
         expect(find.byType(CountBoard), findsNothing);
         expect(find.text(NumberGameScreen.boardTitle), findsNothing);
         expect(find.text('다시 찾아볼까요?'), findsWidgets);
