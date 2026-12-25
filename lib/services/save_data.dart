@@ -33,6 +33,7 @@ class SaveData {
   SaveData({
     required this.nickname,
     required this.nicknameChosen,
+    this.setupDone = false,
     required this.zodiac,
     required this.coins,
     required this.owned,
@@ -82,12 +83,18 @@ class SaveData {
        sizeStageCleared = sizeStageCleared ?? {},
        matchStageCleared = matchStageCleared ?? {};
 
-  static const int currentVersion = 14;
+  static const int currentVersion = 15;
 
   String nickname;
 
   /// 첫 실행 닉네임 화면을 지나갔는지 (건너뛰기 포함)
   bool nicknameChosen;
+
+  /// 이 아이의 처음 만들기(친구 고르기 → 이름 짓기 → "좋아요")를 끝냈는지 (v15부터).
+  /// 이름을 비워 두고 자동 이름을 받은 아이도 끝낸 아이다. 기록 모두 지우기로 처음 화면을
+  /// 다시 보더라도 아이 자체는 이미 있는 아이이므로 true 그대로 둔다 ([nicknameChosen]과 다름).
+  /// 앱을 열 때 이 값이 false인 아이는, 다 만든 다른 아이가 있으면 지운다 (`StorageService.load`).
+  bool setupDone;
 
   /// 고른 12지신 캐릭터 (v2부터)
   Zodiac zodiac;
@@ -251,6 +258,7 @@ class SaveData {
     'version': currentVersion,
     'nickname': nickname,
     'nicknameChosen': nicknameChosen,
+    'setupDone': setupDone,
     'zodiac': zodiac.name,
     'coins': coins,
     'owned': owned.toList()..sort(),
@@ -357,6 +365,7 @@ class SaveData {
     _v11to12,
     _v12to13,
     _v13to14,
+    _v14to15,
   ];
 
   /// 매번 도는 정리 단계 (버전과 무관, 멱등)
@@ -493,6 +502,22 @@ class SaveData {
   static SaveJson _v13to14(SaveJson json) => json.containsKey('owned')
       ? {...json, 'decor': <Object?>[], 'decorOn': <Object?>[]}
       : json;
+
+  // 버전 14: 아이 만들기를 끝냈는지(setupDone)를 따로 저장한다(2026-12-25). 예전에는 "아이 추가"를 누르는 순간
+  // 빈 아이가 저장돼서, 친구 고르기에서 그만두면 덜 만든 아이가 남았다. 이름 짓기를 지났거나(nicknameChosen)
+  // 기본 이름이 아닌 이름이 있으면(이름과 친구가 있는 아이) 다 만든 아이로 본다. 덜 만든 아이는 기본 이름
+  // ('꼬마친구')에 nicknameChosen=false다. 기기 공통 값(DeviceSettings)처럼 owned가 없는 저장값에는 넣지 않는다.
+  static SaveJson _v14to15(SaveJson json) {
+    if (!json.containsKey('owned')) return json;
+    final name = json['nickname'];
+    final done =
+        json['nicknameChosen'] == true ||
+        (name is String &&
+            name.isNotEmpty &&
+            name != Nickname.fallback &&
+            json['zodiac'] is String);
+    return {...json, 'setupDone': done};
+  }
 
   /// 예전 그림(300 x 200 칸)에서 스티커를 붙일 수 있던 차체 상자 (왼, 위, 오른, 아래)
   static const Map<VehicleKind, (double, double, double, double)>
@@ -661,6 +686,8 @@ class SaveData {
     d.nicknameChosen = json['nicknameChosen'] is bool
         ? json['nicknameChosen'] as bool
         : d.nicknameChosen;
+    // 이름 짓기를 지난 아이는 늘 다 만든 아이다 (예전 형식으로 만든 테스트·백업 값도)
+    d.setupDone = json['setupDone'] == true || d.nicknameChosen;
     d.coins = _int(json['coins'], d.coins, 0, Economy.maxCoins);
 
     final owned = json['owned'];

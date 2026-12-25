@@ -704,6 +704,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backup_errTooNew => '더 새 버전 앱에서 만든 백업이에요. 앱을 업데이트한 뒤 다시 해 주세요.';
 
   @override
+  String get backup_errUnfinished =>
+      '새 아이를 만드는 중이에요. 친구와 이름을 다 고른 뒤에 다시 해 주세요.';
+
+  @override
   String get eye_errNoFront => '앞카메라가 없어요';
 
   @override

@@ -295,7 +295,7 @@ void main() {
 
   group('저장 v14', () {
     test('버전 14, v13 저장값은 꾸미기 없이 옮긴다', () {
-      expect(SaveData.currentVersion, 14);
+      expect(SaveData.currentVersion, greaterThanOrEqualTo(14));
       final json = SaveData.migrate({
         'version': 13,
         'nicknameChosen': true,
@@ -303,7 +303,7 @@ void main() {
         'owned': ['car'],
         'ride': 'car',
       });
-      expect(json['version'], 14);
+      expect(json['version'], SaveData.currentVersion);
       expect(json['decor'], isEmpty);
       expect(json['decorOn'], isEmpty);
       final d = SaveData.fromJson(json);

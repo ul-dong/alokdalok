@@ -13,6 +13,9 @@ enum BackupError {
 
   /// 더 새 버전 앱에서 만든 백업이다
   tooNew,
+
+  /// "아이 추가"로 새 아이를 만드는 중이다 (덜 만든 아이에게는 되살리지 않는다)
+  unfinished,
 }
 
 /// 백업 글자를 읽은 결과: [data] 또는 [error] 중 하나
@@ -111,5 +114,6 @@ class BackupCode {
     BackupError.notBackup => L10n.current.backup_errNotBackup,
     BackupError.damaged => L10n.current.backup_errDamaged,
     BackupError.tooNew => L10n.current.backup_errTooNew,
+    BackupError.unfinished => L10n.current.backup_errUnfinished,
   };
 }

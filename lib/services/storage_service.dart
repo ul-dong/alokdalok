@@ -18,6 +18,9 @@ import 'save_data.dart';
 ///
 /// 저장 자리에 값이 있으면 그 아이가 있는 것이다. 나머지 두 값은 깨지거나 없어도 되살릴 수 있다
 /// (순서는 자리 번호, 기기 공통 값은 아이 저장값 안의 사본).
+///
+/// "아이 추가"로 만드는 새 아이는 "좋아요"를 누를 때까지 메모리에만 있다 ([startDraft]~[select]).
+/// 그동안의 [save]는 아무것도 쓰지 않고, 자리와 순서도 그대로다.
 abstract class StorageService {
   static const firstKey = 'alokdalok_save';
   static const profilesKey = 'alokdalok_profiles';
@@ -38,6 +41,17 @@ abstract class StorageService {
   /// 아이가 둘이 된 적이 있어 기기 공통 값을 따로 저장하는지
   bool _shared = false;
   String? _savedDevice;
+
+  /// 새 아이를 만드는 중인지 (이 동안은 아무것도 저장하지 않는다)
+  bool _drafting = false;
+  bool get drafting => _drafting;
+
+  /// 새 아이 만들기를 시작한다: 지금 아이와 순서는 그대로 두고, [select]나 [endDraft]까지
+  /// [save]를 모두 건너뛴다 (지금 자리에 새 아이 값이 덮어쓰이지 않게).
+  void startDraft() => _drafting = true;
+
+  /// 새 아이 만들기를 그만둔다 (아무것도 쓰지 않았으니 지울 것도 없다)
+  void endDraft() => _drafting = false;
 
   /// 아이 자리 (보여 주는 순서)
   List<int> get children => List.unmodifiable(_children);
@@ -86,6 +100,8 @@ abstract class StorageService {
       if (_children.isEmpty) _children = const [1];
       final current = book['current'];
       _current = _children.contains(current) ? current as int : _children.first;
+      _drafting = false;
+      await _dropUnfinished();
       _savedDevice = null;
       final device = await readValue(deviceKey);
       _shared = device != null || _children.length > 1;
@@ -96,10 +112,49 @@ abstract class StorageService {
     }
   });
 
+  /// 앱을 열 때: 다 만들지 않은 아이(`setupDone` false)가 있고 다 만든 아이도 있으면 덜 만든 아이를 지우고,
+  /// 지금 아이가 지워졌으면 마지막으로 놀던 다 만든 아이(오늘 논 날이 가장 늦은 아이, 같으면 앞 순서)로 시작한다.
+  /// 덜 만든 아이밖에 없으면 그대로 둔다 (친구 고르기부터 시작한다). 읽지 못한 기록은 지우지 않는다.
+  Future<void> _dropUnfinished() async {
+    final records = <int, SaveData>{
+      for (final i in _children)
+        i: ?await _tryRecord(i),
+    };
+    final unfinished = [
+      for (final i in _children)
+        if (records[i] case final d? when !d.setupDone) i,
+    ];
+    if (unfinished.isEmpty || unfinished.length == _children.length) return;
+    final keep = [..._children]..removeWhere(unfinished.contains);
+    if (unfinished.contains(_current)) {
+      String day(int i) => records[i]?.playDay ?? '';
+      _current = keep.reduce((a, b) => day(b).compareTo(day(a)) > 0 ? b : a);
+    }
+    _children = keep;
+    for (final i in unfinished) {
+      try {
+        await removeValue(backupKeyOf(i));
+        await removeValue(keyOf(i));
+      } catch (_) {
+        // 못 지웠으면 다음에 켤 때 다시 지운다
+      }
+    }
+    try {
+      await writeValue(
+        profilesKey,
+        jsonEncode({'current': _current, 'order': _children}),
+      );
+    } catch (_) {}
+  }
+
   /// 다른 아이의 기록 (본 값 → 직전 백업 → 기본값)
   Future<SaveData> read(int child) => _inOrder(() => _record(child));
 
-  Future<SaveData> _record(int child) async {
+  Future<SaveData> _record(int child) async =>
+      await _tryRecord(child) ?? SaveData.initial();
+
+  /// 본 값 → 직전 백업 (둘 다 읽지 못하면 null)
+  Future<SaveData?> _tryRecord(int child) async {
     for (final key in [keyOf(child), backupKeyOf(child)]) {
       try {
         final raw = await readValue(key);
@@ -108,7 +163,7 @@ abstract class StorageService {
         // 이 값만 건너뛴다
       }
     }
-    return SaveData.initial();
+    return null;
   }
 
   SaveData _withDevice(SaveJson? device, SaveData data) {
@@ -124,6 +179,8 @@ abstract class StorageService {
   /// (저장이 늦게 끝나는 사이 아이가 바뀌어도 섞이지 않는다).
   /// 실패(저장 공간 부족 등)하면 false. 놀이는 막지 않는다.
   Future<bool> save(SaveData data) {
+    // 새 아이를 만드는 중이면 메모리에만 둔다 ("좋아요"를 누르면 [select] 뒤에 저장한다)
+    if (_drafting) return Future.value(true);
     final child = _current;
     final text = data.encode();
     final device = _shared ? jsonEncode(DeviceSettings.of(data)) : null;
@@ -146,7 +203,9 @@ abstract class StorageService {
   }
 
   /// 지금 아이를 바꾼다 (없던 자리면 새 아이). 이 뒤의 [save]부터 그 자리에 쓴다.
+  /// 새 아이 만들기 중이었으면 끝낸다.
   Future<void> select(int child) {
+    _drafting = false;
     if (!_children.contains(child)) _children = [..._children, child];
     _current = child;
     _shared = true;

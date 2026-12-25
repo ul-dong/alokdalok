@@ -1346,6 +1346,12 @@ abstract class AppLocalizations {
   /// **'더 새 버전 앱에서 만든 백업이에요. 앱을 업데이트한 뒤 다시 해 주세요.'**
   String get backup_errTooNew;
 
+  /// No description provided for @backup_errUnfinished.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 아이를 만드는 중이에요. 친구와 이름을 다 고른 뒤에 다시 해 주세요.'**
+  String get backup_errUnfinished;
+
   /// No description provided for @eye_errNoFront.
   ///
   /// In ko, this message translates to:

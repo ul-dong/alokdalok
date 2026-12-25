@@ -337,6 +337,7 @@
 | 추가·바꾸기·지우기 (부모 확인 뒤), 지우기 확인, 마지막 한 명 보호 | 있음 | `screens/children_screen.dart`, `GameState.addChild/switchChild/deleteChild` |
 | "오늘은 여기까지!"에서 다른 아이로 바꾸기 | 있음 | `widgets/play_guard_overlay.dart` |
 | 바뀐 아이를 말로 반기기 | 있음 (새 녹음 없음) | `GameState.takeWelcome` |
+| 새 아이는 "좋아요"를 누를 때 처음 저장, 친구 고르기 ← 로 그만두기, 켤 때 덜 만든 아이 정리 (2026-12-25) | 있음 | `StorageService.startDraft/endDraft`(만드는 동안 저장 건너뜀), `GameState.addChild/cancelAddChild/_finishSetup`, `RootGate`(← 는 `addingChild`일 때만), `StorageService._dropUnfinished`, 저장 v15 `setupDone`(예전 아이는 이름 짓기를 지났거나 기본 이름이 아닌 이름이 있으면 마친 아이). 복구한 백업이 지금 아이를 덜 만든 아이로 만들지 않음. 예전 앱이 남긴 덜 만든 아이(기본 이름 '꼬마친구' + 이름 짓기 전)와, 예전 앱에서 '기록 모두 지우기' 뒤 아직 이름을 다시 짓지 않은 형제는 v15로 열 때 지워진다 |
 | 새싹/반짝 모드, 난이도 자동 조절, 계절 지도, 부모 화면 | 없음 | 이번 범위가 아님 |
 
 테스트는 `test/children_test.dart`, 그림은 `test_preview/children_preview_test.dart`. 실기기에서는 아직 확인하지 않았다.

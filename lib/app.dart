@@ -6,6 +6,7 @@ import 'core/slow_clock.dart';
 import 'l10n/l10n.dart';
 import 'screens/camera_notice_screen.dart';
 import 'screens/zodiac_picker_screen.dart';
+import 'screens/children_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/eye_guard.dart';
 import 'services/game_state.dart';
@@ -215,9 +216,18 @@ class RootGate extends StatelessWidget {
               )
             : state.nicknameChosen
             ? const HomeScreen(key: ValueKey('home'))
-            : const ZodiacPickerScreen(
-                key: ValueKey('onboarding'),
+            : ZodiacPickerScreen(
+                key: const ValueKey('onboarding'),
                 onboarding: true,
+                // "아이 추가"로 왔으면 ← 로 그만두고 저장 없이 "누가 놀까요?"로 돌아간다
+                onCancel: state.addingChild
+                    ? () {
+                        final nav = Navigator.of(context);
+                        if (state.cancelAddChild()) {
+                          nav.push(softRoute(const ChildrenScreen()));
+                        }
+                      }
+                    : null,
               ),
       ),
     );

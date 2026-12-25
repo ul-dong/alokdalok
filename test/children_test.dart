@@ -13,6 +13,7 @@ import 'package:alokdalok/screens/home_screen.dart';
 import 'package:alokdalok/screens/settings_screen.dart';
 import 'package:alokdalok/screens/zodiac_picker_screen.dart';
 import 'package:alokdalok/services/audio_service.dart';
+import 'package:alokdalok/services/backup_code.dart';
 import 'package:alokdalok/services/child_profile.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/save_data.dart';
@@ -136,6 +137,9 @@ void main() {
     test('최대 세 명', () async {
       final s = await family([tiger(), rabbit()]);
       expect(await s.addChild(), isTrue);
+      expect(s.canAddChild, isFalse, reason: '만드는 중에는 또 추가하지 않는다');
+      expect(await s.addChild(), isFalse);
+      await s.setNickname('솜이');
       expect(s.canAddChild, isFalse);
       expect(await s.addChild(), isFalse);
       expect(s.children, hasLength(ChildProfile.maxChildren));
@@ -373,6 +377,200 @@ void main() {
     L10n.use(AppLanguage.fallback);
   });
 
+  group('아이 추가: 끝까지 마쳐야 저장 (v15)', () {
+    /// 예전 앱(v14)이 "아이 추가"를 누르자마자 저장하던 덜 만든 아이
+    String unfinishedV14() => jsonEncode(
+      (SaveData.initial()..cameraNoticeSeen = true).toJson()
+        ..['version'] = 14
+        ..remove('setupDone'),
+    );
+
+    test('"좋아요" 전에는 새 아이를 저장하지 않고 순서도 바꾸지 않는다', () async {
+      final store = MemoryStorage();
+      final s = await family([tiger(), rabbit()], storage: store);
+      final book = store.values[StorageService.profilesKey];
+      expect(await s.addChild(), isTrue);
+      expect(
+        (s.addingChild, s.currentChild, s.nicknameChosen),
+        (true, 3, false),
+      );
+      await s.setZodiac(Zodiac.dragon);
+      await s.rewardCorrect(firstTry: true);
+      expect(store.values.keys, isNot(contains(StorageService.keyOf(3))));
+      expect(store.values.keys, isNot(contains(StorageService.backupKeyOf(3))));
+      expect(store.values[StorageService.profilesKey], book);
+      expect(
+        saved(store, 1).nickname,
+        '별이',
+        reason: '앞 아이 자리에 새 아이가 덮어쓰이지 않는다',
+      );
+      // 꺼졌다 켜면 새 아이는 없고 앞 아이로
+      final mid = await reopen(store);
+      expect(
+        (mid.children.length, mid.currentChild, mid.nickname),
+        (2, 1, '별이'),
+      );
+
+      await s.setNickname('솜이');
+      expect(s.addingChild, isFalse);
+      final d = saved(store, 3);
+      expect((d.nickname, d.zodiac, d.setupDone), ('솜이', Zodiac.dragon, true));
+      expect(jsonDecode(store.values[StorageService.profilesKey] as String), {
+        'current': 3,
+        'order': [1, 2, 3],
+      });
+      final again = await reopen(store);
+      expect((again.currentChild, again.nickname), (3, '솜이'));
+    });
+
+    test('그만두면 앞 아이가 그대로 지금 아이고, 아무것도 남지 않는다', () async {
+      final store = MemoryStorage();
+      final s = await family([tiger(), rabbit()], storage: store);
+      await s.setPlayLimit(45);
+      final book = store.values[StorageService.profilesKey];
+      await s.addChild();
+      await s.setZodiac(Zodiac.dragon);
+      expect(s.cancelAddChild(), isTrue);
+      expect(s.cancelAddChild(), isFalse);
+      expect((s.addingChild, s.currentChild), (false, 1));
+      expect((s.nickname, s.coins, s.zodiac), ('별이', 70, Zodiac.tiger));
+      expect((s.playLimitMin, s.nicknameChosen), (45, true));
+      expect(s.children.map((c) => c.nickname), ['별이', '콩이']);
+      expect(store.values.keys, isNot(contains(StorageService.keyOf(3))));
+      expect(store.values[StorageService.profilesKey], book);
+      // 그 뒤의 저장은 다시 앞 아이 자리로
+      await s.rewardCorrect(firstTry: true);
+      expect(saved(store, 1).coins, 72);
+      expect(s.canAddChild, isTrue);
+      final again = await reopen(store);
+      expect(
+        (again.children.length, again.nickname, again.coins),
+        (2, '별이', 72),
+      );
+    });
+
+    test('저장 v15: 이름이 있는 아이는 다 만든 아이, 기본 이름에 이름 짓기 전이면 덜 만든 아이', () {
+      SaveJson v14(Map<String, Object?> j) =>
+          SaveData.migrate({'version': 14, 'owned': [], ...j});
+      expect(
+        v14({'nickname': '꼬마친구', 'nicknameChosen': true})['setupDone'],
+        isTrue,
+      );
+      expect(
+        v14({
+          'nickname': '별이',
+          'zodiac': 'rabbit',
+          'nicknameChosen': false,
+        })['setupDone'],
+        isTrue,
+        reason: '이름과 친구가 있으면',
+      );
+      expect(
+        v14({
+          'nickname': '꼬마친구',
+          'zodiac': 'tiger',
+          'nicknameChosen': false,
+        })['setupDone'],
+        isFalse,
+      );
+      expect(SaveData.decode(unfinishedV14()).setupDone, isFalse);
+      // 기기 공통 값에는 넣지 않는다
+      expect(
+        SaveData.migrate({'version': 14, 'language': 'ko'})
+            .containsKey('setupDone'),
+        isFalse,
+      );
+      // 새 아이는 덜 만든 아이로 시작하고, 저장·읽기에 그대로 남는다
+      expect(SaveData.initial().setupDone, isFalse);
+      expect(
+        SaveData.decode((SaveData.initial()..setupDone = true).encode())
+            .setupDone,
+        isTrue,
+      );
+    });
+
+    test('켤 때 덜 만든 아이는 지우고 마지막으로 놀던 다 만든 아이로 시작한다', () async {
+      for (final (days, expected) in [
+        (['2026-12-20', '2026-12-24'], 2),
+        ([null, null], 1),
+      ]) {
+        final store = MemoryStorage();
+        final kids = [tiger(), rabbit()];
+        for (final (i, d) in kids.indexed) {
+          d
+            ..playDay = days[i]
+            ..playSeconds = days[i] == null ? 0 : 60;
+        }
+        await family(kids, storage: store);
+        store.values[StorageService.keyOf(3)] = unfinishedV14();
+        store.values[StorageService.profilesKey] = jsonEncode({
+          'current': 3,
+          'order': [1, 2, 3],
+        });
+        final s = await reopen(store);
+        expect(s.children.map((c) => c.id), [1, 2]);
+        expect((s.currentChild, s.nicknameChosen), (expected, true));
+        expect(store.values.keys, isNot(contains(StorageService.keyOf(3))));
+        expect(jsonDecode(store.values[StorageService.profilesKey] as String), {
+          'current': expected,
+          'order': [1, 2],
+        });
+      }
+    });
+
+    test('덜 만든 아이가 지금 아이가 아니어도 지운다, 덜 만든 아이밖에 없으면 친구 고르기부터', () async {
+      final store = MemoryStorage();
+      await family([tiger()], storage: store);
+      store.values[StorageService.keyOf(2)] = unfinishedV14();
+      final s = await reopen(store);
+      expect((s.children.length, s.currentChild, s.nickname), (1, 1, '별이'));
+      expect(store.values.keys, isNot(contains(StorageService.keyOf(2))));
+
+      final only = MemoryStorage()..raw = unfinishedV14();
+      final first = await reopen(only);
+      expect((first.children.length, first.nicknameChosen), (1, false));
+      expect(only.raw, isNotNull, reason: '하나뿐인 아이는 지우지 않는다');
+    });
+
+    test('기록 모두 지우기로 처음 화면을 다시 보는 아이는 켤 때 지우지 않는다', () async {
+      final store = MemoryStorage();
+      final s = await family([tiger(), rabbit()], storage: store);
+      await s.switchChild(2);
+      await s.resetAll();
+      expect(s.nicknameChosen, isFalse);
+      final again = await reopen(store);
+      expect(again.children, hasLength(2));
+      expect((again.currentChild, again.nicknameChosen), (2, false));
+    });
+
+    test(
+      '백업 복구: 덜 만든 아이의 백업도 지금 아이를 덜 만든 아이로 만들지 않고, 만드는 중에는 받지 않는다',
+      () async {
+        final store = MemoryStorage();
+        final s = await family([tiger(), rabbit()], storage: store);
+        await s.switchChild(2);
+        final old = SaveData.decode(unfinishedV14());
+        expect(old.setupDone, isFalse);
+        // 예전 앱의 덜 만든 아이 기록으로 만든 백업 글자
+        final body = base64Url
+            .encode(utf8.encode(unfinishedV14()))
+            .replaceAll('=', '');
+        final code = '${BackupCode.prefix}$body-${BackupCode.checksum(body)}';
+        expect(await s.restoreBackup(code), isNull);
+        expect(saved(store, 2).setupDone, isTrue);
+        final again = await reopen(store);
+        expect(again.children, hasLength(2), reason: '복구한 아이가 켤 때 지워지지 않는다');
+
+        final good = s.exportBackup();
+        await again.addChild();
+        expect(await again.restoreBackup(good), BackupError.unfinished);
+        expect(again.addingChild, isTrue);
+        expect(store.values.keys, isNot(contains(StorageService.keyOf(3))));
+        expect(again.children, hasLength(2));
+      },
+    );
+  });
+
   group('화면', () {
     Future<void> sized(WidgetTester t, Size size) async {
       t.view.physicalSize = size;
@@ -450,6 +648,77 @@ void main() {
         await close(t);
       });
     }
+
+    for (final size in const [
+      Size(568, 320),
+      Size(844, 390),
+      Size(1280, 800),
+    ]) {
+      testWidgets('아이 추가 → ← 로 저장 없이 "누가 놀까요?"로 ${size.width.toInt()}', (
+        t,
+      ) async {
+        await sized(t, size);
+        final store = MemoryStorage();
+        final s = await family([tiger(), rabbit()], storage: store);
+        final book = store.values[StorageService.profilesKey];
+        await t.pumpWidget(AlokdalokApp(state: s));
+        await settle(t);
+        await openSettings(t);
+        await t.tap(find.byKey(ChildrenScreen.addKey));
+        await settle(t);
+        expect(find.byType(ZodiacPickerScreen), findsOneWidget);
+        final back = find.byKey(ZodiacPickerScreen.backKey);
+        expect(t.getSize(back).shortestSide, greaterThanOrEqualTo(60));
+        await t.tap(pressable('토끼').first);
+        await settle(t);
+        await t.tap(back);
+        await settle(t);
+        expect(find.byType(ChildrenScreen), findsOneWidget);
+        expect(find.text('누가 놀까요?'), findsOneWidget);
+        expect((s.addingChild, s.currentChild, s.nickname), (false, 1, '별이'));
+        expect(s.children, hasLength(2));
+        expect(store.values[StorageService.profilesKey], book);
+        expect(store.values.keys, isNot(contains(StorageService.keyOf(3))));
+        // "누가 놀까요?"에서 ← 하면 앞 아이의 홈
+        await t.tap(find.byType(RoundIconButton).first);
+        await settle(t);
+        expect(find.byType(HomeScreen), findsOneWidget);
+        await close(t);
+      });
+    }
+
+    testWidgets('처음 설치한 첫 아이의 친구 고르기에는 ← 가 없다', (t) async {
+      await sized(t, const Size(844, 390));
+      final s = await reopen(MemoryStorage.noticeSeen());
+      await t.pumpWidget(AlokdalokApp(state: s));
+      await settle(t);
+      expect(find.byType(ZodiacPickerScreen), findsOneWidget);
+      expect(find.byKey(ZodiacPickerScreen.backKey), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('이름을 비워 두고 "좋아요"(자동 이름)도 다 만든 아이로 저장된다', (t) async {
+      await sized(t, const Size(844, 390));
+      final store = MemoryStorage();
+      final s = await family([tiger(), rabbit()], storage: store);
+      await t.pumpWidget(AlokdalokApp(state: s));
+      await settle(t);
+      await openSettings(t);
+      await t.tap(find.byKey(ChildrenScreen.addKey));
+      await settle(t);
+      await t.tap(pressable('이 친구로 할래요'));
+      await settle(t);
+      expect(store.values.keys, isNot(contains(StorageService.keyOf(3))));
+      await t.tap(pressable('좋아요'));
+      await settle(t);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      final d = saved(store, 3);
+      expect(d.setupDone, isTrue);
+      expect(Phrases.current.randomNames, contains(d.nickname));
+      final again = await reopen(store);
+      expect((again.children.length, again.currentChild), (3, 3));
+      await close(t);
+    });
 
     testWidgets('부모 확인을 꺼 두었어도 아이 바꾸기 앞에서는 묻는다', (t) async {
       await sized(t, const Size(844, 390));

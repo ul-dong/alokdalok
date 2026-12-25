@@ -723,6 +723,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This backup is from a newer app. Please update the app and try again.';
 
   @override
+  String get backup_errUnfinished =>
+      'A new child is being added. Please finish choosing a friend and name, then try again.';
+
+  @override
   String get eye_errNoFront => 'No front camera';
 
   @override

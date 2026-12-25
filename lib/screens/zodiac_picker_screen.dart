@@ -16,9 +16,15 @@ import 'nickname_screen.dart';
 
 /// 친구 고르기 (12지신 / 공룡 탭). 첫 실행이면 고른 뒤 이름 짓기로, 아니면 바로 돌아간다.
 class ZodiacPickerScreen extends StatefulWidget {
-  const ZodiacPickerScreen({super.key, this.onboarding = false});
+  const ZodiacPickerScreen({super.key, this.onboarding = false, this.onCancel});
 
   final bool onboarding;
+
+  /// "아이 추가"로 들어왔을 때 ← 단추로 그만두기 (처음 설치한 첫 아이는 없다)
+  final VoidCallback? onCancel;
+
+  /// 왼쪽 위 ← 단추 (테스트용)
+  static const backKey = ValueKey('zodiac-back');
 
   /// 고른 친구 이름표 (테스트용)
   static const namePlateKey = ValueKey('friend-name-plate');
@@ -83,12 +89,15 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
               children: [
                 Row(
                   children: [
-                    if (!widget.onboarding)
+                    if (!widget.onboarding || widget.onCancel != null)
                       RoundIconButton(
+                        key: ZodiacPickerScreen.backKey,
                         icon: Icons.arrow_back_rounded,
                         label: context.l10n.common_back,
                         size: 60,
-                        onTap: () => Navigator.of(context).pop(),
+                        onTap:
+                            widget.onCancel ??
+                            () => Navigator.of(context).pop(),
                       ),
                     const Spacer(),
                   ],

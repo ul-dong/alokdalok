@@ -440,15 +440,25 @@ class GameState extends ChangeNotifier {
   Future<bool> setNickname(String value) async {
     if (!Nickname.isValid(value)) return false;
     _d.nickname = value;
-    _d.nicknameChosen = true;
-    await _commit();
+    await _finishSetup();
     return true;
   }
 
   /// 첫 실행 닉네임 화면을 건너뛰면 기본 닉네임을 쓴다.
-  Future<void> skipNickname() async {
-    _d.nicknameChosen = true;
+  Future<void> skipNickname() => _finishSetup();
+
+  /// 이름 짓기의 "좋아요": 아이 만들기가 끝난다. "아이 추가"로 만드는 중이던 새 아이는
+  /// 여기서 처음으로 자리를 얻고 저장된다 (그전에는 메모리에만 있었다).
+  Future<void> _finishSetup() async {
+    _d
+      ..nicknameChosen = true
+      ..setupDone = true;
+    final id = _draftId;
+    if (id == null) return _commit();
+    _draftId = null;
+    final selected = storage.select(id);
     await _commit();
+    await selected;
   }
 
   // ---------- 코인과 보상 ----------
@@ -815,13 +825,19 @@ class GameState extends ChangeNotifier {
               d.playSeconds >= (_d.playLimitMin + d.playBonusMin) * 60,
   );
 
-  /// 지금 아이의 자리
-  int get currentChild => storage.current;
+  /// 지금 아이의 자리 (새 아이를 만드는 중이면 그 아이가 받을 자리)
+  int get currentChild => _draftId ?? storage.current;
+
+  /// "아이 추가"로 만드는 중인 새 아이의 자리. "좋아요"를 누를 때까지는 저장하지 않는다.
+  int? _draftId;
+
+  /// "아이 추가"로 새 아이를 만드는 중인지 (친구 고르기에 ← 그만두기 단추가 생긴다)
+  bool get addingChild => _draftId != null;
 
   /// 아이가 둘 이상인지 (한 명뿐인 집에서는 아이 바꾸기를 보여 주지 않는다)
   bool get hasSiblings => storage.children.length > 1;
 
-  bool get canAddChild => storage.freeSlot != null;
+  bool get canAddChild => _draftId == null && storage.freeSlot != null;
 
   /// 화면을 모두 닫기 / 다시 열기 (앱이 채운다: `app.dart`). 앞 아이의 놀이 화면과 타이머가
   /// 모두 사라진 뒤에 기록을 바꿔야 늦은 보상이 다음 아이에게 가지 않는다.
@@ -849,13 +865,37 @@ class GameState extends ChangeNotifier {
   }
 
   /// 새 아이를 만들고 그 아이로 바꾼다 (첫 실행처럼 친구 고르기부터). 자리가 없으면 false.
+  /// 새 아이는 이름 짓기에서 "좋아요"를 누를 때 처음 저장된다. 그전에 [cancelAddChild]로
+  /// 그만두면 아무것도 남지 않고 앞 아이가 그대로 지금 아이다.
   Future<bool> addChild() async {
     final id = storage.freeSlot;
-    return id != null && await _openChild(id, SaveData.initial());
+    if (id == null || _draftId != null) return false;
+    return _openChild(id, SaveData.initial(), draft: true);
   }
 
-  Future<bool> _openChild(int id, SaveData next) async {
-    if (_switching) return false;
+  /// "아이 추가"를 그만둔다: 저장하지 않은 새 아이를 버리고 앞 아이로 돌아간다.
+  /// 친구 고르기 화면 하나만 떠 있을 때 부르므로 화면을 닫지 않는다.
+  bool cancelAddChild() {
+    if (_draftId == null) return false;
+    final back = _siblings.remove(storage.current);
+    if (back == null) return false;
+    _draftId = null;
+    storage.endDraft();
+    _d = DeviceSettings.apply(DeviceSettings.of(_d), back);
+    play.handOver(
+      day: _d.playDay,
+      usedSeconds: _d.playSeconds,
+      bonusMinutes: _d.playBonusMin,
+    );
+    _savedPlaySeconds = play.used.inSeconds;
+    rounds.clear();
+    unawaited(audio.stopVoice());
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> _openChild(int id, SaveData next, {bool draft = false}) async {
+    if (_switching || _draftId != null) return false;
     _switching = true;
     try {
       await closeScreens?.call();
@@ -871,7 +911,12 @@ class GameState extends ChangeNotifier {
         ..[storage.current] = _d
         ..remove(id);
       _d = DeviceSettings.apply(DeviceSettings.of(_d), next);
-      final selected = storage.select(id);
+      // 새 아이: 자리와 순서는 "좋아요" 때 정한다. 그때까지 저장은 모두 건너뛴다.
+      if (draft) {
+        _draftId = id;
+        storage.startDraft();
+      }
+      final selected = draft ? Future<void>.value() : storage.select(id);
       play.handOver(
         day: _d.playDay,
         usedSeconds: _d.playSeconds,
@@ -894,7 +939,10 @@ class GameState extends ChangeNotifier {
   /// 아이 한 명의 기록을 지운다 (되돌릴 수 없다). 마지막 한 명은 지우지 않는다.
   /// 지금 아이를 지우면 먼저 남는 아이로 바꾼다.
   Future<bool> deleteChild(int id) async {
-    if (!hasSiblings || _switching || !storage.children.contains(id)) {
+    if (!hasSiblings ||
+        _switching ||
+        _draftId != null ||
+        !storage.children.contains(id)) {
       return false;
     }
     if (id == currentChild) {
@@ -918,6 +966,9 @@ class GameState extends ChangeNotifier {
     final r = BackupCode.decode(text);
     var data = r.data;
     if (data == null) return r.error;
+    // 새 아이를 만드는 중에는 복구하지 않는다 (설정 화면이 열리지 않아 실제로는 오지 않는다).
+    // 복구는 늘 지금 아이의 기록만 바꾸고 새 자리는 만들지 않는다.
+    if (_draftId != null) return BackupError.unfinished;
     // 아이가 둘 이상이면 지금 아이의 기록만 바꾸고, 함께 쓰는 설정은 이 기기 것을 지킨다
     if (hasSiblings) data = DeviceSettings.apply(DeviceSettings.of(_d), data);
     // 이 기기에만 맞는 값(카메라 보정, 오늘 논 시간)은 지금 기기 것을 그대로 쓴다
@@ -933,7 +984,10 @@ class GameState extends ChangeNotifier {
       ..eyeGuardOn = _d.eyeGuardOn
       // 결제 해금은 이 기기(스토어 계정) 것. 지켜 주는 단계는 둘 중 더 높은 쪽.
       ..unlocked = _d.unlocked
-      ..keepStages = _mergeKeep(_d.keepStages, data.keepStages);
+      ..keepStages = _mergeKeep(_d.keepStages, data.keepStages)
+      // 지금 아이는 이미 있는 아이다: 덜 만든 아이의 백업(예전 형식 포함)을 받아도 덜 만든 아이가 되어
+      // 다음에 켤 때 지워지지 않게 한다 (이름을 고르지 않은 백업이면 친구 고르기부터 다시 한다)
+      ..setupDone = data.setupDone || _d.setupDone;
     _d = data;
     rounds.clear();
     _applyAudio();
@@ -964,7 +1018,9 @@ class GameState extends ChangeNotifier {
   Future<void> resetAll() async {
     final fresh = SaveData.initial()
       ..unlocked = _d.unlocked
-      ..keepStages = _d.keepStages;
+      ..keepStages = _d.keepStages
+      // 기록만 지운다: 아이는 그대로 있는 아이라 다음에 켤 때 덜 만든 아이로 지워지지 않는다
+      ..setupDone = _d.setupDone;
     _d = hasSiblings
         ? DeviceSettings.apply(DeviceSettings.of(_d), fresh)
         : fresh;
