@@ -1,10 +1,11 @@
 AI-generated voice notice / AI 합성 음성 고지
 
-All recorded voice clips in this app (assets/voice) are machine-generated speech, synthesized with
+All English voice clips in this app (assets/voice/en) are machine-generated speech, synthesized with
 Supertonic 3 by Supertone Inc. (https://huggingface.co/Supertone/supertonic-3), voice style F3,
 and then pitch-shifted and loudness-normalized. They are not recordings of a real person.
-이 앱의 녹음 목소리(assets/voice)는 모두 Supertone 의 음성 합성 모델 Supertonic 3 로 만든 AI 합성 음성입니다.
-실제 사람의 목소리를 녹음한 것이 아닙니다.
+(Korean voice clips are made with Qwen3-TTS; see "Qwen3-TTS (AI voice)".)
+이 앱의 영어 녹음 목소리(assets/voice/en)는 모두 Supertone 의 음성 합성 모델 Supertonic 3 로 만든 AI 합성 음성입니다.
+실제 사람의 목소리를 녹음한 것이 아닙니다. (한국어 녹음은 Qwen3-TTS 로 만들었습니다.)
 
 The model itself is not included in this app. Its license (BigScience OpenRAIL-M) follows.
 Copyright (c) 2026 Supertone Inc.
