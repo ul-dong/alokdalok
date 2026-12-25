@@ -1,3 +1,5 @@
+# [참고용, 2026-12-25부터 앱 녹음에 쓰지 않음] 지금 녹음은 두 언어 모두 tool/voice/qwen_voice.py (Qwen3-TTS) 로 만든다.
+#   이 파일의 받아쓰기 판정(judge)·억양 점수(prosody, cost)·mp3 저장(encode)은 qwen_voice.py 가 가져다 쓴다.
 # Supertonic 3 (Supertone, OpenRAIL-M) 화자 F3 로 놀이터 녹음을 모두 다시 만든다 ("09 슈퍼토닉F3_맑게_1반음" 시안).
 #   시안 설정: 화자 F3, 빠르기 1.0, total_steps 16, silence_duration 0.1, 씨앗 0·1·2 (np.random.seed),
 #             문장 끝 밝게(문장부호만: 아래 bright()), +1 반음 (Praat Change gender, 포먼트 그대로),

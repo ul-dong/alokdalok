@@ -128,7 +128,7 @@
   "settings_note3": "코인은 놀이로만 모으고, 꾸미기 아이템에만 씁니다.",
   "settings_note4": "한 판은 5문제(약 1~2분)입니다.",
   "settings_note5": "눈 지킴이를 켜면 앞카메라 영상을 이 기기 안에서만 살펴보고, 저장하거나 보내지 않습니다.",
-  "settings_note6": "앱의 목소리는 AI로 합성한 음성입니다(한국어: Qwen3-TTS, Alibaba Qwen · 영어: Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.",
+  "settings_note6": "앱의 목소리는 AI로 합성한 음성입니다(Qwen3-TTS, Alibaba Qwen). 실제 사람의 목소리가 아닙니다.",
   "settings_offlineReady": "인터넷 없이도 놀 수 있어요.",
   "settings_offlineLoading": "인터넷 없이 놀 준비 중이에요 ({percent}%). 와이파이에서 앱을 잠시 열어 두세요.",
   "@settings_offlineLoading": {

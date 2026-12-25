@@ -1,4 +1,5 @@
-// AI 합성 음성 고지 (영어 Supertonic 3, OpenRAIL-M: 기계가 만든 소리임을 밝혀야 한다. 한국어 Qwen3-TTS(Apache-2.0)도 함께 밝힌다).
+// AI 합성 음성 고지 (한국어·영어 모두 Qwen3-TTS, Apache-2.0, 2026-12-25). 기계가 만든 소리임을 부모님께 밝힌다.
+// (영어가 Supertonic 3(OpenRAIL-M)이던 때부터 있던 고지: 더는 Supertonic 녹음을 싣지 않아 그 라이선스는 뺐다)
 // 부모님 화면(설정 '부모님께')에 글자로만 있고, 아이 화면·음성에는 없다. 라이선스 화면에도 고지 + 라이선스 글.
 import 'dart:io';
 
@@ -14,9 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'l10n_screens.dart';
 
 const _ko =
-    '앱의 목소리는 AI로 합성한 음성입니다(한국어: Qwen3-TTS, Alibaba Qwen · 영어: Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.';
+    '앱의 목소리는 AI로 합성한 음성입니다(Qwen3-TTS, Alibaba Qwen). 실제 사람의 목소리가 아닙니다.';
 const _en =
-    "The app's voice is AI-generated speech (Korean: Qwen3-TTS by Alibaba Qwen; English: Supertonic by Supertone), not a real person's voice.";
+    "The app's voice is AI-generated speech (Qwen3-TTS by Alibaba Qwen), not a real person's voice.";
 
 Future<void> _settle(WidgetTester t, [int n = 15]) async {
   for (var i = 0; i < n; i++) {
@@ -104,34 +105,31 @@ void main() {
     expect(users, ['lib/screens/settings_screen.dart']);
   });
 
-  testWidgets('라이선스 화면에 Supertonic·Qwen3-TTS 고지와 라이선스가 등록된다', (t) async {
+  testWidgets('라이선스 화면에 Qwen3-TTS 고지와 라이선스가 등록된다 (Supertonic 은 없다)', (t) async {
     registerLicenses();
     final entries = await t.runAsync(() => LicenseRegistry.licenses.toList());
-    final st = entries!.where(
-      (e) => e.packages.contains(supertonicLicenseName),
+    expect(
+      entries!.where((e) => e.packages.any((p) => p.contains('Supertonic'))),
+      isEmpty,
     );
-    expect(st, hasLength(1));
-    final text = st.single.paragraphs.map((p) => p.text).join('\n');
-    expect(text, contains('AI-generated voice notice'));
-    expect(text, contains('AI 합성 음성'));
-    expect(text, contains('Supertone'));
-    expect(text, contains('Open RAIL-M'));
-    expect(text, contains('machine generated'));
     expect(entries.any((e) => e.packages.contains('Jua font')), isTrue);
-    // 한국어 목소리: Qwen3-TTS 고지 + Apache-2.0 (같은 등록에서 확인: 등록은 한 번만)
+    // 한국어·영어 목소리: Qwen3-TTS 고지 + Apache-2.0
     final q = entries.where((e) => e.packages.contains(qwenTtsLicenseName));
     expect(q, hasLength(1));
     final qt = q.single.paragraphs.map((p) => p.text).join('\n');
     expect(qt, contains('AI-generated voice notice'));
     expect(qt, contains('AI 합성 음성'));
     expect(qt, contains('Qwen3-TTS'));
+    expect(qt, contains('Sohee'));
+    expect(qt, contains('Serena'));
+    expect(qt, contains('assets/voice/en'));
     expect(qt, contains('Alibaba Cloud'));
     expect(qt, contains('Apache License'));
     expect(qt, contains('Version 2.0'));
   });
 
   test('라이선스 글 파일이 에셋 폴더에 있다', () {
-    expect(File(supertonicLicenseAsset).existsSync(), isTrue);
+    expect(File('assets/licenses/Supertonic-OpenRAIL-M.txt').existsSync(), isFalse);
     expect(File(qwenTtsLicenseAsset).existsSync(), isTrue);
     expect(File(juaLicenseAsset).existsSync(), isTrue);
     expect(File('pubspec.yaml').readAsStringSync(), contains('assets/licenses/'));

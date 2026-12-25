@@ -1327,7 +1327,7 @@ class _ParentNotesState extends State<_ParentNotes> {
               context.l10n.settings_note3,
               context.l10n.settings_note4,
               context.l10n.settings_note5,
-              // AI 합성 음성 고지 (영어 Supertonic OpenRAIL-M 이 요구, 한국어 Qwen3-TTS 도 함께 밝힘) → 부모님 화면에만 글자로
+              // AI 합성 음성 고지 (한국어·영어 모두 Qwen3-TTS) → 부모님 화면에만 글자로
               context.l10n.settings_note6,
             ]),
           ],

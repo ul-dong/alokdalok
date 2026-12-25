@@ -83,6 +83,7 @@ tool/build_android.sh --debug-signed   # 점검용 (debug 키로 서명): build/
 
 공통 부분 41.7MB의 대부분은 녹음 음성이다(한국어 17.7MB, 영어 19.7MB).
 2026-12-05 Supertonic 목소리로 바꾸며 mp3를 24kHz 64kbps → 44.1kHz 96kbps로 올려 음성 폴더가 50.0MB → 57.3MB(약 +7.3MB)가 됐다. 다음 AAB에서 다시 잰다.
+2026-12-25 Qwen3-TTS 목소리(한국어 소희·영어 세레나)로 바꾼 뒤 음성 폴더는 ko 29.1MB, en 29.0MB이다.
 
 **결정: x86_64를 포함한다.**
 - AAB를 올리면 Play가 기기 ABI별로 분할 APK를 만든다. 휴대폰과 태블릿(arm)은 자기 ABI 조각만 받으므로 **다운로드 크기가 늘지 않는다.**
@@ -210,13 +211,12 @@ tool/build_android.sh --debug-signed   # 점검용 (debug 키로 서명): build/
 
 ## 8. 스토어 등록 정보 초안
 
-**AI 합성 음성 고지 (2026-12-05, 2026-12-25 갱신):** 녹음 목소리는 모두 AI 합성 음성이다. 영어는 Supertonic 3(Supertone, OpenRAIL-M) 화자 F3,
-한국어는 Qwen3-TTS(Alibaba Qwen, Apache-2.0) 화자 Sohee로 만들었다(Apache-2.0은 고지를 요구하지 않지만 같은 곳에 함께 밝힌다).
-OpenRAIL-M(첨부 A (e))은 기계가 만든 콘텐츠임을 밝히지 않고 퍼뜨리는 것을 금지한다. 그래서 다음 네 곳에 밝힌다.
+**AI 합성 음성 고지 (2026-12-05, 2026-12-25 갱신):** 녹음 목소리는 모두 AI 합성 음성이다. 한국어·영어 모두 Qwen3-TTS(Alibaba Qwen, Apache-2.0)로
+만들었다(한국어 화자 Sohee, 영어 화자 Serena). Apache-2.0은 고지를 요구하지 않지만, 예전 Supertonic(OpenRAIL-M) 때처럼 다음 네 곳에 밝힌다.
+(2026-12-25부터 Supertonic 녹음은 싣지 않아 그 라이선스 글은 뺐다.)
 - 스토어 자세한 설명(아래 한국어·영어 초안의 목소리 줄)
 - 앱 설정 '부모님께'(부모님 화면, 글자만, 음성 없음): `settings_note6`
-- 앱 설정 → 오픈소스 라이선스 'Supertonic (AI voice)': 고지 + OpenRAIL-M 전문(`assets/licenses/Supertonic-OpenRAIL-M.txt`),
-  'Qwen3-TTS (AI voice)': 고지 + Apache-2.0 전문(`assets/licenses/Qwen3-TTS-Apache-2.0.txt`)
+- 앱 설정 → 오픈소스 라이선스 'Qwen3-TTS (AI voice)': 고지 + Apache-2.0 전문(`assets/licenses/Qwen3-TTS-Apache-2.0.txt`)
 - 개인정보처리방침 5절(목소리)
 앱이 실행 중에 AI로 무언가를 만들지는 않는다(미리 만든 mp3를 재생할 뿐). Play Console의 생성형 AI 관련 질문에는 "앱 안에서 생성하지 않음"으로 답한다.
 
@@ -235,7 +235,7 @@ OpenRAIL-M(첨부 A (e))은 기계가 만든 콘텐츠임을 밝히지 않고 �
 • 모양·크기·짝 맞추기 놀이
 • 한글·셈·시계·동전 놀이: 소리와 그림으로 아주 쉬운 것부터
 • 모든 안내는 다정한 목소리로 읽어 줘요. 글을 몰라도 놀 수 있어요
-  (안내 목소리는 AI 음성 합성(한국어 Qwen3-TTS, 영어 Supertonic)으로 만든 목소리예요)
+  (안내 목소리는 AI 음성 합성(Qwen3-TTS)으로 만든 목소리예요)
 • 틀려도 괜찮아요. 힌트를 주고 다시 해 볼 수 있어요
 
 ■ 내 캐릭터와 꾸미기
@@ -270,7 +270,7 @@ Balloon Playground is a gentle play app where children aged 3–4 explore number
 • Color play: hear a color name and pick it
 • Shape, size and matching games
 • Every instruction is read aloud by a friendly voice, so no reading is needed
-  (the voice is AI-generated speech made with Supertonic; Korean with Qwen3-TTS)
+  (the voice is AI-generated speech made with Qwen3-TTS)
 • Mistakes are fine: hints help children try again
 
 ■ My character
