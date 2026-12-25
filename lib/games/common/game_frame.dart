@@ -424,7 +424,7 @@ class _PauseOverlay extends StatelessWidget {
               _BigChoice(
                 icon: Icons.play_arrow_rounded,
                 label: context.l10n.game_resume,
-                color: Palette.mint,
+                color: AppColors.accent,
                 onTap: onResume,
               ),
               const SizedBox(width: 24),
@@ -432,7 +432,7 @@ class _PauseOverlay extends StatelessWidget {
               HoldToConfirm(
                 icon: Icons.home_rounded,
                 label: context.l10n.common_home,
-                color: Palette.sky,
+                color: AppColors.card,
                 onConfirmed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -549,7 +549,8 @@ class _ResultOverlayState extends State<_ResultOverlay> {
         duration: const Duration(milliseconds: 260),
         builder: (_, t, child) => Opacity(opacity: t, child: child),
         child: Container(
-          color: Color.lerp(widget.color, Colors.white, .55),
+          // 놀이 화면 위를 덮는 어두운 막 (멈춤 화면과 같은 막, 놀이 색은 왼쪽 그림 칸에만)
+          color: const Color(0x8033305A),
           child: Stack(
             children: [
               // 화면 가장자리에 흩어진 색종이 (멈춰 있는 그림)
@@ -729,11 +730,11 @@ class _ResultOverlayState extends State<_ResultOverlay> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            // 다음에 누를 버튼만 놀이 색으로 크게 (다음 단계, 없으면 또 하기)
+            // 다음에 누를 버튼만 강조색으로 크게 (다음 단계, 없으면 또 하기)
             _BigChoice(
               icon: Icons.replay_rounded,
               label: context.l10n.home_replay,
-              color: next ? Palette.inset : widget.color,
+              color: next ? AppColors.card : AppColors.accent,
               size: next ? 100 : 128,
               onTap: widget.onReplay,
             ),
@@ -742,7 +743,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
               _BigChoice(
                 icon: Icons.arrow_forward_rounded,
                 label: context.l10n.game_nextStage,
-                color: widget.color,
+                color: AppColors.accent,
                 size: 128,
                 onTap: widget.onNext!,
               ),
@@ -751,7 +752,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
             _BigChoice(
               icon: Icons.home_rounded,
               label: context.l10n.common_home,
-              color: Palette.inset,
+              color: AppColors.card,
               size: 100,
               onTap: () => Navigator.of(context).pop(),
             ),

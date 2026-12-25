@@ -77,6 +77,11 @@ void main() {
                 ),
         );
         await _pump(t);
+        if (e.key == 'shop_decor') {
+          // 꾸미기 탭을 눌러 친구 꾸미기 칸을 본다
+          await t.tap(find.text('꾸미기').first);
+          await _pump(t, 8);
+        }
         if (e.key == 'playground2') {
           await t.tap(find.byType(PageArrow));
           await _pump(t, 8);
