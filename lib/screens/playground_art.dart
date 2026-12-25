@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/palette.dart';
 import '../core/paper.dart';
 import '../data/clock_time.dart';
+import '../data/game_kinds.dart';
 import '../data/pic_kinds.dart';
 import '../games/clock_game/clock_art.dart';
 import '../games/common/pic_art.dart';
@@ -200,7 +201,7 @@ class PlayItemPainter extends CustomPainter {
       (2, 16.0, _blue),
     ]) {
       final x = i * 21.0;
-      cutPaper(c, _rr(x, top, x + 22, 98, 5), color);
+      cutPaper(c, _rr(x, top, x + 22, 98, 5), color, highlight: false);
       _digit(c, '${i + 1}', Offset(x + 10.5, top + 14), 25);
     }
   }
@@ -315,6 +316,7 @@ class PlayItemPainter extends CustomPainter {
         c,
         _rr(at[i].dx, at[i].dy, at[i].dx + 45, at[i].dy + 45, 8),
         colors[i],
+        highlight: false,
       );
       _digit(c, l.text, at[i] + const Offset(21.5, 25.5), 33);
     }
@@ -417,8 +419,11 @@ class PlayItemPainter extends CustomPainter {
 /// 이름표에 들어가는 작은 그림 (글자를 모르는 아이도 알아보게).
 /// 놀이 색 위에 놓이므로 흰 종이 동그라미 위에 그린다.
 class GameBadgePainter extends CustomPainter {
-  const GameBadgePainter(this.kind);
+  const GameBadgePainter(this.kind, {this.ring = false});
   final GameKind kind;
+
+  /// 흰 이름표 위: 놀이 색 동그라미 테두리 안에 그린다 (놀이 색은 이 그림 안에만)
+  final bool ring;
 
   @override
   void paint(Canvas c, Size s) {
@@ -426,6 +431,12 @@ class GameBadgePainter extends CustomPainter {
     c.save();
     c.translate((s.width - 40 * u) / 2, (s.height - 40 * u) / 2);
     c.scale(u);
+    if (ring) {
+      _dot(c, const Offset(20, 20), 19, kind.color);
+      c.translate(20, 20);
+      c.scale(.74);
+      c.translate(-20, -20);
+    }
     _shape(
       c,
       Path()
@@ -522,5 +533,6 @@ class GameBadgePainter extends CustomPainter {
       _shape(c, Path()..addOval(Rect.fromCircle(center: o, radius: r)), col);
 
   @override
-  bool shouldRepaint(GameBadgePainter old) => old.kind != kind;
+  bool shouldRepaint(GameBadgePainter old) =>
+      old.kind != kind || old.ring != ring;
 }

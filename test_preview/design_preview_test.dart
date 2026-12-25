@@ -12,6 +12,7 @@ import 'package:alokdalok/screens/character_screen.dart';
 import 'package:alokdalok/screens/playground_screen.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/game_state.dart';
+import 'package:alokdalok/services/round_memo.dart';
 import 'package:alokdalok/services/storage_service.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
 import 'package:alokdalok/widgets/common.dart';
@@ -54,7 +55,15 @@ void main() {
         t.view.devicePixelRatio = 1;
         addTearDown(t.view.reset);
         final s = e.key == 'character_empty' ? await _fresh() : await st();
-        if (e.key == 'home') await s.rememberPlay(GameKind.number, 4);
+        if (e.key == 'home') {
+          await s.rememberPlay(GameKind.number, 4);
+          // 하다 만 판: 발자국 2개
+          s.rounds.save(
+            GameKind.number,
+            s.replayStage(GameKind.number),
+            RoundSnapshot(done: 2, coins: 3, stars: 2, round: Object()),
+          );
+        }
         await t.pumpWidget(
           e.key == 'home'
               ? AlokdalokApp(state: s)
