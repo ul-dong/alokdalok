@@ -269,7 +269,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_note6 =>
-      'The app\'s voice is AI-generated speech (Supertonic by Supertone), not a real person\'s voice.';
+      'The app\'s voice is AI-generated speech (Korean: Qwen3-TTS by Alibaba Qwen; English: Supertonic by Supertone), not a real person\'s voice.';
 
   @override
   String get settings_offlineReady => 'You can play without the internet.';

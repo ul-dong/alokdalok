@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_note6.
   ///
   /// In ko, this message translates to:
-  /// **'앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.'**
+  /// **'앱의 목소리는 AI로 합성한 음성입니다(한국어: Qwen3-TTS, Alibaba Qwen · 영어: Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.'**
   String get settings_note6;
 
   /// No description provided for @settings_offlineReady.

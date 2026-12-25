@@ -259,7 +259,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settings_note6 =>
-      '앱의 목소리는 AI로 합성한 음성입니다(Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.';
+      '앱의 목소리는 AI로 합성한 음성입니다(한국어: Qwen3-TTS, Alibaba Qwen · 영어: Supertonic, Supertone). 실제 사람의 목소리가 아닙니다.';
 
   @override
   String get settings_offlineReady => '인터넷 없이도 놀 수 있어요.';
