@@ -1,10 +1,11 @@
 AI-generated voice notice / AI 합성 음성 고지
 
-All Korean voice clips in this app (assets/voice/ko) are machine-generated speech, synthesized with
-Qwen3-TTS by the Qwen team, Alibaba Cloud (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice),
-speaker "Sohee", and then trimmed and loudness-normalized. They are not recordings of a real person.
-이 앱의 한국어 녹음 목소리(assets/voice/ko)는 모두 Alibaba Cloud Qwen 팀의 음성 합성 모델 Qwen3-TTS(화자 Sohee)로
-만든 AI 합성 음성입니다. 실제 사람의 목소리를 녹음한 것이 아닙니다.
+All voice clips in this app (Korean: assets/voice/ko, English: assets/voice/en) are machine-generated speech,
+synthesized with Qwen3-TTS by the Qwen team, Alibaba Cloud (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice),
+speakers "Sohee" (Korean) and "Serena" (English), and then trimmed and loudness-normalized.
+They are not recordings of a real person.
+이 앱의 녹음 목소리(한국어 assets/voice/ko, 영어 assets/voice/en)는 모두 Alibaba Cloud Qwen 팀의 음성 합성 모델
+Qwen3-TTS(한국어 화자 Sohee, 영어 화자 Serena)로 만든 AI 합성 음성입니다. 실제 사람의 목소리를 녹음한 것이 아닙니다.
 
 The model itself is not included in this app. Its license (Apache License 2.0) follows.
 Copyright 2026 Alibaba Cloud
