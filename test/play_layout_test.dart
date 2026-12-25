@@ -3,7 +3,6 @@
 import 'dart:math';
 
 import 'package:alokdalok/games/common/game_frame.dart';
-import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/number_game/number_game_screen.dart';
@@ -98,7 +97,7 @@ void main() {
             }
             // 발자국 돌은 보기 아래 모래 길에
             expect(
-              t.getRect(find.byType(PawStones)).top,
+              t.getRect(find.byType(ProgressTrack)).top,
               greaterThanOrEqualTo(card.bottom - 1),
               reason: why,
             );

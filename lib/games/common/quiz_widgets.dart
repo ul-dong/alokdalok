@@ -6,6 +6,7 @@ import '../../core/palette.dart';
 import '../../widgets/common.dart';
 import '../../widgets/listen_again_button.dart';
 import '../../widgets/paged_grid.dart';
+import '../../theme/app_widgets.dart';
 import 'game_frame.dart';
 
 export '../../widgets/paged_grid.dart' show GridRows, TileGrid;
@@ -14,11 +15,11 @@ export '../../widgets/paged_grid.dart' show GridRows, TileGrid;
 double quizPromptSize(double cardHeight) =>
     (cardHeight * .072).clamp(TextSizes.heading, 46.0).toDouble();
 
-/// 모든 놀이가 함께 쓰는 문제 자리 (시안3).
-/// 위: 친구가 하는 말인 흰 말풍선. 큰 노란 "다시 듣기", 그림 힌트(나올 때만), 문제 글(부모님용).
+/// 모든 놀이가 함께 쓰는 문제 자리 (2026-12-25 디자인 정리: 모든 놀이 같은 배치).
+/// 위: 친구가 하는 말인 [SpeechBubble]. 큰 노란 "다시 듣기", 그림 힌트(나올 때만), 문제 글(부모님용).
 /// 칭찬·"다시 찾아볼까요?" 같은 친구의 말([GameStage.bubble])이 있으면 그 말이 문제 글 자리에 뜬다.
-/// 말풍선 꼬리는 왼쪽 아래의 친구를 가리킨다.
-/// 아래: 흰 카드 없이 장면(하늘·풀밭) 위, 친구 오른쪽·모래 길 위의 남은 자리 전체가 보기 ([body]).
+/// 말풍선 꼬리는 짧게, 왼쪽 아래의 친구 쪽으로.
+/// 가운데: 친구 오른쪽·진행 트랙 위의 남은 자리 전체가 흰 [QuestionCard] (문제 그림 + 보기, [body]).
 class QuizCard extends StatelessWidget {
   const QuizCard({
     super.key,
@@ -81,8 +82,8 @@ class QuizCard extends StatelessWidget {
         final trail = m.coin > 0 ? m.coin + 10 : 0.0;
         final bubbleH = m.top;
         final hintH = bubbleH - 12;
-        // 꼬리 끝: 친구 머리 쪽 (말풍선 왼쪽 끝 기준)
-        final tailTip = m.friendWidth > 0 ? m.friendWidth * .55 - lead : 24.0;
+        // 꼬리 뿌리: 친구 머리 위쪽 (말풍선 왼쪽 끝 기준, 말풍선 안쪽으로)
+        final tailX = max(36.0, m.friendWidth * .6 - lead);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -91,14 +92,13 @@ class QuizCard extends StatelessWidget {
               child: SizedBox(
                 key: bubbleKey,
                 height: bubbleH,
-                child: CustomPaint(
-                  painter: _BubblePainter(
-                    tail: m.friendWidth > 0 ? m.tail : 0,
-                    tailTip: tailTip,
-                    line: tint == Palette.inset
-                        ? Palette.panelLine
-                        : Color.lerp(tint, Palette.panelLine, .45)!,
-                  ),
+                // 모든 놀이 같은 말풍선: 짧은 꼬리가 왼쪽 아래 친구 쪽을 향한다
+                child: SpeechBubble(
+                  tail: m.friendWidth > 0 ? SpeechBubble.defaultTail : 0,
+                  tailX: tailX,
+                  line: tint == Palette.inset
+                      ? AppColors.cardLine
+                      : Color.lerp(tint, AppColors.cardLine, .45)!,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(6, 0, 14, 0),
                     child: Row(
@@ -165,9 +165,12 @@ class QuizCard extends StatelessWidget {
                   0,
                   m.ground + 2,
                 ),
-                child: KeyedSubtree(
-                  key: bodyKey,
-                  child: sample == null ? body : _withSample(sample!),
+                // 문제 그림과 보기는 가운데 흰 문제 칸 안에 (모든 놀이 같은 자리)
+                child: QuestionCard(
+                  child: KeyedSubtree(
+                    key: bodyKey,
+                    child: sample == null ? body : _withSample(sample!),
+                  ),
                 ),
               ),
             ),
@@ -189,64 +192,6 @@ class QuizCard extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// 흰 말풍선: 둥근 띠 + 아래 두께 + 왼쪽 아래 친구를 가리키는 꼬리 (시안3)
-class _BubblePainter extends CustomPainter {
-  const _BubblePainter({
-    required this.tail,
-    required this.tailTip,
-    required this.line,
-  });
-
-  /// 꼬리 길이 (0이면 꼬리 없음)
-  final double tail;
-
-  /// 꼬리 끝의 x (말풍선 왼쪽 끝 기준, 음수면 말풍선보다 왼쪽)
-  final double tailTip;
-  final Color line;
-
-  @override
-  void paint(Canvas c, Size s) {
-    final r = Radius.circular(min(s.height * .42, 40));
-    final body = RRect.fromRectAndRadius(Offset.zero & s, r);
-    var path = Path()..addRRect(body);
-    if (tail > 0) {
-      final base = (s.height * .55 + 24).clamp(30.0, s.width * .3);
-      final tip = Offset(min(tailTip, base - 16), s.height + tail);
-      path = Path.combine(
-        PathOperation.union,
-        path,
-        Path()
-          ..moveTo(base - 20, s.height - 6)
-          ..quadraticBezierTo(base - 16, s.height + tail * .35, tip.dx, tip.dy)
-          ..quadraticBezierTo(
-            base + 4,
-            s.height + tail * .25,
-            base + 14,
-            s.height - 6,
-          )
-          ..close(),
-      );
-    }
-    c.drawPath(
-      path.shift(const Offset(0, 4)),
-      Paint()..color = const Color(0x332F6FB8),
-    );
-    c.drawPath(path, Paint()..color = Colors.white);
-    c.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeJoin = StrokeJoin.round
-        ..color = line,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BubblePainter old) =>
-      old.tail != tail || old.tailTip != tailTip || old.line != line;
 }
 
 /// 힌트·견본을 담는 모래빛 둥근 판
@@ -305,7 +250,7 @@ class QuizTile extends StatelessWidget {
     this.done = false,
     this.wobble = 0,
     this.enabled = true,
-    this.color = Palette.inset,
+    this.color = Palette.panel,
   });
 
   final double width;

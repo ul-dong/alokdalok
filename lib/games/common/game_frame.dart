@@ -18,12 +18,13 @@ import '../../widgets/hold_button.dart';
 import '../../widgets/poke_character.dart';
 import '../../vehicle/ride_view.dart';
 import 'fence.dart';
-import 'paw_stones.dart';
+import 'paw_stones.dart' show SandPathPainter;
 import 'scene_game.dart';
 import '../../theme/app_widgets.dart';
 
-/// 모든 놀이의 공통 화면 틀 (시안3): 하늘·풀밭 배경, 왼쪽 위 멈춤·오른쪽 위 코인,
-/// 위 말풍선(문제), 왼쪽 아래 큰 친구, 아래 발자국 돌 진행과 골인 깃발, 멈춤·결과 화면.
+/// 모든 놀이의 공통 화면 틀 (시안3, 2026-12-25 디자인 정리): 하늘·풀밭 배경, 왼쪽 위 멈춤
+/// ([AppIconButton])·오른쪽 위 코인, 위 말풍선([SpeechBubble], 문제), 가운데 문제 칸([QuestionCard]),
+/// 왼쪽 아래 큰 친구, 아래 진행 트랙([ProgressTrack]: 발자국 자리와 골인 깃발), 멈춤·결과 화면.
 class GameFrame extends StatefulWidget {
   const GameFrame({
     super.key,
@@ -220,22 +221,25 @@ extension on _GameFrameState {
           height: m.ground + 60,
           child: const CustomPaint(painter: SandPathPainter()),
         ),
-        Positioned(
-          left: m.friendWidth + 4,
-          right: 0,
-          bottom: 0,
-          height: m.ground,
-          child: PawStones(
-            total: widget.total,
-            done: widget.done,
-            color: accent,
-          ),
-        ),
         Positioned.fill(
           child: GameStage(
             metrics: m,
             bubble: widget.bubble,
             child: widget.card,
+          ),
+        ),
+        // 진행 트랙 (모든 놀이 하나): 문제 칸 위에 그려 골인 깃발이 가려지지 않게. 누르기는 지나간다.
+        Positioned(
+          left: m.friendWidth + 4,
+          right: 0,
+          bottom: 0,
+          height: m.ground,
+          child: IgnorePointer(
+            child: ProgressTrack(
+              total: widget.total,
+              done: widget.done,
+              color: accent,
+            ),
           ),
         ),
         // 말하는 친구: 크게 왼쪽 아래 (탈것을 고르면 정면으로 타고 있다). 맞히면 폴짝.

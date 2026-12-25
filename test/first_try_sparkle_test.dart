@@ -11,7 +11,6 @@ import 'package:alokdalok/games/shape_game/shape_round.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/storage_service.dart';
-import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,7 +76,7 @@ void main() {
     expect(s.coins - coins, Economy.correctAfterRetry);
     expect(Economy.correctAfterRetry, greaterThanOrEqualTo(1), reason: '깎지 않음');
     expect(
-      t.widget<PawStones>(find.byType(PawStones)).done,
+      t.widget<ProgressTrack>(find.byType(ProgressTrack)).done,
       2,
       reason: '힌트 뒤 정답도 발자국 1개',
     );
@@ -108,7 +107,7 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(coinPop(t).sparkle, isFalse);
-    expect(t.widget<PawStones>(find.byType(PawStones)).done, 2);
+    expect(t.widget<ProgressTrack>(find.byType(ProgressTrack)).done, 2);
     await t.pumpWidget(const SizedBox());
     await settle(t, 3000);
   });

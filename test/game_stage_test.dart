@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:alokdalok/character/character_view.dart';
 import 'package:alokdalok/games/common/fence.dart';
 import 'package:alokdalok/games/common/game_frame.dart';
-import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/number_game/number_game_screen.dart';
@@ -55,7 +54,7 @@ Finder choiceButton(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 int litStones(WidgetTester t) =>
-    t.widgetList<PawStone>(find.byType(PawStone)).where((s) => s.lit).length;
+    t.widgetList<TrackStop>(find.byType(TrackStop)).where((s) => s.lit).length;
 
 Future<void> close(WidgetTester t) async {
   await t.pumpWidget(const SizedBox());
@@ -70,7 +69,7 @@ void main() {
       wrap(s, NumberGameScreen(stageId: 1, random: Random(5))),
     );
     await settle(t, 900);
-    expect(find.byType(PawStone), findsNWidgets(5));
+    expect(find.byType(TrackStop), findsNWidgets(5));
     expect(litStones(t), 0);
     for (var k = 1; k <= 2; k++) {
       final q =
@@ -78,10 +77,10 @@ void main() {
       await t.tap(choiceButton('${q.count}'));
       await settle(t, 9000);
       expect(litStones(t), k);
-      expect(t.widget<PawStones>(find.byType(PawStones)).done, k);
+      expect(t.widget<ProgressTrack>(find.byType(ProgressTrack)).done, k);
     }
     // 돌은 친구 오른쪽, 보기 아래 모래 길에
-    final stones = t.getRect(find.byType(PawStones));
+    final stones = t.getRect(find.byType(ProgressTrack));
     final friend = t.getRect(find.byKey(GameStage.friendKey));
     expect(stones.left, greaterThanOrEqualTo(friend.right));
     expect(stones.bottom, greaterThan(390 * .9));
@@ -196,7 +195,7 @@ void main() {
           final bubble = t.getRect(find.byKey(QuizCard.bubbleKey));
           final body = t.getRect(find.byKey(QuizCard.bodyKey));
           final friend = t.getRect(find.byKey(GameStage.friendKey));
-          final stones = t.getRect(find.byType(PawStones));
+          final stones = t.getRect(find.byType(ProgressTrack));
           expect(bubble.bottom, lessThanOrEqualTo(body.top), reason: why);
           expect(friend.right, lessThanOrEqualTo(body.left), reason: why);
           expect(
@@ -232,7 +231,7 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.byType(FenceDecor), findsOneWidget);
       final fence = t.getRect(find.byKey(GameStage.fenceKey));
-      final stones = t.getRect(find.byType(PawStones));
+      final stones = t.getRect(find.byType(ProgressTrack));
       final friend = t.getRect(find.byKey(GameStage.friendKey));
       // 화면 아래쪽 풀밭에, 발자국 돌 위에 선다
       expect(fence.top, greaterThan(size.height * .5));

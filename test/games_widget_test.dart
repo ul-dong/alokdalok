@@ -17,10 +17,10 @@ import 'package:alokdalok/screens/stage_picker.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/storage_service.dart';
-import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 Future<GameState> makeState() async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
@@ -382,7 +382,7 @@ void main() {
         5,
         reason: '다른 놀이는 그대로 5문제 = 별 5개',
       );
-      expect(t.widget<PawStones>(find.byType(PawStones)).total, 5);
+      expect(t.widget<ProgressTrack>(find.byType(ProgressTrack)).total, 5);
       expect(s.unlockedStage(GameKind.size), 2);
       await done(t);
     });
@@ -488,8 +488,8 @@ void main() {
       );
       await settle(t);
       // 아래 모래 길의 발자국 돌이 3개
-      expect(t.widget<PawStones>(find.byType(PawStones)).total, 3);
-      expect(find.byType(PawStone), findsNWidgets(3));
+      expect(t.widget<ProgressTrack>(find.byType(ProgressTrack)).total, 3);
+      expect(find.byType(TrackStop), findsNWidgets(3));
       final start = s.coins;
       final stars = s.stars;
       MatchBoard? prev;
@@ -508,7 +508,7 @@ void main() {
           await tapTile(t, y);
         }
         await settle(t, 2400);
-        expect(t.widget<PawStones>(find.byType(PawStones)).done, k + 1);
+        expect(t.widget<ProgressTrack>(find.byType(ProgressTrack)).done, k + 1);
       }
       await settle(t, 600);
       expect(find.text('또 하기'), findsOneWidget);

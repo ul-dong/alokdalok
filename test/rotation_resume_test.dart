@@ -15,10 +15,10 @@ import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/round_memo.dart';
 import 'package:alokdalok/games/shape_game/shape_game_screen.dart';
 import 'package:alokdalok/services/storage_service.dart';
-import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 Future<GameState> makeState() async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
@@ -37,8 +37,9 @@ Future<void> settle(WidgetTester t, [int ms = 600]) async {
 Finder pressable(String label) =>
     find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == label);
 
-int paws(WidgetTester t) =>
-    t.widget<PawStones>(find.byType(PawStones, skipOffstage: false)).done;
+int paws(WidgetTester t) => t
+    .widget<ProgressTrack>(find.byType(ProgressTrack, skipOffstage: false))
+    .done;
 
 /// 지금 문제의 정답 칸 번호 (숫자 놀이는 정답 숫자)
 int answerOf(Object round) => switch (round) {

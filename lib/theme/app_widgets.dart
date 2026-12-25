@@ -314,21 +314,29 @@ class SpeechBubblePainter extends CustomPainter {
 }
 
 /// 놀이 화면 가운데의 문제 칸: 흰 카드 안에 문제 그림과 보기가 함께 놓인다 (모든 놀이 같은 자리).
+/// 카드는 내용 둘레로 [bleed]만큼 바깥에 그려서, 문제 그림·보기 크기를 줄이지 않는다.
 class QuestionCard extends StatelessWidget {
-  const QuestionCard({super.key, required this.child, this.padding});
+  const QuestionCard({super.key, required this.child, this.bleed = 8});
   final Widget child;
-  final EdgeInsetsGeometry? padding;
+
+  /// 카드가 내용 밖으로 나오는 폭
+  final double bleed;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final pad = (c.biggest.shortestSide * .04).clamp(6.0, 16.0);
-      return Container(
-        decoration: appBox(color: AppColors.card.withValues(alpha: .9)),
-        padding: padding ?? EdgeInsets.all(pad),
-        child: child,
-      );
-    },
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        left: -bleed,
+        top: -bleed,
+        right: -bleed,
+        bottom: -bleed,
+        child: DecoratedBox(
+          decoration: appBox(color: AppColors.card.withValues(alpha: .92)),
+        ),
+      ),
+      Positioned.fill(child: child),
+    ],
   );
 }
 
