@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../services/eye_guard.dart';
 import 'common.dart';
 import 'eye_guard_overlay.dart';
+import '../theme/app_widgets.dart';
 
 /// 부모 확인을 연다. 덧셈 문제(각 6~9)를 숫자 패드로 맞히면 true,
 /// 닫으면 false. 설정에서 부모 확인을 꺼 두었으면 바로 true.
@@ -121,7 +122,7 @@ class _ParentalGateState extends State<ParentalGate> {
             padding: const EdgeInsets.all(10),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760, maxHeight: 420),
-              child: CreamCard(
+              child: AppCard(
                 padding: const EdgeInsets.all(14),
                 child: LayoutBuilder(
                   builder: (context, c) {
@@ -157,11 +158,10 @@ class _ParentalGateState extends State<ParentalGate> {
       children: [
         Row(
           children: [
-            RoundIconButton(
+            AppIconButton(
               icon: Icons.close_rounded,
               label: context.l10n.common_close,
               size: 60,
-              color: Palette.inset,
               onTap: () => widget.onResult(false),
             ),
             const SizedBox(width: 12),

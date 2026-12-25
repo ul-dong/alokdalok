@@ -32,6 +32,7 @@ import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 Future<GameState> makeState({bool named = true}) async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
@@ -62,7 +63,7 @@ Finder pressable(String label) =>
     find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == label);
 
 Finder choiceButton(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(PillButton));
+    find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 void main() {
   for (final size in const [

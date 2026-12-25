@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'l10n_screens.dart';
 
+import 'package:alokdalok/theme/app_widgets.dart';
+
 bool _onPage2(WidgetTester t) => find
     .byWidgetPredicate((w) => w is PlaygroundRide && w.kind == GameKind.hangul)
     .evaluate()
@@ -93,7 +95,7 @@ void main() {
           reason: '${(e.widget as PlaygroundRide).kind.name}와 겹침',
         );
       }
-      expect(arrow.overlaps(t.getRect(find.byType(RoundIconButton))), isFalse);
+      expect(arrow.overlaps(t.getRect(find.byType(AppIconButton))), isFalse);
       expect(arrow.overlaps(t.getRect(find.byType(CountBadge))), isFalse);
       await close(t);
     });

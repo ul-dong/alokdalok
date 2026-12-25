@@ -13,6 +13,7 @@ import '../l10n/l10n.dart';
 import '../widgets/big_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/paged_grid.dart';
+import '../theme/app_widgets.dart';
 
 /// 테마 탭 (탈것 + 옷 테마들). null이 탈것 탭.
 /// 옆으로 밀기 대신, 다 안 들어가면 큰 화살표로 한 쪽씩 넘긴다.
@@ -479,37 +480,6 @@ class DressingPage extends StatelessWidget {
   );
 }
 
-/// 상점·내 캐릭터 위쪽의 납작한 둥근 아이콘 버튼
-class FlatRoundButton extends StatelessWidget {
-  const FlatRoundButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  static const size = 60.0;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    semanticLabel: label,
-    child: Container(
-      width: size,
-      height: size,
-      decoration: Raised.box(
-        ShopStyle.surface,
-        shape: BoxShape.circle,
-        depth: 5,
-      ),
-      child: Icon(icon, size: size * .48, color: Palette.text),
-    ),
-  );
-}
-
 /// 구매 확인 창을 띄우고, "네"를 누르면 true.
 Future<bool> confirmBuy(
   BuildContext context,
@@ -613,7 +583,7 @@ class BuyDialog extends StatelessWidget {
           ),
           child: child,
         )
-      : CreamCard(padding: const EdgeInsets.all(22), child: child);
+      : AppCard(padding: const EdgeInsets.all(22), child: child);
 }
 
 class DialogButton extends StatelessWidget {
@@ -830,39 +800,6 @@ class FlatPageArrow extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
-}
-
-/// 납작한 알약 버튼 (탑승!·꾸미기·사기). 눌리면 살짝 작아지는 반응은 [Pressable] 그대로.
-class FlatPill extends StatelessWidget {
-  const FlatPill({
-    super.key,
-    required this.child,
-    required this.onTap,
-    required this.color,
-    this.height = 66,
-    this.semanticLabel,
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final Color color;
-  final double height;
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    semanticLabel: semanticLabel,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      width: double.infinity,
-      height: height,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: ShopStyle.pill(color, height),
-      child: child,
     ),
   );
 }

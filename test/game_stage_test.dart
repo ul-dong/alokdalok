@@ -18,6 +18,7 @@ import 'package:alokdalok/vehicle/ride_view.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 Future<GameState> makeState({String? ride}) async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
@@ -51,7 +52,7 @@ Future<void> setSize(WidgetTester t, Size size) async {
 }
 
 Finder choiceButton(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(PillButton));
+    find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 int litStones(WidgetTester t) =>
     t.widgetList<PawStone>(find.byType(PawStone)).where((s) => s.lit).length;
@@ -209,7 +210,7 @@ void main() {
             reason: why,
           );
           // 멈춤 단추와 코인은 말풍선 양옆 위 줄에
-          final pause = t.getRect(find.byType(RoundIconButton).first);
+          final pause = t.getRect(find.byType(AppIconButton).first);
           expect(pause.right, lessThanOrEqualTo(bubble.left), reason: why);
           expect(pause.shortestSide, greaterThanOrEqualTo(60), reason: why);
           await close(t);

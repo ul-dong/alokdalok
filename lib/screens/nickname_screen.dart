@@ -12,6 +12,7 @@ import '../services/audio_service.dart';
 import '../l10n/phrases.dart';
 import '../widgets/common.dart';
 import '../widgets/dice_button.dart';
+import '../theme/app_widgets.dart';
 
 /// 닉네임 정하기. 첫 실행(onboarding)에서는 건너뛰기가 있고, 이후에는 변경 화면으로 쓴다.
 class NicknameScreen extends StatefulWidget {
@@ -113,7 +114,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
               children: [
                 Row(
                   children: [
-                    RoundIconButton(
+                    AppIconButton(
                       icon: Icons.arrow_back_rounded,
                       label: context.l10n.common_back,
                       size: 60,
@@ -141,7 +142,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
           const SizedBox(width: 14),
           Expanded(
             flex: 7,
-            child: CreamCard(
+            child: AppCard(
               padding: small
                   ? const EdgeInsets.fromLTRB(12, 8, 12, 8)
                   : const EdgeInsets.all(16),
@@ -203,10 +204,9 @@ class _NicknameScreenState extends State<NicknameScreen> {
                           onRoll: _roll,
                         ),
                         SizedBox(width: small ? 6 : 10),
-                        PillButton(
+                        AppPillButton(
                           height: 62,
-                          color: Palette.pink,
-                          edge: const Color(0xFFD9799A),
+                          tone: PillTone.accent,
                           sound: null,
                           padding: EdgeInsets.symmetric(
                             horizontal: small ? 14 : 24,
@@ -289,8 +289,9 @@ class _ParentNotice extends StatelessWidget {
           child: Text(
             context.l10n.nickname_parentNote,
             key: NicknameScreen.noteKey,
+            // 부모님용 글이라 작은 휴대폰에서는 보조 단계보다 조금 작게 (두 줄 안에)
             style: TextStyle(
-              fontSize: small ? TextSizes.small : TextSizes.body,
+              fontSize: small ? AppText.caption - 2 : AppText.caption,
               color: Palette.textSoft,
               height: 1.25,
             ),

@@ -15,6 +15,7 @@ import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 Future<GameState> makeState() async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
@@ -35,7 +36,7 @@ Future<void> settle(WidgetTester t, [int ms = 600]) async {
 }
 
 Finder choiceButton(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(PillButton));
+    find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 CoinPop coinPop(WidgetTester t) => t.widget<CoinPop>(find.byType(CoinPop));
 

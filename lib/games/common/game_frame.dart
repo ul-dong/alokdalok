@@ -20,6 +20,7 @@ import '../../vehicle/ride_view.dart';
 import 'fence.dart';
 import 'paw_stones.dart';
 import 'scene_game.dart';
+import '../../theme/app_widgets.dart';
 
 /// 모든 놀이의 공통 화면 틀 (시안3): 하늘·풀밭 배경, 왼쪽 위 멈춤·오른쪽 위 코인,
 /// 위 말풍선(문제), 왼쪽 아래 큰 친구, 아래 발자국 돌 진행과 골인 깃발, 멈춤·결과 화면.
@@ -267,12 +268,10 @@ extension on _GameFrameState {
         Positioned(
           left: 0,
           top: (m.top - m.pause) / 2,
-          child: RoundIconButton(
+          child: AppIconButton(
             icon: Icons.pause_rounded,
             label: context.l10n.game_pause,
             size: m.pause,
-            // 시안3: 초록 볼록 단추
-            color: const Color(0xFF8EE07A),
             onTap: () {
               state.audio.stopVoice();
               _setPaused(true);
@@ -412,7 +411,7 @@ class _PauseOverlay extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.all(Gaps.lg),
       child: FitBox(
-        child: CreamCard(
+        child: AppCard(
           padding: const EdgeInsets.all(28),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -561,7 +560,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
                       maxWidth: 1120,
                       maxHeight: 660,
                     ),
-                    child: CreamCard(
+                    child: AppCard(
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

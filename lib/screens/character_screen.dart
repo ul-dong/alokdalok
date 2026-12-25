@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import 'nickname_screen.dart';
 import 'zodiac_picker_screen.dart';
 import '../widgets/poke_character.dart';
+import '../theme/app_widgets.dart';
 
 /// 내 캐릭터 (가로): 왼쪽에 내 친구와 이름·동물 바꾸기, 오른쪽에 내 탈것과 친구 꾸미기 탭
 /// (옷 입고 벗기는 옷 상점과 함께 닫음: [kWearablesOpen]).
@@ -52,14 +53,14 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
     return DressingPage(
       top: Row(
         children: [
-          FlatRoundButton(
+          AppIconButton(
             icon: Icons.home_rounded,
             label: context.l10n.common_home,
             onTap: () => Navigator.of(context).pop(),
           ),
           const Spacer(),
           if (kWearablesOpen)
-            FlatRoundButton(
+            AppIconButton(
               icon: Icons.refresh_rounded,
               label: context.l10n.character_resetOutfit,
               onTap: () {
@@ -79,8 +80,10 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
       action: Row(
         children: [
           Expanded(
-            child: FlatPill(
-              color: ShopStyle.surface,
+            child: AppPillButton(
+              width: double.infinity,
+              height: 66,
+              tone: PillTone.plain,
               onTap: () =>
                   Navigator.of(context).push(softRoute(const NicknameScreen())),
               semanticLabel: context.l10n.settings_changeNickname,
@@ -92,8 +95,10 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: FlatPill(
-              color: ShopStyle.butter,
+            child: AppPillButton(
+              width: double.infinity,
+              height: 66,
+              tone: PillTone.plain,
               onTap: () =>
                   Navigator.of(context)
                       .push(softRoute(const ZodiacPickerScreen())),
@@ -304,11 +309,12 @@ class _VehicleShelfState extends State<_VehicleShelf> {
               : Row(
                   children: [
                     Expanded(
-                      child: FlatPill(
+                      child: AppPillButton(
+                        width: double.infinity,
                         height: 60,
-                        color: state.ride == picked.id
-                            ? ShopStyle.surface
-                            : ShopStyle.mint,
+                        tone: state.ride == picked.id
+                            ? PillTone.plain
+                            : PillTone.accent,
                         onTap: () {
                           final boarding = state.ride != picked.id;
                           state.setRide(boarding ? picked.id : null);
@@ -329,9 +335,10 @@ class _VehicleShelfState extends State<_VehicleShelf> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: FlatPill(
+                      child: AppPillButton(
+                        width: double.infinity,
                         height: 60,
-                        color: ShopStyle.butter,
+                        tone: PillTone.plain,
                         onTap: () => Navigator.of(
                           context,
                         ).push(softRoute(GarageScreen(vehicleId: picked.id))),
@@ -360,7 +367,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: CreamCard(
+    child: AppCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -372,9 +379,8 @@ class _Empty extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          PillButton(
-            color: Palette.yellow,
-            edge: Palette.yellowDeep,
+          AppPillButton(
+            tone: PillTone.accent,
             onTap: onShop,
             semanticLabel: context.l10n.character_goShop,
             child: Row(

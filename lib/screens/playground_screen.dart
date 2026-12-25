@@ -12,6 +12,7 @@ import 'playground_art.dart';
 import 'stage_picker.dart';
 import '../widgets/paged_grid.dart' show PageArrow;
 import '../widgets/poke_character.dart';
+import '../theme/app_widgets.dart';
 
 /// 놀이터: 목록 대신 놀이터 그림에서 놀이 내용물 그림을 눌러 놀이를 고른다.
 /// 1·2·3 계단 미끄럼틀=숫자, 풍선 다발=색깔, 도형 블록=모양, 큰 공·작은 공=크기,
@@ -145,7 +146,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
             height: 62,
             child: Row(
               children: [
-                RoundIconButton(
+                AppIconButton(
                   icon: Icons.home_rounded,
                   label: context.l10n.common_home,
                   size: 60,

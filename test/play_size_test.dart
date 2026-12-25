@@ -9,11 +9,12 @@ import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/number_game/number_game_screen.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/vehicle/ride_view.dart';
-import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'game_stage_test.dart' show makeState, wrap, settle;
+
+import 'package:alokdalok/theme/app_widgets.dart';
 
 const _sizes = [Size(568, 320), Size(844, 390), Size(1280, 800)];
 
@@ -50,7 +51,7 @@ void main() {
         }
         final buttons = find.descendant(
           of: find.byType(QuizCard),
-          matching: find.byType(PillButton),
+          matching: find.byType(AppPillButton),
         );
         expect(buttons, findsWidgets);
         for (final e in buttons.evaluate()) {

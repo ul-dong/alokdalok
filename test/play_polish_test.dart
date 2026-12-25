@@ -26,6 +26,7 @@ import 'package:alokdalok/screens/playground_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 /// 말 길이를 흉내 내는 소리: 말은 [sayMs] 뒤에 끝나고, 모든 일을 [log]에 남긴다.
 class TimedAudio extends RecordingAudio {
@@ -76,7 +77,7 @@ Future<void> settle(WidgetTester t, [int ms = 600]) async {
 }
 
 Finder choiceButton(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(PillButton));
+    find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 /// 숫자판에 지금 쓰인 숫자 (판이 없으면 null, 세기 전이면 0)
 int? boardNumber(WidgetTester t) {
@@ -263,63 +264,62 @@ void main() {
     });
 
     for (final firstTry in [true, false]) {
-      testWidgets(
-        '${firstTry ? '한 번에' : '힌트 뒤'} 맞히면: 보기 버튼이 다 사라진 뒤 숫자판이 뜨고, '
-        '판 숫자는 사과 위 도장과 같은 순간 바뀐다',
-        (t) async {
-          await setSize(t, const Size(844, 390));
-          final s = await makeState(TimedAudio(<String>[], sayMs: 250));
-          final seed = seedWithCount(3);
-          final q = NumberQuestion.generate(Stages.number[0], Random(seed));
-          await t.pumpWidget(
-            wrap(s, NumberGameScreen(stageId: 1, random: Random(seed))),
+      testWidgets('${firstTry ? '한 번에' : '힌트 뒤'} 맞히면: 보기 버튼이 다 사라진 뒤 숫자판이 뜨고, '
+          '판 숫자는 사과 위 도장과 같은 순간 바뀐다', (t) async {
+        await setSize(t, const Size(844, 390));
+        final s = await makeState(TimedAudio(<String>[], sayMs: 250));
+        final seed = seedWithCount(3);
+        final q = NumberQuestion.generate(Stages.number[0], Random(seed));
+        await t.pumpWidget(
+          wrap(s, NumberGameScreen(stageId: 1, random: Random(seed))),
+        );
+        await settle(t, 900);
+        if (!firstTry) {
+          await t.tap(
+            choiceButton('${q.choices.firstWhere((c) => c != q.count)}'),
           );
-          await settle(t, 900);
-          if (!firstTry) {
-            await t.tap(choiceButton('${q.choices.firstWhere((c) => c != q.count)}'));
-            await settle(t, 9000);
-            expect(find.byType(CountBoard), findsNothing);
+          await settle(t, 9000);
+          expect(find.byType(CountBoard), findsNothing);
+        }
+        double choicesOpacity() => t
+            .widget<FadeTransition>(
+              find
+                  .descendant(
+                    of: find.byKey(NumberGameScreen.choicesKey),
+                    matching: find.byType(FadeTransition),
+                  )
+                  .first,
+            )
+            .opacity
+            .value;
+        expect(choicesOpacity(), 1);
+        await t.tap(choiceButton('${q.count}'));
+        var boardSeen = false;
+        var lastStamps = 0;
+        int? lastBoard;
+        for (var step = 0; step < 300; step++) {
+          await t.pump(const Duration(milliseconds: 10));
+          final board = boardNumber(t);
+          if (board != null && !boardSeen) {
+            boardSeen = true;
+            // 판이 처음 보이는 순간 버튼은 이미 다 사라졌다 (반투명하게 겹치지 않음)
+            expect(choicesOpacity(), 0, reason: '판이 뜰 때 버튼은 다 사라짐');
           }
-          double choicesOpacity() => t
-              .widget<FadeTransition>(
-                find
-                    .descendant(
-                      of: find.byKey(NumberGameScreen.choicesKey),
-                      matching: find.byType(FadeTransition),
-                    )
-                    .first,
-              )
-              .opacity
-              .value;
-          expect(choicesOpacity(), 1);
-          await t.tap(choiceButton('${q.count}'));
-          var boardSeen = false;
-          var lastStamps = 0;
-          int? lastBoard;
-          for (var step = 0; step < 300; step++) {
-            await t.pump(const Duration(milliseconds: 10));
-            final board = boardNumber(t);
-            if (board != null && !boardSeen) {
-              boardSeen = true;
-              // 판이 처음 보이는 순간 버튼은 이미 다 사라졌다 (반투명하게 겹치지 않음)
-              expect(choicesOpacity(), 0, reason: '판이 뜰 때 버튼은 다 사라짐');
+          final stamps = stampedCount(t);
+          if (board != lastBoard || stamps != lastStamps) {
+            // 도장 수와 판 숫자는 늘 같은 화면에서 같이 바뀐다
+            if (board != null && board > 0) {
+              expect(stamps, board, reason: '도장 $stamps, 판 $board');
             }
-            final stamps = stampedCount(t);
-            if (board != lastBoard || stamps != lastStamps) {
-              // 도장 수와 판 숫자는 늘 같은 화면에서 같이 바뀐다
-              if (board != null && board > 0) {
-                expect(stamps, board, reason: '도장 $stamps, 판 $board');
-              }
-              lastBoard = board;
-              lastStamps = stamps;
-            }
+            lastBoard = board;
+            lastStamps = stamps;
           }
-          expect(boardSeen, isTrue);
-          expect(t.takeException(), isNull);
-          await t.pumpWidget(const SizedBox());
-          await settle(t, 3000);
-        },
-      );
+        }
+        expect(boardSeen, isTrue);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+        await settle(t, 3000);
+      });
     }
 
     testWidgets('정답 숫자판에는 큰 숫자와 "셋! 정말 잘했어요!"가 보인다', (t) async {
@@ -568,7 +568,7 @@ void main() {
         wrap(s, NumberGameScreen(stageId: 1, random: Random(1))),
       );
       await settle(t, 900);
-      final buttons = find.byType(PillButton);
+      final buttons = find.byType(AppPillButton);
       final big = [
         for (final e in buttons.evaluate())
           if (t.getSize(find.byWidget(e.widget)).height > 180) e.widget,
@@ -604,9 +604,9 @@ void main() {
         );
         await settle(t, 900);
         final digitButtons = [
-          for (final e in find.byType(PillButton).evaluate())
+          for (final e in find.byType(AppPillButton).evaluate())
             if (RegExp(r'^\d+$')
-                .hasMatch((e.widget as PillButton).semanticLabel ?? ''))
+                .hasMatch((e.widget as AppPillButton).semanticLabel ?? ''))
               e.widget,
         ];
         expect(digitButtons, isNotEmpty);

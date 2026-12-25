@@ -20,6 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'l10n_screens.dart';
 
+import 'package:alokdalok/theme/app_widgets.dart';
+
 /// 카메라 창을 연 횟수만 세는 가짜 카메라. [deny]면 권한 거부처럼 [EyeSensorDenied]를 던진다.
 class _Camera implements EyeSensor {
   bool deny = false;
@@ -71,8 +73,9 @@ Future<void> _close(WidgetTester t) async {
   await _wait(t, 1500);
 }
 
-Finder _button(String label) =>
-    find.byWidgetPredicate((w) => w is PillButton && w.semanticLabel == label);
+Finder _button(String label) => find.byWidgetPredicate(
+  (w) => w is AppPillButton && w.semanticLabel == label,
+);
 
 void main() {
   group('첫 실행', () {
@@ -378,7 +381,9 @@ void main() {
             await _wait(t, 400);
             expect(t.takeException(), isNull);
             // 버튼은 60px 넘게
-            for (final b in t.widgetList<PillButton>(find.byType(PillButton))) {
+            for (final b in t.widgetList<AppPillButton>(
+              find.byType(AppPillButton),
+            )) {
               expect(b.height, greaterThanOrEqualTo(60));
             }
           }

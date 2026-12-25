@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_tokens.dart';
+
 /// 시안3 색상표 (2026-12-23 부모님 결정): 맑은 파란 하늘 + 원색에 가까운 밝은 파스텔.
+/// 2026-12-25 디자인 정리: 글자·판·테두리·강조색은 [AppColors](theme/app_tokens.dart)를 가리킨다.
+/// 새 코드는 [AppColors]를 쓴다. 놀이 색(play*)은 놀이 그림 안에서만 쓴다.
 /// 누르는 것은 모두 [Raised] 단추 말투(두꺼운 테두리 + 아래 두께), 누르지 않는 정보는 납작하게.
 /// 화면과 배경이 모두 이 값을 공유해 스타일을 통일한다.
 class Palette {
   Palette._();
 
   // 글자·아이콘: 짙은 남색 (시안3 ink)
-  static const text = Color(0xFF2F3A66);
-  static const textSoft = Color(0xFF62709A);
+  static const text = AppColors.ink;
+  static const textSoft = AppColors.inkSoft;
 
   // 판: 흰 판, 아래로 보이는 얇은 두께(맑은 하늘색), 판 안쪽 칸 바탕
-  static const panel = Color(0xFFFFFFFF);
-  static const panelEdge = Color(0xFFB5D3F0);
-  static const inset = Color(0xFFEAF5FF);
+  static const panel = AppColors.card;
+  static const panelEdge = AppColors.cardLine;
+  static const inset = AppColors.artTint;
 
   /// 누르지 않는 흰 판·이름표의 얇은 테두리 (시안3 woodL)
-  static const panelLine = Color(0xFF8EBBE6);
+  static const panelLine = AppColors.cardLine;
 
   // 부모님 화면의 안내 표시 파랑
   static const info = Color(0xFF3D8BFF);
@@ -24,8 +28,8 @@ class Palette {
   // 포인트 색 (시안3: 토마토·머스터드·청록·코발트)
   static const pink = Color(0xFFFF8FA0);
   static const pinkSoft = Color(0xFFFFE3E8);
-  static const yellow = Color(0xFFFFD02E);
-  static const yellowDeep = Color(0xFFE39A00);
+  static const yellow = AppColors.accent;
+  static const yellowDeep = AppColors.accentLine;
   static const yellowSoft = Color(0xFFFFF4C2);
   static const coin = Color(0xFFFFC629);
   static const coinDeep = Color(0xFFD98F00);
@@ -76,17 +80,19 @@ class Palette {
 class Radii {
   Radii._();
 
+  // 2026-12-25: 두 단계([AppRadius.chip]·[AppRadius.card])로 줄였다. 예전 이름은 그대로 둔다.
+
   /// 작은 칩·배지 안쪽
-  static const sm = 14.0;
+  static const sm = AppRadius.chip;
 
   /// 작은 카드·이름표·입력칸
-  static const md = 20.0;
+  static const md = AppRadius.chip;
 
   /// 보통 카드 (놀이 보기, 상점 칸)
-  static const lg = 24.0;
+  static const lg = AppRadius.card;
 
   /// 큰 패널 (문제 카드, 메뉴 타일)
-  static const xl = 30.0;
+  static const xl = AppRadius.card;
 }
 
 /// 간격 (4의 배수)
@@ -104,31 +110,33 @@ class Gaps {
 class TextSizes {
   TextSizes._();
 
-  /// 부모님용 작은 설명
-  static const caption = 14.0;
+  // 2026-12-25: 네 단계([AppText])로 줄였다. 예전 이름은 가장 가까운 단계를 가리킨다.
 
-  /// 보조 설명
-  static const small = 16.0;
+  /// 부모님용 작은 설명 (아이 화면에는 쓰지 않는다)
+  static const caption = AppText.parentCaption;
+
+  /// 보조 설명 (아이 화면 최소 18px)
+  static const small = AppText.caption;
 
   /// 본문·작은 버튼
-  static const body = 18.0;
+  static const body = AppText.body;
 
   /// 버튼 글자
-  static const button = 20.0;
+  static const button = AppText.button;
 
   /// 큰 버튼·카드 이름
-  static const label = 22.0;
+  static const label = AppText.button;
 
   /// 화면 제목 (작은 화면)
-  static const title = 24.0;
+  static const title = AppText.title;
 
   /// 화면 제목·질문
-  static const heading = 28.0;
+  static const heading = AppText.title;
 
   /// 코인·별 숫자
-  static const number = 30.0;
+  static const number = AppText.title;
 
-  /// 축하 문구
+  /// 축하 문구 (결과 화면의 큰 글자 하나만: 제목 단계를 키운 것)
   static const hero = 36.0;
 }
 
@@ -136,8 +144,8 @@ class TextSizes {
 class Depth {
   Depth._();
 
-  /// 버튼·카드 아래 두께 (px). 시안3: 누르는 곳이 분명하게 두껍게.
-  static const edge = 7.0;
+  /// 버튼·카드 아래 두께 (px) = 그림자 1종 [AppShadow.depth]
+  static const edge = AppShadow.depth;
 
   /// 작은 칩의 두께
   static const edgeSmall = 3.0;
@@ -189,11 +197,11 @@ class Raised {
   }
 
   /// 노란 단추(다시 듣기·쪽 넘기기·주사위)의 테두리 (시안3 #C07F00)
-  static const yellowLine = Color(0xFFC07F00);
+  static const yellowLine = AppColors.accentLine;
 
-  /// 흰 단추의 테두리·두께 (맑은 하늘색)
-  static const whiteLine = Color(0xFF7FB0E0);
-  static const whiteEdge = Color(0xFFCFE3F7);
+  /// 흰 단추의 테두리·두께 (테두리·그림자 한 색)
+  static const whiteLine = AppColors.cardLine;
+  static const whiteEdge = AppColors.cardLine;
 
   /// 아래 두께 그림자: 테두리 색 한 겹 + 그 안쪽 두께 색 한 겹
   static List<BoxShadow> shadows(
@@ -218,8 +226,11 @@ class Raised {
     List<BoxShadow> extra = const [],
   }) {
     final white = face == Colors.white || face == Palette.panel;
-    final l = line ?? (white ? whiteLine : lineOf(face));
-    final e = edge ?? (white ? whiteEdge : edgeOf(face));
+    final accent = face == AppColors.accent;
+    final l =
+        line ?? (white ? whiteLine : (accent ? yellowLine : lineOf(face)));
+    final e =
+        edge ?? (white ? whiteEdge : (accent ? yellowLine : edgeOf(face)));
     return BoxDecoration(
       color: face,
       shape: shape,
@@ -227,18 +238,21 @@ class Raised {
           ? null
           : BorderRadius.circular(radius),
       border: Border.all(color: l, width: lineWidth),
-      boxShadow: [...extra, ...shadows(e, l, depth: depth, lineWidth: lineWidth)],
+      boxShadow: [
+        ...extra,
+        ...shadows(e, l, depth: depth, lineWidth: lineWidth),
+      ],
     );
   }
 
   /// 누르지 않는 정보(이름표·코인 판): 흰 판 + 얇은 하늘색 테두리, 두께는 아주 얇게
-  static BoxDecoration info({double radius = 100, Color color = Palette.panel}) =>
-      BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Palette.panelLine, width: 2.5),
-        boxShadow: const [
-          BoxShadow(color: Color(0x332C4E78), offset: Offset(0, 3)),
-        ],
-      );
+  static BoxDecoration info({
+    double radius = 100,
+    Color color = Palette.panel,
+  }) => BoxDecoration(
+    color: color,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: Palette.panelLine, width: AppBorder.width),
+    boxShadow: AppShadow.card,
+  );
 }

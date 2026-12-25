@@ -668,13 +668,15 @@ class VehicleShopPainter extends CustomPainter {
 
     // 가게 몸통 (흰 벽) + 기둥
     shape(
-      Path()..addRRect(RRect.fromLTRBR(12, 26, 108, 96, const Radius.circular(8))),
+      Path()
+        ..addRRect(RRect.fromLTRBR(12, 26, 108, 96, const Radius.circular(8))),
       Colors.white,
       const Color(0xFF5C9BDB),
     );
     // 진열대 (밝은 나무)
     shape(
-      Path()..addRRect(RRect.fromLTRBR(6, 80, 114, 97, const Radius.circular(5))),
+      Path()
+        ..addRRect(RRect.fromLTRBR(6, 80, 114, 97, const Radius.circular(5))),
       const Color(0xFFFFC98A),
       const Color(0xFFD98A3A),
     );
@@ -693,7 +695,8 @@ class VehicleShopPainter extends CustomPainter {
     shape(body, _red, _redLine);
     for (final (l, r) in [(45.0, 59.0), (63.0, 77.0)]) {
       shape(
-        Path()..addRRect(RRect.fromLTRBR(l, 42, r, 55, const Radius.circular(3))),
+        Path()
+          ..addRRect(RRect.fromLTRBR(l, 42, r, 55, const Radius.circular(3))),
         const Color(0xFFBFE6FF),
         const Color(0xFF5C9BDB),
         1.8,

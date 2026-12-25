@@ -18,6 +18,7 @@ import 'package:alokdalok/widgets/button_voice.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 Future<GameState> makeState() async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
@@ -44,7 +45,7 @@ Future<void> settle(WidgetTester t, [int ms = 600]) async {
 }
 
 Finder choiceButton(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(PillButton));
+    find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 int seedWithCount(int min) {
   for (var seed = 1; seed < 500; seed++) {
@@ -212,7 +213,7 @@ void main() {
         await t.pumpWidget(wrap(s, const NicknameScreen(onboarding: true)));
         await settle(t);
         final ch = t.getRect(find.byKey(NicknameScreen.characterKey));
-        final card = t.getRect(find.byType(CreamCard));
+        final card = t.getRect(find.byType(AppCard));
         // 화면 높이의 절반 넘게, 왼쪽 칸 가운데쯤
         expect(ch.height, greaterThan(size.height * .5), reason: '$ch');
         final leftMid = card.left / 2;

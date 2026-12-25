@@ -22,6 +22,7 @@ import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/widgets/listen_again_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 class _Audio extends RecordingAudio {
   int stops = 0;
@@ -30,8 +31,9 @@ class _Audio extends RecordingAudio {
   Future<void> stopVoice() async => stops++;
 }
 
-Finder _choice(String label) =>
-    find.byWidgetPredicate((w) => w is PillButton && w.semanticLabel == label);
+Finder _choice(String label) => find.byWidgetPredicate(
+  (w) => w is AppPillButton && w.semanticLabel == label,
+);
 
 void main() {
   tearDown(() => L10n.use(AppLanguage.fallback));
@@ -201,7 +203,7 @@ void main() {
         state: s,
         child: MaterialApp(
           home: Center(
-            child: PillButton(
+            child: AppPillButton(
               semanticLabel: L10n.current.shop_putOn,
               onTap: () => taps++,
               child: const Text('입기'),
@@ -210,11 +212,11 @@ void main() {
         ),
       ),
     );
-    await t.longPress(find.byType(PillButton));
+    await t.longPress(find.byType(AppPillButton));
     await t.pump(const Duration(milliseconds: 300));
     expect(audio.spoken, [L10n.current.shop_putOn]);
     expect(taps, 0);
-    await t.tap(find.byType(PillButton));
+    await t.tap(find.byType(AppPillButton));
     expect(taps, 1);
     await t.pumpWidget(const SizedBox());
   });

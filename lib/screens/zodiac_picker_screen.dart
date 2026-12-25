@@ -13,6 +13,7 @@ import '../services/audio_service.dart';
 import '../widgets/common.dart';
 import '../widgets/paged_grid.dart' show GridRows;
 import 'nickname_screen.dart';
+import '../theme/app_widgets.dart';
 
 /// 친구 고르기 (12지신 / 공룡 탭). 첫 실행이면 고른 뒤 이름 짓기로, 아니면 바로 돌아간다.
 class ZodiacPickerScreen extends StatefulWidget {
@@ -84,7 +85,7 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
                 Row(
                   children: [
                     if (!widget.onboarding)
-                      RoundIconButton(
+                      AppIconButton(
                         icon: Icons.arrow_back_rounded,
                         label: context.l10n.common_back,
                         size: 60,
@@ -111,11 +112,10 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                PillButton(
+                AppPillButton(
                   width: double.infinity,
                   height: 64,
-                  color: Palette.pink,
-                  edge: const Color(0xFFD9799A),
+                  tone: PillTone.accent,
                   sound: null,
                   onTap: _done,
                   semanticLabel: widget.onboarding
@@ -151,7 +151,7 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
           // 오른쪽: 한 쪽에 6마리씩 크게, 양옆 큰 화살표와 쪽 점으로 넘긴다
           Expanded(
             flex: 7,
-            child: CreamCard(
+            child: AppCard(
               padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
               child: Column(
                 children: [
@@ -166,12 +166,11 @@ class _ZodiacPickerScreenState extends State<ZodiacPickerScreen> {
                         ]) ...[
                           if (g == FriendGroup.dino) const SizedBox(width: 8),
                           Expanded(
-                            child: PillButton(
+                            child: AppPillButton(
                               height: 60,
-                              color: group == g ? Palette.pink : Palette.inset,
-                              edge: group == g
-                                  ? const Color(0xFFD9799A)
-                                  : Palette.panelEdge,
+                              tone: group == g
+                                  ? PillTone.accent
+                                  : PillTone.plain,
                               semanticLabel: label,
                               onTap: () => setState(() => group = g),
                               child: FitBox(

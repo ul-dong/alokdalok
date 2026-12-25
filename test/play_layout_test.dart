@@ -9,11 +9,12 @@ import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/number_game/number_game_screen.dart';
 import 'package:alokdalok/l10n/l10n.dart';
 import 'package:alokdalok/services/game_state.dart';
-import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'l10n_screens.dart';
+
+import 'package:alokdalok/theme/app_widgets.dart';
 
 void main() {
   tearDown(() => L10n.use(AppLanguage.fallback));
@@ -52,7 +53,7 @@ void main() {
             final choices = kind == GameKind.number
                 ? find.descendant(
                     of: find.byType(QuizCard),
-                    matching: find.byType(PillButton),
+                    matching: find.byType(AppPillButton),
                   )
                 : find.byType(QuizTile);
             expect(choices, findsAtLeastNWidgets(2), reason: why);
