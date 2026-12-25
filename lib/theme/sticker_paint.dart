@@ -18,6 +18,7 @@ void stickerShape(
   Color? outlineColor,
 }) {
   final b = shape.getBounds();
+  if (outline > 0) outline = artLine(c, outline);
   c.drawPath(shape, Paint()..color = color);
   if (shade) {
     final d = min(b.shortestSide * .14, outline * 2.2);
@@ -29,7 +30,7 @@ void stickerShape(
     c.drawPath(crescent, Paint()..color = AppArt.shadeOf(color));
   }
   if (highlight && b.shortestSide > outline * 5) {
-    final o = Offset(b.left + b.width * .3, b.top + b.height * .26);
+    final o = Offset(b.left + b.width * .24, b.top + b.height * .17);
     if (shape.contains(o)) {
       final r = b.shortestSide * .085;
       c.drawOval(
@@ -41,6 +42,15 @@ void stickerShape(
   if (outline > 0) {
     c.drawPath(shape, stickerLine(outline, outlineColor ?? AppArt.outline));
   }
+}
+
+/// 그리는 좌표계의 선 두께 [local]을 화면에서 1.5~3.2px 안에 들게 맞춘다
+/// (친구 그림 선은 화면에서 대략 2~3px: 작은 그림도 선이 보이고, 큰 그림도 선이 너무 굵지 않게).
+double artLine(Canvas c, double local) {
+  final m = c.getTransform();
+  final px = sqrt(m[0] * m[0] + m[1] * m[1]);
+  if (px <= 0) return local;
+  return (local * px).clamp(1.5, 3.2) / px;
 }
 
 /// 외곽선 붓 (둥근 끝·둥근 이음)

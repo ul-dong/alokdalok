@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../core/palette.dart';
 import '../core/paper.dart';
 import '../core/slow_clock.dart';
+import '../theme/app_tokens.dart';
+import '../theme/sticker_paint.dart';
 import '../l10n/l10n.dart';
 import '../services/audio_service.dart';
 import '../services/game_state.dart';
@@ -270,7 +272,8 @@ class _CoinPainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final r = s.width / 2;
     final o = Offset(r, r);
-    c.drawCircle(o, r, Paint()..color = Palette.coinDeep);
+    final line = max(1.5, r * .1);
+    c.drawCircle(o, r - line / 2, Paint()..color = Palette.coinDeep);
     c.drawCircle(o, r * .86, Paint()..color = Palette.coin);
     c.drawCircle(o, r * .66, Paint()..color = const Color(0xFFF7C65A));
     final deep = Paint()..color = Palette.coinDeep;
@@ -297,6 +300,8 @@ class _CoinPainter extends CustomPainter {
       deep,
     );
     c.restore();
+    // 친구 그림과 같은 갈색 외곽선 (스티커 그림체)
+    c.drawCircle(o, r - line / 2, stickerLine(line));
   }
 
   @override
@@ -330,7 +335,13 @@ class _StarPainter extends CustomPainter {
       i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
     }
     p.close();
-    // 모서리를 둥글린 별 + 오른쪽 아래 진한 면
+    // 모서리를 둥글린 별 + 오른쪽 아래 진한 면 + 갈색 외곽선 (스티커 그림체)
+    final up = p.shift(Offset(-r * .04, -r * .08));
+    final line = max(1.5, r * .1);
+    c.drawPath(
+      Path.combine(PathOperation.union, p, up),
+      stickerLine(r * .2 + line * 2),
+    );
     final round = Paint()
       ..color = Depth.edgeOf(color)
       ..style = PaintingStyle.stroke
@@ -338,9 +349,9 @@ class _StarPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     c.drawPath(p, round);
     c.drawPath(p, paper(Depth.edgeOf(color)));
-    final up = p.shift(Offset(-r * .04, -r * .08));
     c.drawPath(up, round..color = color);
     c.drawPath(up, paper(color));
+    c.drawCircle(Offset(r * .78, r * .8), r * .09, paper(AppArt.highlight));
   }
 
   @override
@@ -446,23 +457,25 @@ class _PawPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final u = s.width / 30;
-    final p = Paint()..color = color;
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(15 * u, 20 * u),
-        width: 15 * u,
-        height: 12 * u,
-      ),
-      p,
-    );
+    final paw = Path()
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(15 * u, 20 * u),
+          width: 15 * u,
+          height: 12 * u,
+        ),
+      );
     for (final o in const [
       Offset(6, 11),
       Offset(11.5, 6),
       Offset(18.5, 6),
       Offset(24, 11),
     ]) {
-      c.drawCircle(Offset(o.dx * u, o.dy * u), 3.4 * u, p);
+      paw.addOval(
+        Rect.fromCircle(center: Offset(o.dx * u, o.dy * u), radius: 3.4 * u),
+      );
     }
+    stickerShape(c, paw, color, outline: 1.6 * u, highlight: false);
   }
 
   @override

@@ -14,6 +14,7 @@ import '../widgets/big_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/paged_grid.dart';
 import '../theme/app_widgets.dart';
+import '../theme/sticker_paint.dart';
 
 /// 테마 탭 (탈것 + 옷 테마들). null이 탈것 탭.
 /// 옆으로 밀기 대신, 다 안 들어가면 큰 화살표로 한 쪽씩 넘긴다.
@@ -685,7 +686,7 @@ class ShopStyle {
   );
 }
 
-/// 외곽선 없는 납작한 동전 (단색 원 두 겹 + 새싹 점)
+/// 상점 동전 (원 두 겹 + 새싹 점 + 갈색 외곽선)
 class FlatCoin extends StatelessWidget {
   const FlatCoin({super.key, this.size = 36});
   final double size;
@@ -704,7 +705,8 @@ class _FlatCoinPainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final r = s.width / 2;
     final o = Offset(r, r);
-    c.drawCircle(o, r, Paint()..color = ShopStyle.coin);
+    final line = max(1.5, r * .1);
+    c.drawCircle(o, r - line / 2, Paint()..color = ShopStyle.coin);
     c.drawCircle(o, r * .68, Paint()..color = ShopStyle.coinInner);
     final mark = Paint()..color = ShopStyle.coinMark;
     // 새싹: 동그란 잎 두 장 + 짧은 줄기 (모두 단색 면)
@@ -721,6 +723,8 @@ class _FlatCoinPainter extends CustomPainter {
     );
     c.drawCircle(o + Offset(-r * .2, -r * .14), r * .17, mark);
     c.drawCircle(o + Offset(r * .2, -r * .18), r * .17, mark);
+    // 친구 그림과 같은 갈색 외곽선
+    c.drawCircle(o, r - line / 2, stickerLine(line));
   }
 
   @override
