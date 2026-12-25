@@ -428,3 +428,24 @@
 | 하얀 소품 가장자리 | 부분 | 프테라노돈 종이비행기·용 여의주(구름) 둘레에 흰 테가 조금 남음 (원본 그림 그대로, 받아들임) |
 
 검증: `flutter test` **1252개 전부 통과** (전 1221개, `test/friend_decor_test.dart` 31개 추가), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` **904개 통과** (`shots/decor_<home·character·shop·shop_try·game·game_ride>_<568·844·1280>.png`, `decor_ride.png`, `decor_toggle.png`, `decor_tabs.png`).
+
+## 27. 디자인 일관성 정리 (2026-12-25, 사용자 결정)
+
+| 항목 | 상태 | 코드 / 메모 |
+|---|---|---|
+| B1 디자인 토큰 | 있음 | `lib/theme/app_tokens.dart` (`AppColors` 바탕 3·글자 1·강조 1·카드·테두리, `AppRadius` 16/28, `AppShadow` 5px 단색, `AppBorder` 3px, `AppText` 28/22/20/18, `AppArt` 외곽선 #5A2A16). 예전 `Palette`·`Radii`·`TextSizes`·`Raised`·`Depth`는 새 값의 별칭으로 남김 |
+| B1 공통 위젯 | 있음 | `lib/theme/app_widgets.dart`: `AppIconButton`·`AppCard`·`AppPillButton`(plain/accent/danger)·`SpeechBubble`·`QuestionCard`·`ProgressTrack`. 예전 `RoundIconButton`·`CreamCard`·`PillButton`·`FlatRoundButton`·`FlatPill` 삭제, 모든 화면이 새 위젯 사용 |
+| B2 스티커 그림체 | 있음 | `lib/theme/sticker_paint.dart` `stickerShape`(채움 → 오른쪽 아래 음영 → 하이라이트 점 → 갈색 외곽선, 화면 1.5~3.2px). `cutPaper`·놀이 물건(`object_art`)·놀이터 그림·시계·동전·코인·별·발자국·이름표 그림이 사용. 숫자·글자 블록은 하이라이트 점 없음(글자와 겹침) |
+| B2 홈 상점 칸 | 있음 | 상점의 빨간 자동차 그림 파일(`VehiclePainter` car, `fit`) 그대로 |
+| B2 새 이미지 에셋 | 필요 없음 | 모두 CustomPainter로 맞춤 |
+| B3 놀이터 이름표 | 있음 | 흰 알약 + 남색 글자, 놀이 색은 왼쪽 동그라미 그림(`GameBadgePainter(ring: true)`)에만 |
+| B3·B4 홈 | 있음 | 흰 `AppCard` 칸 + 연한 그림 칸(`artTint`). 이어서 하기 칸만 강조색 ▶(↻ 대신), 놀이 그림 + 발자국 n/5(`RoundMemo`의 하다 만 판). 친구는 왼쪽 한 번. 내 캐릭터 칸 = 옷걸이 + 리본(`HangerPainter`) |
+| B5 놀이 화면 | 있음 | `GameFrame`: 흰 멈춤 `AppIconButton`, 짧은 꼬리 `SpeechBubble`, 가운데 `QuestionCard`(내용 밖 8px에 그려 크기 그대로), 하단 `ProgressTrack`(깃발이 문제 칸에 가리지 않게 위에 그림). 울타리는 배경으로 남았지만 대부분 문제 칸 뒤에 가려짐 |
+| B5 결과 화면 | 있음 | 다음에 누를 단추만 강조색, 나머지 흰색. 덮는 막은 어두운 막. 놀이 색은 왼쪽 그림 칸(햇살)에만 |
+| B6 상점 탭 | 있음 | 높이 76, 탈것·친구 그림 아이콘 + 28px 글자, 고른 탭 강조색 |
+| B6 칸 그림 | 있음 | 탈것 칸은 `VehiclePainter(fit: true)`로 칸에 꽉 차게(폭 약 80%). 상태 띠 바탕은 한 색, 상태는 띠 안 그림으로 |
+| B6 내 캐릭터 빈 화면 | 있음 | 바닥의 빈 옷걸이대(`HangerStandPainter`) + 바로 아래 강조색 "상점 가기" |
+| B6 탱크 | 결정 대기 | 소방차·버스로 바꿀지 사용자에게 물어봄 (그림 파일·탈것 id·저장 자료 영향이 있어 이번에는 안 바꿈) |
+| 부모님 화면 | 부분 | 설정·백업 등은 공통 위젯으로 바꿨지만 내부 목록 글자 일부는 예전 크기(부모님 보조 14px) |
+
+검증: `flutter test` **1266개 전부 통과** (전 1252개, `test/design_system_test.dart` 14개 추가), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` 통과 (`shots/design_<home·playground·playground2·number·hangul·shop·shop_decor·character·character_empty>_<1024·740>.png`). 전후 비교: `~/alokdev/design_mock/디자인정리_전후.png`.

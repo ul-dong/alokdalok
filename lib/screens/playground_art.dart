@@ -5,14 +5,18 @@ import 'package:flutter/material.dart';
 import '../core/palette.dart';
 import '../core/paper.dart';
 import '../data/clock_time.dart';
+import '../data/game_kinds.dart';
 import '../data/pic_kinds.dart';
 import '../games/clock_game/clock_art.dart';
 import '../games/common/pic_art.dart';
 import '../games/money_game/money_art.dart';
 import '../l10n/ko/hangul_letters.dart';
 import '../services/game_state.dart';
+import '../theme/app_tokens.dart';
+import '../theme/sticker_paint.dart';
 
-/// 놀이터 그림 (모두 직접 그린 오리지널 색종이 그림).
+/// 놀이터 그림 (모두 직접 그린 오리지널 그림). 2026-12-25부터 친구 그림과 같은 스티커 그림체:
+/// 갈색 외곽선 + 오른쪽 아래 음영 한 단계 + 하이라이트 한 점 ([cutPaper] → [stickerShape]).
 /// 누르는 그림은 놀이 내용물: 1·2·3 계단 미끄럼틀=숫자, 풍선 다발=색깔, 도형 블록=모양,
 /// 큰 공·작은 공=크기, 양말 한 켤레=짝 맞추기.
 
@@ -197,7 +201,7 @@ class PlayItemPainter extends CustomPainter {
       (2, 16.0, _blue),
     ]) {
       final x = i * 21.0;
-      cutPaper(c, _rr(x, top, x + 22, 98, 5), color);
+      cutPaper(c, _rr(x, top, x + 22, 98, 5), color, highlight: false);
       _digit(c, '${i + 1}', Offset(x + 10.5, top + 14), 25);
     }
   }
@@ -213,27 +217,31 @@ class PlayItemPainter extends CustomPainter {
       (Offset(66, 56), _purple),
     ];
     for (final (o, _) in balloons) {
-      c.drawLine(o, knot, _line(1.6, const Color(0xFF7C79A8)));
+      c.drawLine(o, knot, _line(artLine(c, 1.8), AppArt.outline));
     }
     for (final (o, color) in balloons) {
-      c.drawPath(
+      cutPaper(
+        c,
         Path()
           ..moveTo(o.dx, o.dy + 15)
           ..lineTo(o.dx + 4, o.dy + 23)
           ..lineTo(o.dx - 4, o.dy + 23)
           ..close(),
-        paper(Depth.edgeOf(color)),
+        Depth.edgeOf(color),
+        highlight: false,
       );
       cutPaper(c, _oval(o, 34, 39), color, shade: const Offset(3, 3.5));
     }
     for (final dx in [-1.0, 1.0]) {
-      c.drawPath(
+      cutPaper(
+        c,
         Path()
           ..moveTo(knot.dx, knot.dy)
           ..lineTo(knot.dx + 11 * dx, knot.dy - 6)
           ..lineTo(knot.dx + 11 * dx, knot.dy + 6)
           ..close(),
-        paper(_red),
+        _red,
+        highlight: false,
       );
     }
   }
@@ -283,6 +291,8 @@ class PlayItemPainter extends CustomPainter {
       paper(_blue),
     );
     c.restore();
+    // 무늬가 외곽선을 덮지 않게 마지막에 한 번 더
+    c.drawPath(ball, stickerLine(artLine(c, AppArt.outlineWidth)));
   }
 
   /// 짝 맞추기: 무늬가 똑같은 양말 두 짝
@@ -306,6 +316,7 @@ class PlayItemPainter extends CustomPainter {
         c,
         _rr(at[i].dx, at[i].dy, at[i].dx + 45, at[i].dy + 45, 8),
         colors[i],
+        highlight: false,
       );
       _digit(c, l.text, at[i] + const Offset(21.5, 25.5), 33);
     }
@@ -387,7 +398,18 @@ class PlayItemPainter extends CustomPainter {
     }
     c.drawCircle(const Offset(33, 45), 10, paper(_yellow));
     c.drawCircle(const Offset(0, 56), 10, paper(_yellow));
+    // 오른쪽 아래 음영 한 단계 + 하이라이트 점 + 외곽선 (스티커 그림체)
+    c.drawPath(
+      Path.combine(
+        PathOperation.difference,
+        sock,
+        sock.shift(const Offset(-2.4, -3)),
+      ),
+      paper(AppArt.shadeOf(_purple)),
+    );
     c.restore();
+    c.drawOval(const Rect.fromLTWH(4, 12, 5, 3.6), paper(AppArt.highlight));
+    c.drawPath(sock, stickerLine(artLine(c, AppArt.outlineWidth / 1.27)));
   }
 
   @override
@@ -397,8 +419,11 @@ class PlayItemPainter extends CustomPainter {
 /// 이름표에 들어가는 작은 그림 (글자를 모르는 아이도 알아보게).
 /// 놀이 색 위에 놓이므로 흰 종이 동그라미 위에 그린다.
 class GameBadgePainter extends CustomPainter {
-  const GameBadgePainter(this.kind);
+  const GameBadgePainter(this.kind, {this.ring = false});
   final GameKind kind;
+
+  /// 흰 이름표 위: 놀이 색 동그라미 테두리 안에 그린다 (놀이 색은 이 그림 안에만)
+  final bool ring;
 
   @override
   void paint(Canvas c, Size s) {
@@ -406,7 +431,18 @@ class GameBadgePainter extends CustomPainter {
     c.save();
     c.translate((s.width - 40 * u) / 2, (s.height - 40 * u) / 2);
     c.scale(u);
-    c.drawCircle(const Offset(20, 20), 20, paper(Colors.white));
+    if (ring) {
+      _dot(c, const Offset(20, 20), 19, kind.color);
+      c.translate(20, 20);
+      c.scale(.74);
+      c.translate(-20, -20);
+    }
+    _shape(
+      c,
+      Path()
+        ..addOval(Rect.fromCircle(center: const Offset(20, 20), radius: 18.6)),
+      Colors.white,
+    );
     const red = PlayItemPainter._red, blue = PlayItemPainter._blue;
     const yellow = PlayItemPainter._yellow;
     switch (kind) {
@@ -417,7 +453,7 @@ class GameBadgePainter extends CustomPainter {
           Offset(20, 20),
           Offset(28.5, 28.5),
         ]) {
-          c.drawCircle(p, 4.4, paper(red));
+          _dot(c, p, 4.4, red);
         }
       case GameKind.color:
         for (final (x, y, col) in const [
@@ -425,38 +461,41 @@ class GameBadgePainter extends CustomPainter {
           (26.5, 15.0, blue),
           (20.0, 26.5, yellow),
         ]) {
-          c.drawCircle(Offset(x, y), 7, paper(col));
+          _dot(c, Offset(x, y), 7, col);
         }
       case GameKind.shape:
-        c.drawPath(
+        _shape(
+          c,
           Path()
             ..moveTo(20, 5)
             ..lineTo(28, 18)
             ..lineTo(12, 18)
             ..close(),
-          paper(red),
+          red,
         );
-        c.drawCircle(const Offset(12.5, 26), 6, paper(yellow));
-        c.drawRect(const Rect.fromLTWH(21.5, 20.5, 11, 11), paper(blue));
+        _dot(c, const Offset(12.5, 26), 6, yellow);
+        _shape(
+          c,
+          Path()..addRect(const Rect.fromLTWH(21.5, 20.5, 11, 11)),
+          blue,
+        );
       case GameKind.size:
-        c.drawCircle(const Offset(16, 19), 10.5, paper(PlayItemPainter._green));
-        c.drawCircle(const Offset(31, 26), 4.5, paper(PlayItemPainter._green));
+        _dot(c, const Offset(16, 19), 10.5, PlayItemPainter._green);
+        _dot(c, const Offset(31, 26), 4.5, PlayItemPainter._green);
       case GameKind.match:
         for (final x in const [13.0, 27.0]) {
-          c.drawPath(
+          _shape(
+            c,
             Path()
               ..moveTo(x, 28)
               ..cubicTo(x - 11, 19, x - 5, 10, x, 16)
               ..cubicTo(x + 5, 10, x + 11, 19, x, 28)
               ..close(),
-            paper(PlayItemPainter._purple),
+            PlayItemPainter._purple,
           );
         }
       case GameKind.hangul:
-        c.drawPath(
-          PlayItemPainter._rr(8, 8, 32, 32, 5),
-          paper(PlayItemPainter._blue),
-        );
+        _shape(c, PlayItemPainter._rr(8, 8, 32, 32, 5), PlayItemPainter._blue);
         PlayItemPainter._digit(
           c,
           HangulLetter.ga.text,
@@ -464,12 +503,13 @@ class GameBadgePainter extends CustomPainter {
           19,
         );
       case GameKind.sum:
-        c.drawPath(
+        _shape(
+          c,
           PlayItemPainter._plus(const Offset(20, 20), 25, 8),
-          paper(PlayItemPainter._green),
+          PlayItemPainter._green,
         );
       case GameKind.clock:
-        c.drawCircle(const Offset(20, 20), 13, paper(blue));
+        _dot(c, const Offset(20, 20), 13, blue);
         c.drawPath(
           PlayItemPainter._rr(18.4, 10, 21.6, 21.6, 1.6),
           paper(Colors.white),
@@ -485,6 +525,14 @@ class GameBadgePainter extends CustomPainter {
     c.restore();
   }
 
+  /// 이름표 그림의 모양 하나: 갈색 외곽선만 (작은 그림이라 음영·하이라이트 없이)
+  static void _shape(Canvas c, Path p, Color col) =>
+      stickerShape(c, p, col, outline: 1.6, shade: false, highlight: false);
+
+  static void _dot(Canvas c, Offset o, double r, Color col) =>
+      _shape(c, Path()..addOval(Rect.fromCircle(center: o, radius: r)), col);
+
   @override
-  bool shouldRepaint(GameBadgePainter old) => old.kind != kind;
+  bool shouldRepaint(GameBadgePainter old) =>
+      old.kind != kind || old.ring != ring;
 }

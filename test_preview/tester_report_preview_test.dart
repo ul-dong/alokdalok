@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'screens_preview_test.dart' show st;
 
+import 'package:alokdalok/theme/app_widgets.dart';
+
 int seedWithCount(int min) {
   for (var seed = 1; seed < 500; seed++) {
     if (NumberQuestion.generate(Stages.number[0], Random(seed)).count >= min) {
@@ -82,8 +84,10 @@ void main() {
         ),
       );
       await settle(t, 900);
-      Finder choice(int n) =>
-          find.ancestor(of: find.text('$n'), matching: find.byType(PillButton));
+      Finder choice(int n) => find.ancestor(
+        of: find.text('$n'),
+        matching: find.byType(AppPillButton),
+      );
       await t.tap(choice(q.choices.firstWhere((c) => c != q.count)));
       await settle(t, 1500);
       // 세는 중에 판을 눌러 본다 (살짝 흔들림)
@@ -133,7 +137,7 @@ void main() {
       await t.tap(
         find.ancestor(
           of: find.text('${q.count}'),
-          matching: find.byType(PillButton),
+          matching: find.byType(AppPillButton),
         ),
       );
       await t.pump();

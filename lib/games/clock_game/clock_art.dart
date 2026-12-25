@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/palette.dart';
 import '../../core/paper.dart';
+import '../../theme/app_tokens.dart';
+import '../../theme/sticker_paint.dart';
 import '../../data/clock_time.dart';
 
 /// 색종이 시계. 짧고 굵은 빨간 바늘이 시침, 길고 가는 파란 바늘이 분침.
@@ -39,8 +41,15 @@ class ClockPainter extends CustomPainter {
       Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 98)),
       rim,
       shade: const Offset(0, 4),
+      outline: AppArt.outlineWidth * 2,
+      highlight: false,
     );
     c.drawCircle(Offset.zero, 86, paper(Colors.white));
+    c.drawCircle(
+      Offset.zero,
+      86,
+      stickerLine(artLine(c, AppArt.outlineWidth * 1.2)),
+    );
     if (showHour) {
       final from = (time.hour % 12) * pi / 6 - pi / 2;
       if (time.half) {
@@ -81,7 +90,14 @@ class ClockPainter extends CustomPainter {
     }
     _hand(c, minuteAngle(time), 58, 9, minuteColor);
     _hand(c, hourAngle(time), 41, 17, hourColor);
-    c.drawCircle(Offset.zero, 12, paper(hourColor));
+    stickerShape(
+      c,
+      Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 12)),
+      hourColor,
+      outline: AppArt.outlineWidth * 1.2,
+      shade: false,
+      highlight: false,
+    );
     c.drawCircle(Offset.zero, 4.5, paper(Colors.white));
     c.restore();
   }
@@ -89,9 +105,15 @@ class ClockPainter extends CustomPainter {
   static void _hand(Canvas c, double angle, double len, double w, Color color) {
     c.save();
     c.rotate(angle);
-    c.drawRRect(
-      RRect.fromLTRBR(-w / 2, -len, w / 2, 8, Radius.circular(w / 2)),
-      paper(color),
+    stickerShape(
+      c,
+      Path()..addRRect(
+        RRect.fromLTRBR(-w / 2, -len, w / 2, 8, Radius.circular(w / 2)),
+      ),
+      color,
+      outline: AppArt.outlineWidth * 1.2,
+      shade: false,
+      highlight: false,
     );
     c.restore();
   }

@@ -23,6 +23,7 @@ class VehiclePainter extends CustomPainter {
     VehiclePaint? paint,
     this.zodiac,
     this.outfit = false,
+    this.fit = false,
   }) : color = paint ?? Vehicles.defaultPaintOf(vehicle),
        super(
          repaint: Listenable.merge([VehicleArt.revision, FriendArt.revision]),
@@ -34,6 +35,10 @@ class VehiclePainter extends CustomPainter {
 
   /// 타고 있는 친구 (null이면 빈 탈것)
   final Zodiac? zodiac;
+
+  /// 상점·내 캐릭터 칸의 작은 그림: 탈것끼리의 크기 비율 대신 이 탈것 그림을 칸에 꽉 차게
+  /// (2026-12-25 디자인 정리: 썸네일이 칸 폭의 80% 정도). 친구가 타지 않을 때만.
+  final bool fit;
 
   /// 친구가 꾸민 모습을 입었는지. 서 있는 그림으로 타는 친구만 꾸민 모습으로 탄다
   /// (앉은 그림으로 타는 말·공룡은 앉은 맨몸 그림 그대로). 곁 소품은 타는 동안 보이지 않는다.
@@ -74,6 +79,15 @@ class VehiclePainter extends CustomPainter {
         size.width / 2 - sp.seatX * s,
         size.height - sp.frameRect.bottom * s,
       ),
+    );
+  }
+
+  /// [fit]: 탈것 그림 상자를 칸 안에 가장 크게 (가로 가운데, 아래 붙임)
+  static (double, Offset) _fitLayout(VehicleArtSpec sp, Size size) {
+    final s = min(size.width / sp.width, size.height / sp.height);
+    return (
+      s,
+      Offset((size.width - sp.width * s) / 2, size.height - sp.height * s),
     );
   }
 
@@ -143,7 +157,9 @@ class VehiclePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final sp = spec;
-    final (s, o) = layout(vehicle.kind, size);
+    final (s, o) = fit && zodiac == null
+        ? _fitLayout(sp, size)
+        : layout(vehicle.kind, size);
     canvas
       ..save()
       ..translate(o.dx, o.dy)
@@ -196,6 +212,7 @@ class VehiclePainter extends CustomPainter {
       old.color != color ||
       old.zodiac != zodiac ||
       old.outfit != outfit ||
+      old.fit != fit ||
       !_sameStickers(old.stickers, stickers);
 
   static bool _sameStickers(List<PlacedSticker> a, List<PlacedSticker> b) {

@@ -18,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'screens_preview_test.dart' show st;
 
+import 'package:alokdalok/theme/app_widgets.dart';
+
 const sizes = [Size(568, 320), Size(844, 390), Size(1280, 800)];
 
 Future<void> _pump(WidgetTester t, int ms) async {
@@ -27,7 +29,7 @@ Future<void> _pump(WidgetTester t, int ms) async {
 }
 
 Finder _choice(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(PillButton));
+    find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 int _boardNumber(WidgetTester t) {
   final f = find.byKey(CountBoard.numberKey);

@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import '../widgets/paged_grid.dart';
 import '../widgets/season_icon.dart';
 import 'unlock_screen.dart';
+import '../theme/app_widgets.dart';
 
 export '../widgets/big_lock.dart' show BigLock;
 
@@ -95,7 +96,7 @@ class _StagePickerState extends State<StagePicker> {
         children: [
           Row(
             children: [
-              RoundIconButton(
+              AppIconButton(
                 icon: Icons.arrow_back_rounded,
                 label: context.l10n.stage_toPlayground,
                 size: 60,

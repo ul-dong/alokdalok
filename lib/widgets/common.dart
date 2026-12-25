@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../core/palette.dart';
 import '../core/paper.dart';
 import '../core/slow_clock.dart';
+import '../theme/app_tokens.dart';
+import '../theme/sticker_paint.dart';
 import '../l10n/l10n.dart';
 import '../services/audio_service.dart';
 import '../services/game_state.dart';
@@ -253,148 +255,6 @@ class _SayNameState extends State<SayName> {
   );
 }
 
-/// 흰 색종이 둥근 카드 패널
-class CreamCard extends StatelessWidget {
-  const CreamCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(18),
-    this.color = Palette.panel,
-    this.radius = Radii.xl,
-  });
-
-  final Widget child;
-  final EdgeInsets padding;
-  final Color color;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(radius),
-      boxShadow: Depth.raised(Palette.panelEdge, depth: 5),
-    ),
-    // 테두리는 위에 덧그린다 (안쪽 자리를 줄이지 않게)
-    foregroundDecoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: Palette.panelLine, width: 2.5),
-    ),
-    child: child,
-  );
-}
-
-/// 둥근 알약형 버튼 (아래쪽 두께감)
-class PillButton extends StatelessWidget {
-  const PillButton({
-    super.key,
-    required this.child,
-    required this.onTap,
-    this.color = Colors.white,
-    this.edge = Palette.panelEdge,
-    this.height = 76,
-    this.width,
-    this.sound = Sfx.tap,
-    this.semanticLabel,
-    this.enabled = true,
-    this.glow = false,
-    this.padding = const EdgeInsets.symmetric(horizontal: 22),
-    this.radius,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
-  /// 모서리 반경 (없으면 알약 모양: 높이의 절반)
-  final double? radius;
-  final VoidCallback? onTap;
-  final Color color;
-  final Color edge;
-  final double height;
-  final double? width;
-  final Sfx? sound;
-  final String? semanticLabel;
-  final bool enabled;
-  final bool glow;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      sound: sound,
-      enabled: enabled,
-      semanticLabel: semanticLabel,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        width: width,
-        height: height,
-        alignment: width != null ? Alignment.center : null,
-        padding: padding,
-        decoration: Raised.box(
-          color,
-          radius: radius ?? height / 2,
-          edge: edge == Palette.panelEdge ? null : edge,
-          line: glow ? Palette.yellowDeep : null,
-          lineWidth: glow ? 5 : Raised.line,
-          extra: [
-            if (glow)
-              const BoxShadow(color: Color(0x99FFD45C), spreadRadius: 7),
-          ],
-        ),
-        child: width != null ? child : Align(widthFactor: 1, child: child),
-      ),
-    );
-  }
-}
-
-/// 동그란 아이콘 버튼 (일시정지, 뒤로 등)
-class RoundIconButton extends StatelessWidget {
-  const RoundIconButton({
-    super.key,
-    required this.icon,
-    required this.onTap,
-    this.size = 72,
-    this.label,
-    this.color = Palette.panel,
-    this.speakLabel = false,
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-  final double size;
-  final String? label;
-  final Color color;
-
-  /// 누르면 [label]을 말한다
-  final bool speakLabel;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    semanticLabel: label,
-    speak: speakLabel ? label : null,
-    child: Container(
-      width: size,
-      height: size,
-      decoration: Raised.box(color, shape: BoxShape.circle),
-      child: Icon(
-        icon,
-        size: size * .48,
-        color: color == Palette.panel ? Palette.text : Colors.white,
-        shadows: color == Palette.panel
-            ? null
-            : [
-                Shadow(
-                  color: Raised.lineOf(color),
-                  offset: const Offset(0, 1.5),
-                ),
-              ],
-      ),
-    ),
-  );
-}
-
 /// 코인 그림 (새싹 무늬 금화)
 class CoinIcon extends StatelessWidget {
   const CoinIcon({super.key, this.size = 36});
@@ -412,7 +272,8 @@ class _CoinPainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final r = s.width / 2;
     final o = Offset(r, r);
-    c.drawCircle(o, r, Paint()..color = Palette.coinDeep);
+    final line = max(1.5, r * .1);
+    c.drawCircle(o, r - line / 2, Paint()..color = Palette.coinDeep);
     c.drawCircle(o, r * .86, Paint()..color = Palette.coin);
     c.drawCircle(o, r * .66, Paint()..color = const Color(0xFFF7C65A));
     final deep = Paint()..color = Palette.coinDeep;
@@ -439,6 +300,8 @@ class _CoinPainter extends CustomPainter {
       deep,
     );
     c.restore();
+    // 친구 그림과 같은 갈색 외곽선 (스티커 그림체)
+    c.drawCircle(o, r - line / 2, stickerLine(line));
   }
 
   @override
@@ -472,7 +335,13 @@ class _StarPainter extends CustomPainter {
       i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
     }
     p.close();
-    // 모서리를 둥글린 별 + 오른쪽 아래 진한 면
+    // 모서리를 둥글린 별 + 오른쪽 아래 진한 면 + 갈색 외곽선 (스티커 그림체)
+    final up = p.shift(Offset(-r * .04, -r * .08));
+    final line = max(1.5, r * .1);
+    c.drawPath(
+      Path.combine(PathOperation.union, p, up),
+      stickerLine(r * .2 + line * 2),
+    );
     final round = Paint()
       ..color = Depth.edgeOf(color)
       ..style = PaintingStyle.stroke
@@ -480,9 +349,9 @@ class _StarPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     c.drawPath(p, round);
     c.drawPath(p, paper(Depth.edgeOf(color)));
-    final up = p.shift(Offset(-r * .04, -r * .08));
     c.drawPath(up, round..color = color);
     c.drawPath(up, paper(color));
+    c.drawCircle(Offset(r * .78, r * .8), r * .09, paper(AppArt.highlight));
   }
 
   @override
@@ -588,23 +457,25 @@ class _PawPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final u = s.width / 30;
-    final p = Paint()..color = color;
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(15 * u, 20 * u),
-        width: 15 * u,
-        height: 12 * u,
-      ),
-      p,
-    );
+    final paw = Path()
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(15 * u, 20 * u),
+          width: 15 * u,
+          height: 12 * u,
+        ),
+      );
     for (final o in const [
       Offset(6, 11),
       Offset(11.5, 6),
       Offset(18.5, 6),
       Offset(24, 11),
     ]) {
-      c.drawCircle(Offset(o.dx * u, o.dy * u), 3.4 * u, p);
+      paw.addOval(
+        Rect.fromCircle(center: Offset(o.dx * u, o.dy * u), radius: 3.4 * u),
+      );
     }
+    stickerShape(c, paw, color, outline: 1.6 * u, highlight: false);
   }
 
   @override

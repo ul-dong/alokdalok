@@ -8,6 +8,7 @@ import '../services/eye_guard.dart';
 import '../widgets/common.dart';
 import '../widgets/eye_guard_overlay.dart';
 import '../widgets/parental_gate.dart';
+import '../theme/app_widgets.dart';
 
 /// 부모 확인을 거쳐 부모용 "전체 놀이 열기" 화면을 연다. 결제가 꺼져 있으면 아무것도 하지 않는다.
 ///
@@ -99,8 +100,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                   _button(
                     label: l.cameraNotice_ok,
                     height: buttonHeight,
-                    color: Palette.yellow,
-                    edge: Palette.yellowDeep,
+                    accent: true,
                     onTap: () => Navigator.of(context).pop(),
                   )
                 else ...[
@@ -109,8 +109,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                       key: UnlockScreen.buyKey,
                       label: l.unlock_buy(price),
                       height: buttonHeight,
-                      color: Palette.yellow,
-                      edge: Palette.yellowDeep,
+                      accent: true,
                       onTap: busy || f == UnlockFlow.pending ? null : _ent.buy,
                     )
                   else if (f == UnlockFlow.unavailable)
@@ -239,7 +238,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                         constraints: BoxConstraints(
                           maxWidth: twoColumns ? 900 : 680,
                         ),
-                        child: CreamCard(
+                        child: AppCard(
                           padding: EdgeInsets.fromLTRB(
                             compact ? Gaps.lg : Gaps.xl,
                             compact ? Gaps.md : Gaps.lg + 4,
@@ -254,7 +253,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                   Positioned(
                     left: Gaps.md,
                     top: Gaps.sm,
-                    child: RoundIconButton(
+                    child: AppIconButton(
                       icon: Icons.close_rounded,
                       label: l.common_close,
                       size: 60,
@@ -275,15 +274,13 @@ class _UnlockScreenState extends State<UnlockScreen> {
     required String label,
     required double height,
     required VoidCallback? onTap,
-    Color color = Palette.inset,
-    Color edge = Palette.panelEdge,
-  }) => PillButton(
+    bool accent = false,
+  }) => AppPillButton(
     key: key,
     semanticLabel: label,
     height: height,
     width: _wide ? double.infinity : null,
-    color: color,
-    edge: edge,
+    tone: accent ? PillTone.accent : PillTone.plain,
     enabled: onTap != null,
     onTap: onTap,
     padding: const EdgeInsets.symmetric(horizontal: 20),

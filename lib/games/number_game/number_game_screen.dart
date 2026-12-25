@@ -25,6 +25,7 @@ import '../common/scene_game.dart';
 import '../common/stamp.dart';
 import 'choice_reader.dart';
 import 'number_round.dart';
+import '../../theme/app_widgets.dart';
 
 /// 숫자 놀이: 화면의 사물 개수를 세어 맞히기.
 class NumberGameScreen extends StatefulWidget {
@@ -490,21 +491,11 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
                         Widget button(int ch) => AnimatedOpacity(
                           duration: const Duration(milliseconds: 300),
                           opacity: round.wrongPicks.contains(ch) ? .35 : 1,
-                          child: PillButton(
+                          child: AppPillButton(
                             key: _choiceKeys.putIfAbsent(ch, GlobalKey.new),
                             height: bh,
                             radius: min(cellW, bh) * .24,
-                            // 시안3: 숫자 색의 밝은 파스텔 볼록 단추
-                            color: Color.lerp(
-                              NumberColors.of(ch),
-                              Colors.white,
-                              .66,
-                            )!,
-                            edge: Color.lerp(
-                              NumberColors.of(ch),
-                              Colors.white,
-                              .25,
-                            )!,
+                            // 흰 단추 + 숫자 색 숫자 (놀이 색은 그림·글자 안에서만)
                             sound: null,
                             semanticLabel: '$ch',
                             enabled: !round.isDisabled(ch),

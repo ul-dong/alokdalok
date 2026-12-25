@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../services/eye_guard.dart';
 import '../widgets/common.dart';
 import '../widgets/eye_guard_overlay.dart';
+import '../theme/app_widgets.dart';
 
 /// 부모님 카메라 안내 (2026-11-15, 사용자 결정).
 ///
@@ -102,8 +103,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
                 ? l.cameraNotice_allowSettings
                 : l.cameraNotice_allow,
             height: buttonHeight,
-            color: Palette.yellow,
-            edge: Palette.yellowDeep,
+            accent: true,
             onTap: asking ? null : _allow,
           ),
           _button(
@@ -119,8 +119,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
             label: l.cameraNotice_ok,
             height: buttonHeight,
             width: 180,
-            color: Palette.yellow,
-            edge: Palette.yellowDeep,
+            accent: true,
             onTap: () => _finish('later'),
           ),
         ];
@@ -131,8 +130,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
             label: l.cameraNotice_ok,
             height: buttonHeight,
             width: 180,
-            color: Palette.yellow,
-            edge: Palette.yellowDeep,
+            accent: true,
             onTap: () => _finish('denied'),
           ),
         ];
@@ -154,7 +152,7 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
-                child: CreamCard(
+                child: AppCard(
                   padding: EdgeInsets.fromLTRB(
                     Gaps.xl,
                     compact ? Gaps.md : Gaps.lg + 4,
@@ -211,17 +209,15 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
     required String label,
     required double height,
     required VoidCallback? onTap,
-    Color color = Palette.inset,
-    Color edge = Palette.panelEdge,
+    bool accent = false,
     double? width,
-  }) => PillButton(
+  }) => AppPillButton(
     // 단계가 바뀌면 새 버튼으로 (앞 단계 버튼 크기에서 늘었다 줄지 않게)
     key: ValueKey('$_stage $label'),
     semanticLabel: label,
     height: height,
     width: width,
-    color: color,
-    edge: edge,
+    tone: accent ? PillTone.accent : PillTone.plain,
     enabled: onTap != null,
     onTap: onTap,
     padding: const EdgeInsets.symmetric(horizontal: 28),

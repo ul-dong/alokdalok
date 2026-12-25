@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/eye_guard_overlay.dart';
 import '../widgets/parental_gate.dart';
 import '../widgets/play_guard_overlay.dart';
+import '../theme/app_widgets.dart';
 
 /// 설정에서 아이 바꾸기·추가·지우기 화면을 연다. 설정에 들어올 때 부모 확인을 했으면 그대로,
 /// 부모 확인을 꺼 두었으면 여기서 묻는다 (아이가 바꾸기로 놀이 시간 제한을 피하지 못하게).
@@ -93,7 +94,7 @@ class ChildPicker extends StatelessWidget {
       children: [
         Row(
           children: [
-            RoundIconButton(
+            AppIconButton(
               icon: Icons.arrow_back_rounded,
               label: l.common_back,
               size: 60,
@@ -390,11 +391,10 @@ class DeleteChildDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final name = Phrases.current.nickname(child.nickname);
-    Widget button(String label, bool ok) => PillButton(
+    Widget button(String label, bool ok) => AppPillButton(
       key: ok ? okKey : null,
       height: 62,
-      color: ok ? _danger : Palette.inset,
-      edge: ok ? Depth.edgeOf(_danger) : Palette.panelEdge,
+      tone: ok ? PillTone.danger : PillTone.plain,
       semanticLabel: label,
       onTap: () => Navigator.of(context).pop(ok),
       child: Text(

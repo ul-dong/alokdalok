@@ -18,11 +18,13 @@ import '../../widgets/hold_button.dart';
 import '../../widgets/poke_character.dart';
 import '../../vehicle/ride_view.dart';
 import 'fence.dart';
-import 'paw_stones.dart';
+import 'paw_stones.dart' show SandPathPainter;
 import 'scene_game.dart';
+import '../../theme/app_widgets.dart';
 
-/// 모든 놀이의 공통 화면 틀 (시안3): 하늘·풀밭 배경, 왼쪽 위 멈춤·오른쪽 위 코인,
-/// 위 말풍선(문제), 왼쪽 아래 큰 친구, 아래 발자국 돌 진행과 골인 깃발, 멈춤·결과 화면.
+/// 모든 놀이의 공통 화면 틀 (시안3, 2026-12-25 디자인 정리): 하늘·풀밭 배경, 왼쪽 위 멈춤
+/// ([AppIconButton])·오른쪽 위 코인, 위 말풍선([SpeechBubble], 문제), 가운데 문제 칸([QuestionCard]),
+/// 왼쪽 아래 큰 친구, 아래 진행 트랙([ProgressTrack]: 발자국 자리와 골인 깃발), 멈춤·결과 화면.
 class GameFrame extends StatefulWidget {
   const GameFrame({
     super.key,
@@ -219,22 +221,25 @@ extension on _GameFrameState {
           height: m.ground + 60,
           child: const CustomPaint(painter: SandPathPainter()),
         ),
-        Positioned(
-          left: m.friendWidth + 4,
-          right: 0,
-          bottom: 0,
-          height: m.ground,
-          child: PawStones(
-            total: widget.total,
-            done: widget.done,
-            color: accent,
-          ),
-        ),
         Positioned.fill(
           child: GameStage(
             metrics: m,
             bubble: widget.bubble,
             child: widget.card,
+          ),
+        ),
+        // 진행 트랙 (모든 놀이 하나): 문제 칸 위에 그려 골인 깃발이 가려지지 않게. 누르기는 지나간다.
+        Positioned(
+          left: m.friendWidth + 4,
+          right: 0,
+          bottom: 0,
+          height: m.ground,
+          child: IgnorePointer(
+            child: ProgressTrack(
+              total: widget.total,
+              done: widget.done,
+              color: accent,
+            ),
           ),
         ),
         // 말하는 친구: 크게 왼쪽 아래 (탈것을 고르면 정면으로 타고 있다). 맞히면 폴짝.
@@ -267,12 +272,10 @@ extension on _GameFrameState {
         Positioned(
           left: 0,
           top: (m.top - m.pause) / 2,
-          child: RoundIconButton(
+          child: AppIconButton(
             icon: Icons.pause_rounded,
             label: context.l10n.game_pause,
             size: m.pause,
-            // 시안3: 초록 볼록 단추
-            color: const Color(0xFF8EE07A),
             onTap: () {
               state.audio.stopVoice();
               _setPaused(true);
@@ -412,7 +415,7 @@ class _PauseOverlay extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.all(Gaps.lg),
       child: FitBox(
-        child: CreamCard(
+        child: AppCard(
           padding: const EdgeInsets.all(28),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -421,7 +424,7 @@ class _PauseOverlay extends StatelessWidget {
               _BigChoice(
                 icon: Icons.play_arrow_rounded,
                 label: context.l10n.game_resume,
-                color: Palette.mint,
+                color: AppColors.accent,
                 onTap: onResume,
               ),
               const SizedBox(width: 24),
@@ -429,7 +432,7 @@ class _PauseOverlay extends StatelessWidget {
               HoldToConfirm(
                 icon: Icons.home_rounded,
                 label: context.l10n.common_home,
-                color: Palette.sky,
+                color: AppColors.card,
                 onConfirmed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -546,7 +549,8 @@ class _ResultOverlayState extends State<_ResultOverlay> {
         duration: const Duration(milliseconds: 260),
         builder: (_, t, child) => Opacity(opacity: t, child: child),
         child: Container(
-          color: Color.lerp(widget.color, Colors.white, .55),
+          // 놀이 화면 위를 덮는 어두운 막 (멈춤 화면과 같은 막, 놀이 색은 왼쪽 그림 칸에만)
+          color: const Color(0x8033305A),
           child: Stack(
             children: [
               // 화면 가장자리에 흩어진 색종이 (멈춰 있는 그림)
@@ -561,7 +565,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
                       maxWidth: 1120,
                       maxHeight: 660,
                     ),
-                    child: CreamCard(
+                    child: AppCard(
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -726,11 +730,11 @@ class _ResultOverlayState extends State<_ResultOverlay> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            // 다음에 누를 버튼만 놀이 색으로 크게 (다음 단계, 없으면 또 하기)
+            // 다음에 누를 버튼만 강조색으로 크게 (다음 단계, 없으면 또 하기)
             _BigChoice(
               icon: Icons.replay_rounded,
               label: context.l10n.home_replay,
-              color: next ? Palette.inset : widget.color,
+              color: next ? AppColors.card : AppColors.accent,
               size: next ? 100 : 128,
               onTap: widget.onReplay,
             ),
@@ -739,7 +743,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
               _BigChoice(
                 icon: Icons.arrow_forward_rounded,
                 label: context.l10n.game_nextStage,
-                color: widget.color,
+                color: AppColors.accent,
                 size: 128,
                 onTap: widget.onNext!,
               ),
@@ -748,7 +752,7 @@ class _ResultOverlayState extends State<_ResultOverlay> {
             _BigChoice(
               icon: Icons.home_rounded,
               label: context.l10n.common_home,
-              color: Palette.inset,
+              color: AppColors.card,
               size: 100,
               onTap: () => Navigator.of(context).pop(),
             ),

@@ -20,6 +20,7 @@ import 'camera_notice_screen.dart';
 import 'children_screen.dart';
 import 'nickname_screen.dart';
 import 'unlock_screen.dart';
+import '../theme/app_widgets.dart';
 
 // 부모님께 칸을 길게 누르면 열리는 개발 진단 칸 (한국어 전용, 번역하지 않는다)
 part 'settings_diagnostics.dart';
@@ -60,7 +61,7 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      RoundIconButton(
+                      AppIconButton(
                         icon: Icons.home_rounded,
                         label: context.l10n.common_home,
                         size: 60,
@@ -1113,7 +1114,7 @@ class _BackupExportDialogState extends State<_BackupExportDialog> {
         spacing: 10,
         runSpacing: 10,
         children: [
-          PillButton(
+          AppPillButton(
             height: 56,
             semanticLabel: context.l10n.common_close,
             onTap: () => Navigator.of(context).pop(),
@@ -1125,10 +1126,9 @@ class _BackupExportDialogState extends State<_BackupExportDialog> {
               ),
             ),
           ),
-          PillButton(
+          AppPillButton(
             height: 56,
-            color: Palette.yellow,
-            edge: Palette.yellowDeep,
+            tone: PillTone.accent,
             semanticLabel: context.l10n.settings_copy,
             onTap: () async {
               await Clipboard.setData(ClipboardData(text: _code));
@@ -1241,7 +1241,7 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
           spacing: 10,
           runSpacing: 10,
           children: [
-            PillButton(
+            AppPillButton(
               height: 56,
               semanticLabel: context.l10n.common_close,
               onTap: () => Navigator.of(context).pop(),
@@ -1253,7 +1253,7 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                 ),
               ),
             ),
-            PillButton(
+            AppPillButton(
               height: 56,
               semanticLabel: context.l10n.settings_paste,
               onTap: _paste,
@@ -1265,10 +1265,9 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                 ),
               ),
             ),
-            PillButton(
+            AppPillButton(
               height: 56,
-              color: Palette.yellow,
-              edge: Palette.yellowDeep,
+              tone: PillTone.accent,
               semanticLabel: context.l10n.settings_restore,
               onTap: _restore,
               child: Text(

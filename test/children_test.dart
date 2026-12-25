@@ -19,6 +19,7 @@ import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/save_data.dart';
 import 'package:alokdalok/services/storage_service.dart';
 import 'package:alokdalok/services/voice_lines.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/widgets/parental_gate.dart';
 import 'package:flutter/material.dart';
@@ -680,7 +681,7 @@ void main() {
         expect(store.values[StorageService.profilesKey], book);
         expect(store.values.keys, isNot(contains(StorageService.keyOf(3))));
         // "누가 놀까요?"에서 ← 하면 앞 아이의 홈
-        await t.tap(find.byType(RoundIconButton).first);
+        await t.tap(find.byType(AppIconButton).first);
         await settle(t);
         expect(find.byType(HomeScreen), findsOneWidget);
         await close(t);

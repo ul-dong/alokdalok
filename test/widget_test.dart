@@ -28,10 +28,10 @@ import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/save_data.dart';
 import 'package:alokdalok/services/storage_service.dart';
 import 'package:alokdalok/shop/shop_screen.dart';
-import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alokdalok/theme/app_widgets.dart';
 
 Future<GameState> makeState({bool named = true}) async {
   final s = GameState(storage: MemoryStorage(), audio: RecordingAudio());
@@ -62,7 +62,7 @@ Finder pressable(String label) =>
     find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == label);
 
 Finder choiceButton(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(PillButton));
+    find.ancestor(of: find.text(label), matching: find.byType(AppPillButton));
 
 void main() {
   for (final size in const [
@@ -469,7 +469,7 @@ void main() {
         );
         await settle(t, 1500);
         expect(t.takeException(), isNull, reason: '$id단계');
-        expect(find.byType(PawStones), findsOneWidget);
+        expect(find.byType(ProgressTrack), findsOneWidget);
         if (id >= 4) expect(find.byType(ScatterField), findsOneWidget);
         await t.pumpWidget(const SizedBox());
       }

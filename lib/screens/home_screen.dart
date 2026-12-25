@@ -3,9 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../character/character_view.dart';
-import '../character/zodiac.dart';
 import '../core/palette.dart';
-import '../core/paper.dart';
+import '../character/zodiac.dart';
+import '../core/economy.dart';
 import '../data/game_kinds.dart';
 import '../games/common/scene_game.dart';
 import '../games/game_entry.dart';
@@ -19,7 +19,11 @@ import 'character_screen.dart';
 import 'playground_art.dart';
 import 'playground_screen.dart';
 import 'settings_screen.dart';
+import '../data/vehicles.dart';
+import '../theme/sticker_paint.dart';
+import '../vehicle/vehicle_painter.dart';
 import '../widgets/poke_character.dart';
+import '../theme/app_widgets.dart';
 
 /// 메인 화면 (가로). 왼쪽에 내 캐릭터, 오른쪽 맨 위 가장 큰 자리는 "또 하기":
 /// 마지막으로 시작한 놀이를 내 캐릭터와 그 놀이 그림으로 띄우고, 누르면 말 없이 바로 그 단계
@@ -73,6 +77,10 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
     _go(gameScreen(kind, state.replayStage(kind)));
   }
 
+  /// 이어서 하기 칸의 발자국: 그 단계에서 하다 만 판의 푼 문제 수 (없으면 0)
+  int _roundDone(GameState state, GameKind kind) =>
+      state.rounds.peek(kind, state.replayStage(kind))?.done ?? 0;
+
   /// 톱니바퀴: 부모 확인을 거쳐 설정으로
   Future<void> _openSettings() async {
     if (await confirmParent(context) && mounted) _go(const SettingsScreen());
@@ -85,10 +93,9 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
     final size = MediaQuery.sizeOf(context);
     final narrow = size.width < 700;
     final gap = narrow ? 10.0 : Gaps.lg;
-    // 시안3 단추 색: 놀이터 = 햇살 노랑, 내 캐릭터 = 코랄, 꾸미기 상점 = 민트
+    // 2026-12-25: 큰 칸은 모두 흰 카드. 그림 칸만 아주 연한 바탕, 강조색은 이어서 하기의 재생 단추 하나.
     final playground = _MenuTile(
       label: context.l10n.home_playground,
-      color: _HomeColors.playground,
       layout: last == null ? _TileLayout.big : _TileLayout.small,
       glow: last == null,
       art: _PlaygroundArt(compact: last != null, overlap: last != null),
@@ -99,14 +106,13 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
     final small = last == null ? _TileLayout.row : _TileLayout.small;
     final character = _MenuTile(
       label: context.l10n.home_character,
-      color: _HomeColors.character,
       layout: small,
-      art: _FaceArt(zodiac: state.zodiac),
+      // 친구는 왼쪽에 한 번만: 내 캐릭터 칸은 옷걸이와 리본(꾸미기) 그림
+      art: const _DecorArt(),
       onTap: () => _go(const CharacterScreen()),
     );
     final shop = _MenuTile(
       label: context.l10n.home_shop,
-      color: _HomeColors.shop,
       layout: small,
       art: const _ShopArt(),
       onTap: () => _go(const ShopScreen()),
@@ -137,15 +143,13 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
             children: [
               Expanded(
                 flex: 3,
-                child: _MenuTile(
-                  label: last.title,
-                  semanticLabel: context.l10n.home_replay,
-                  color: Color.lerp(last.color, Colors.white, .28)!,
-                  layout: _TileLayout.side,
-                  icon: Icons.replay_rounded,
-                  art: _ReplayArt(kind: last),
+                child: _ContinueCard(
+                  kind: last,
+                  done: _roundDone(state, last),
+                  total: last == GameKind.match
+                      ? Economy.matchQuestionsPerSession
+                      : Economy.questionsPerSession,
                   // 누르면 말 없이 바로 들어간다 (놀이가 문제를 읽어 준다)
-                  speakLabel: false,
                   onTap: () => _replay(last),
                   onLongPress: () => state.audio.say(last.nameLine),
                 ),
@@ -263,13 +267,6 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
   }
 }
 
-/// 홈 단추 색 (시안3)
-abstract final class _HomeColors {
-  static const playground = Color(0xFFFFDD4A);
-  static const character = Color(0xFFFF9E91);
-  static const shop = Color(0xFF7FE3C6);
-}
-
 /// 설정 톱니바퀴: 눈에 덜 띄는 작은 그림, 누르는 칸은 60px
 class _SettingsCorner extends StatelessWidget {
   const _SettingsCorner({required this.onTap});
@@ -339,50 +336,33 @@ class _NamePill extends StatelessWidget {
   );
 }
 
-/// 홈 단추의 배치
-/// - [big]: 시안3 가운데 큰 단추. 그림을 위에 크게, 이름은 아래.
-/// - [row]: 시안3 오른쪽 단추. 그림 왼쪽, 이름 오른쪽.
-/// - [side]: 또 하기 (넓고 납작한 칸). 이름 왼쪽, 그림 오른쪽.
+/// 홈 칸의 배치
+/// - [big]: 기록이 없을 때 가운데 큰 놀이터. 그림을 위에 크게, 이름은 아래.
+/// - [row]: 기록이 없을 때 오른쪽 칸. 그림 왼쪽, 이름 오른쪽.
 /// - [small]: 아래 줄 작은 칸. 그림 위, 이름 아래.
-enum _TileLayout { big, row, side, small }
+enum _TileLayout { big, row, small }
 
-/// 홈의 단추: 시안3 볼록 단추(밝은 윗면 + 진한 테두리 + 아래 두께 + 윗면 반사광)
+/// 홈의 칸: 흰 카드([AppCard]) + 아주 연한 그림 칸 + 남색 이름 (2026-12-25 디자인 정리)
 class _MenuTile extends StatelessWidget {
   const _MenuTile({
     required this.label,
-    required this.color,
     required this.art,
     required this.onTap,
     required this.layout,
     this.speakLabel = true,
-    this.semanticLabel,
-    this.onLongPress,
-    this.icon,
     this.glow = false,
   });
 
   final String label;
-  final Color color;
   final Widget art;
   final VoidCallback onTap;
   final _TileLayout layout;
 
-  /// [side]에서 이름 위에 놓는 동그란 표시
-  final IconData? icon;
-
-  /// 가장 먼저 누를 단추 둘레에 옅은 햇빛 (시안3)
+  /// 가장 먼저 누를 칸 둘레에 옅은 햇빛
   final bool glow;
-
-  /// 화면 읽기용 이름 (없으면 [label])
-  final String? semanticLabel;
-
-  /// 길게 누르기 (또 하기: 놀이 이름 듣기)
-  final VoidCallback? onLongPress;
 
   /// 누르면 [label]을 말한다 (들어간 화면이 바로 인사하면 끈다)
   final bool speakLabel;
-
-  double get _radius => layout == _TileLayout.small ? Radii.lg : 26;
 
   Widget _label(double height) => SizedBox(
     height: height,
@@ -392,26 +372,12 @@ class _MenuTile extends StatelessWidget {
         maxLines: 1,
         style: TextStyle(
           fontSize: height * .8,
-          color: Palette.text,
+          color: AppColors.ink,
           height: 1.1,
         ),
       ),
     ),
   );
-
-  Widget _mark(double size) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      shape: BoxShape.circle,
-      border: Border.all(color: Raised.lineOf(color), width: 2.5),
-    ),
-    child: Icon(icon, size: size * .66, color: Palette.text),
-  );
-
-  Widget _fit(Widget art, {Alignment align = Alignment.bottomCenter}) =>
-      FittedBox(alignment: align, child: art);
 
   Widget _content(BoxConstraints c) {
     final w = c.maxWidth, h = c.maxHeight;
@@ -422,12 +388,12 @@ class _MenuTile extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(w * .08, h * .1, w * .08, 4),
-                child: _fit(art, align: Alignment.center),
+                padding: EdgeInsets.fromLTRB(w * .05, h * .05, w * .05, 4),
+                child: _ArtBox(child: art),
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(12, 0, 12, h * .06),
+              padding: EdgeInsets.fromLTRB(12, 0, 12, h * .04),
               child: _label(band),
             ),
           ],
@@ -436,55 +402,52 @@ class _MenuTile extends StatelessWidget {
         return Row(
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(w * .05, h * .1, 0, h * .08),
-              child: SizedBox(width: min(w * .36, h * 1.1), child: _fit(art)),
+              padding: EdgeInsets.fromLTRB(w * .04, h * .1, 0, h * .1),
+              child: SizedBox(
+                width: min(w * .4, h * 1.1),
+                child: _ArtBox(child: art),
+              ),
             ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: w * .05),
+                padding: EdgeInsets.symmetric(horizontal: w * .04),
                 child: _label((h * .3).clamp(22.0, 56.0)),
               ),
             ),
           ],
         );
-      case _TileLayout.side:
+      case _TileLayout.small when h < 110:
+        // 키가 낮은 휴대폰 칸: 그림 왼쪽, 이름 오른쪽 (그림을 크게)
         return Row(
           children: [
-            Container(
-              width: w * homeTileLabel,
-              padding: EdgeInsets.only(left: h * .1, right: h * .08),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    _mark(h * .34),
-                    SizedBox(height: h * .05),
-                  ],
-                  _label(h * .26),
-                ],
+            Padding(
+              padding: EdgeInsets.all(h * .1),
+              child: SizedBox.square(
+                dimension: h * .8,
+                child: _ArtBox(child: art),
               ),
             ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(h * .04, h * .1, h * .08, h * .08),
-                child: _fit(art),
+                padding: const EdgeInsets.only(right: 8),
+                child: _label((h * .3).clamp(18.0, 30.0)),
               ),
             ),
           ],
         );
       case _TileLayout.small:
-        final band = (h * .3).clamp(26.0, 58.0);
+        final band = (h * .24).clamp(22.0, 50.0);
         return Column(
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(6, h * .1, 6, 0),
-                child: _fit(art),
+                padding: EdgeInsets.fromLTRB(w * .06, h * .07, w * .06, 0),
+                child: _ArtBox(child: art),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
-              child: _label(band * .8),
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+              child: _label(band),
             ),
           ],
         );
@@ -492,78 +455,156 @@ class _MenuTile extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Pressable(
+  Widget build(BuildContext context) => AppCard(
     onTap: onTap,
-    onLongPress: onLongPress,
-    semanticLabel: semanticLabel ?? label,
+    semanticLabel: label,
     speak: speakLabel ? label : null,
-    child: DecoratedBox(
-      decoration: Raised.box(
-        color,
-        radius: _radius,
-        lineWidth: 3.5,
-        extra: [
-          if (glow)
-            const BoxShadow(
-              color: Color(0xAAFFF7A8),
-              blurRadius: 18,
-              spreadRadius: 6,
-            ),
-        ],
-      ),
-      child: CustomPaint(
-        painter: _ShinePainter(radius: _radius),
-        child: LayoutBuilder(builder: (_, c) => _content(c)),
-      ),
+    padding: EdgeInsets.zero,
+    glow: glow,
+    child: LayoutBuilder(builder: (_, c) => _content(c)),
+  );
+}
+
+/// 카드 안의 그림 칸: 아주 연한 바탕의 둥근 칸, 그림은 칸 안에 맞춰 아래에 붙인다
+class _ArtBox extends StatelessWidget {
+  const _ArtBox({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.artTint,
+      borderRadius: BorderRadius.circular(AppRadius.chip),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(6),
+      child: FittedBox(child: child),
     ),
   );
 }
 
-/// 또 하기 칸에서 이름 자리의 너비 (칸 너비 대비)
+/// 이어서 하기 칸에서 왼쪽 이름 자리의 너비 (칸 너비 대비)
 const homeTileLabel = .4;
 
-/// 볼록 단추 윗면 반사광: 위쪽에 흰 줄 하나 (시안3)
-class _ShinePainter extends CustomPainter {
-  const _ShinePainter({required this.radius});
-  final double radius;
+/// 이어서 하기: 흰 카드. 왼쪽에 강조색 ▶ 재생 단추(그림)·놀이 이름·발자국 진행(n/5),
+/// 오른쪽에 그 놀이의 그림. 누르면 말 없이 그 단계 놀이로 바로 들어간다.
+class _ContinueCard extends StatelessWidget {
+  const _ContinueCard({
+    required this.kind,
+    required this.done,
+    required this.total,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
-  @override
-  void paint(Canvas c, Size s) {
-    final inset = radius * .9;
-    if (s.width <= inset * 2) return;
-    c.drawLine(
-      Offset(inset, 9),
-      Offset(s.width - inset, 9),
-      Paint()
-        ..color = Colors.white.withValues(alpha: .55)
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ShinePainter old) => old.radius != radius;
-}
-
-/// 또 하기 그림: 내 캐릭터 + 마지막 놀이의 내용물 그림
-class _ReplayArt extends StatelessWidget {
-  const _ReplayArt({required this.kind});
   final GameKind kind;
+  final int done;
+  final int total;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  /// 재생 단추 (테스트용)
+  static const playKey = ValueKey('homeContinuePlay');
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 262,
-    height: 144,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        CharacterView(equipped: AppScope.of(context).equipped, size: 118),
-        const SizedBox(width: 4),
-        SizedBox.square(
-          dimension: 136,
-          child: CustomPaint(painter: PlayItemPainter(kind)),
-        ),
-      ],
+  Widget build(BuildContext context) => AppCard(
+    onTap: onTap,
+    onLongPress: onLongPress,
+    semanticLabel: context.l10n.home_replay,
+    padding: EdgeInsets.zero,
+    child: LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth, h = c.maxHeight;
+        // 키가 낮은 휴대폰 칸: 재생 단추를 이름 왼쪽에 (위아래로 쌓으면 다 작아진다)
+        final short = h < 160;
+        final play = (short ? h * .52 : h * .34).clamp(30.0, 96.0).toDouble();
+        final paw = (h * (short ? .14 : .12)).clamp(14.0, 34.0).toDouble();
+        final titleH = h * (short ? .26 : .2);
+        final playButton = Container(
+          key: playKey,
+          width: play,
+          height: play,
+          decoration: appBox(color: AppColors.accent, shape: BoxShape.circle),
+          child: Icon(
+            Icons.play_arrow_rounded,
+            size: play * .7,
+            color: AppColors.ink,
+          ),
+        );
+        final name = Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              height: titleH,
+              child: FitBox(
+                child: Text(
+                  kind.title,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: titleH * .8,
+                    color: AppColors.ink,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: h * .03),
+            _paws(context, paw),
+          ],
+        );
+        return Row(
+          children: [
+            Container(
+              width: w * homeTileLabel,
+              padding: EdgeInsets.only(left: h * .08, right: h * .06),
+              child: short
+                  ? Row(
+                      children: [
+                        playButton,
+                        SizedBox(width: h * .06),
+                        Expanded(child: name),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        playButton,
+                        SizedBox(height: h * .05),
+                        name,
+                      ],
+                    ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(0, h * .08, h * .08, h * .08),
+                child: _ArtBox(
+                  child: SizedBox.square(
+                    dimension: 140,
+                    child: CustomPaint(painter: PlayItemPainter(kind)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+
+  /// 발자국 진행 (하다 만 판에서 푼 문제 수만큼 놀이 색 발자국)
+  Widget _paws(BuildContext context, double paw) => Semantics(
+    label: context.l10n.common_progress(total, done),
+    child: FitBox(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < total; i++)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: paw * .08),
+              child: PawIcon(size: paw, filled: i < done, color: kind.color),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -611,43 +652,45 @@ class _PlaygroundArt extends StatelessWidget {
   }
 }
 
-/// 내 캐릭터 그림: 이름 띠 뒤에서 얼굴을 내민 내 친구 (작은 칸에서도 얼굴이 크게)
-class _FaceArt extends StatelessWidget {
-  const _FaceArt({required this.zodiac});
-  final Zodiac zodiac;
-
-  @override
-  Widget build(BuildContext context) => ClipRect(
-    child: Align(
-      alignment: Alignment.topCenter,
-      heightFactor: .66,
-      child: CharacterView(
-        zodiac: zodiac,
-        equipped: AppScope.of(context).equipped,
-        size: 90,
-      ),
-    ),
-  );
-}
-
-class _ShopArt extends StatelessWidget {
-  const _ShopArt();
+/// 내 캐릭터 그림: 옷걸이에 걸린 리본 (꾸미기). 친구는 홈 왼쪽에 한 번만 나온다.
+class _DecorArt extends StatelessWidget {
+  const _DecorArt();
 
   @override
   Widget build(BuildContext context) => const SizedBox(
     width: 120,
     height: 100,
-    child: CustomPaint(painter: VehicleShopPainter()),
+    child: CustomPaint(painter: HangerPainter(ribbon: true)),
   );
 }
 
-/// 꾸미기 상점 그림: 줄무늬 차양 아래 진열대에 놓인 빨간 자동차 (상점은 이제 탈것을 판다)
-class VehicleShopPainter extends CustomPainter {
-  const VehicleShopPainter();
+/// 꾸미기 상점 그림: 상점 안의 빨간 자동차 그림(탈것 그림 파일) 그대로
+class _ShopArt extends StatelessWidget {
+  const _ShopArt();
 
-  static const _red = Color(0xFFFF5E57);
-  static const _redLine = Color(0xFFD63A33);
-  static const _ink = Color(0xFF2F3A66);
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 150,
+    height: 100,
+    child: CustomPaint(
+      painter: VehiclePainter(
+        vehicle: Vehicles.byId('car')!,
+        stickers: const [],
+        fit: true,
+      ),
+    ),
+  );
+}
+
+/// 옷걸이 그림 (스티커 그림체). [ribbon]이면 분홍 리본이 걸려 있고, 아니면 빈 옷걸이.
+/// 홈 "내 캐릭터" 칸과 내 캐릭터의 빈 화면(아직 산 것이 없을 때)에 쓴다. 120×100 칸 좌표.
+class HangerPainter extends CustomPainter {
+  const HangerPainter({this.ribbon = false});
+  final bool ribbon;
+
+  static const _wood = Color(0xFFE8A867);
+  static const _hook = Color(0xFFB8C4D6);
+  static const _pink = Color(0xFFFF8FB1);
 
   @override
   void paint(Canvas c, Size s) {
@@ -655,74 +698,70 @@ class VehicleShopPainter extends CustomPainter {
     c.save();
     c.translate((s.width - 120 * u) / 2, (s.height - 100 * u) / 2);
     c.scale(u);
-    Paint line(Color col, double w) => Paint()
-      ..color = col
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    void shape(Path p, Color fill, Color stroke, [double w = 2.4]) {
-      c.drawPath(p, paper(fill));
-      c.drawPath(p, line(stroke, w));
-    }
-
-    // 가게 몸통 (흰 벽) + 기둥
-    shape(
-      Path()..addRRect(RRect.fromLTRBR(12, 26, 108, 96, const Radius.circular(8))),
-      Colors.white,
-      const Color(0xFF5C9BDB),
+    // 고리
+    stickerBand(
+      c,
+      Path()
+        ..moveTo(60, 30)
+        ..lineTo(60, 22)
+        ..cubicTo(60, 16, 70, 15, 70, 9)
+        ..cubicTo(70, 3, 60, 1, 56, 6),
+      _hook,
+      3.4,
+      outline: artLine(c, AppArt.outlineWidth),
     );
-    // 진열대 (밝은 나무)
-    shape(
-      Path()..addRRect(RRect.fromLTRBR(6, 80, 114, 97, const Radius.circular(5))),
-      const Color(0xFFFFC98A),
-      const Color(0xFFD98A3A),
-    );
-    // 자동차: 몸통 + 지붕 + 창 + 바퀴
-    final body = Path()
-      ..addRRect(RRect.fromLTRBR(24, 56, 96, 76, const Radius.circular(9)));
-    final cab = Path()
-      ..moveTo(38, 57)
-      ..lineTo(46, 40)
-      ..quadraticBezierTo(48, 37, 52, 37)
-      ..lineTo(70, 37)
-      ..quadraticBezierTo(74, 37, 76, 40)
-      ..lineTo(84, 57)
+    // 나무 옷걸이 (세모 어깨 + 아래 막대)
+    final bar = Path()
+      ..moveTo(60, 26)
+      ..quadraticBezierTo(62, 26, 64, 27.5)
+      ..lineTo(110, 56)
+      ..quadraticBezierTo(116, 60, 110, 62)
+      ..lineTo(10, 62)
+      ..quadraticBezierTo(4, 60, 10, 56)
+      ..lineTo(56, 27.5)
+      ..quadraticBezierTo(58, 26, 60, 26)
       ..close();
-    shape(cab, _red, _redLine);
-    shape(body, _red, _redLine);
-    for (final (l, r) in [(45.0, 59.0), (63.0, 77.0)]) {
-      shape(
-        Path()..addRRect(RRect.fromLTRBR(l, 42, r, 55, const Radius.circular(3))),
-        const Color(0xFFBFE6FF),
-        const Color(0xFF5C9BDB),
-        1.8,
+    final hole = Path()
+      ..moveTo(60, 35)
+      ..lineTo(98, 55)
+      ..lineTo(22, 55)
+      ..close();
+    stickerShape(c, Path.combine(PathOperation.difference, bar, hole), _wood);
+    if (ribbon) {
+      // 리본: 고리 두 장 + 늘어진 끈 두 가닥 + 가운데 매듭
+      for (final dx in [-1.0, 1.0]) {
+        stickerShape(
+          c,
+          Path()
+            ..moveTo(60, 68)
+            ..lineTo(60 + 8 * dx, 92)
+            ..lineTo(60 + 15 * dx, 89)
+            ..close(),
+          Depth.edgeOf(_pink),
+          highlight: false,
+        );
+        stickerShape(
+          c,
+          Path()
+            ..moveTo(60, 68)
+            ..cubicTo(60 + 12 * dx, 52, 60 + 30 * dx, 58, 60 + 26 * dx, 70)
+            ..cubicTo(60 + 24 * dx, 80, 60 + 10 * dx, 76, 60, 68)
+            ..close(),
+          _pink,
+        );
+      }
+      stickerShape(
+        c,
+        Path()..addOval(
+          Rect.fromCenter(center: const Offset(60, 68), width: 13, height: 12),
+        ),
+        Depth.edgeOf(_pink),
+        highlight: false,
       );
     }
-    c.drawCircle(const Offset(92, 63), 3, paper(const Color(0xFFFFE25C)));
-    for (final x in [40.0, 80.0]) {
-      c.drawCircle(Offset(x, 78), 9, paper(_ink));
-      c.drawCircle(Offset(x, 78), 3.6, paper(const Color(0xFFDDEBF9)));
-    }
-    // 차양: 빨강·흰 줄무늬가 번갈아 내려온다
-    const n = 7, w = 112 / n;
-    for (var i = 0; i < n; i++) {
-      final stripe = RRect.fromRectAndCorners(
-        Rect.fromLTWH(4 + i * w, 4, w, 28),
-        topLeft: Radius.circular(i == 0 ? 8 : 0),
-        topRight: Radius.circular(i == n - 1 ? 8 : 0),
-        bottomLeft: const Radius.circular(w / 2),
-        bottomRight: const Radius.circular(w / 2),
-      );
-      c.drawRRect(stripe, paper(i.isEven ? _red : Colors.white));
-    }
-    c.drawRRect(
-      RRect.fromLTRBR(4, 4, 116, 32, const Radius.circular(8)),
-      line(_redLine, 2.2),
-    );
     c.restore();
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(HangerPainter old) => old.ribbon != ribbon;
 }

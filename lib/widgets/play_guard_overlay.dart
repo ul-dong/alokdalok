@@ -11,6 +11,7 @@ import '../services/game_state.dart';
 import '../services/play_clock.dart';
 import 'common.dart';
 import 'parental_gate.dart';
+import '../theme/app_widgets.dart';
 
 /// 놀이 시간·눈 쉬기 덮개. 앱 전체 화면 위에 올린다 (`app.dart`).
 ///
@@ -181,7 +182,7 @@ class PlayLimitCard extends StatelessWidget {
   static const background = Color(0xFFEDE7FA);
 
   Widget _parentButton(String label, VoidCallback onTap) => FitBox(
-    child: PillButton(
+    child: AppPillButton(
       height: 60,
       onTap: onTap,
       semanticLabel: label,

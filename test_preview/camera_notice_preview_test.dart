@@ -7,11 +7,12 @@ import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/eye_guard.dart';
 import 'package:alokdalok/services/game_state.dart';
 import 'package:alokdalok/services/storage_service.dart';
-import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test/l10n_screens.dart';
+
+import 'package:alokdalok/theme/app_widgets.dart';
 
 /// 권한을 거절하는 가짜 카메라
 class _DenyCamera implements EyeSensor {
@@ -63,7 +64,7 @@ void main() {
           );
           await t.pump(const Duration(milliseconds: 400));
           Finder button(String label) => find.byWidgetPredicate(
-            (w) => w is PillButton && w.semanticLabel == label,
+            (w) => w is AppPillButton && w.semanticLabel == label,
           );
           if (stage == 'later') await t.tap(button(l.cameraNotice_later));
           if (stage == 'denied') await t.tap(button(l.cameraNotice_allow));

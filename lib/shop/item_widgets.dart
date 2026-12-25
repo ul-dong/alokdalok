@@ -13,6 +13,10 @@ import '../l10n/l10n.dart';
 import '../widgets/big_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/paged_grid.dart';
+import '../theme/app_widgets.dart';
+import '../theme/sticker_paint.dart';
+import '../vehicle/vehicle_painter.dart';
+import '../data/vehicles.dart';
 
 /// 테마 탭 (탈것 + 옷 테마들). null이 탈것 탭.
 /// 옆으로 밀기 대신, 다 안 들어가면 큰 화살표로 한 쪽씩 넘긴다.
@@ -117,64 +121,79 @@ class SectionTabs extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
 
-  static const height = 78.0;
-  static const cellWidth = 104.0;
+  static const height = 76.0;
+
+  /// 탭 하나의 가장 넓은 폭 (자리가 좁으면 나눠 쓴다)
+  static const cellWidth = 210.0;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
-    child: Row(
-      children: [
-        for (var i = 0; i < tabs.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          SizedBox(
-            width: cellWidth,
-            child: Pressable(
-              onTap: () => onSelect(i),
-              semanticLabel: tabs[i].$2,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                decoration: ShopStyle.tab(selected: i == selected),
-                padding: const EdgeInsets.all(ShopStyle.tabRing),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: i == selected ? ShopStyle.tabOn : ShopStyle.surface,
-                    borderRadius: BorderRadius.circular(
-                      Radii.md - ShopStyle.tabRing / 2,
+    child: LayoutBuilder(
+      builder: (context, c) {
+        final w = min(
+          cellWidth,
+          (c.maxWidth - 8 * (tabs.length - 1)) / tabs.length,
+        );
+        return Row(
+          children: [
+            for (var i = 0; i < tabs.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              SizedBox(
+                width: w,
+                child: Pressable(
+                  onTap: () => onSelect(i),
+                  semanticLabel: tabs[i].$2,
+                  // 2026-12-25: 큰 탭 (그림 크게 + 18px 이상 글자). 고른 탭은 강조색.
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    decoration: appBox(
+                      color: i == selected ? AppColors.accent : AppColors.card,
+                      radius: AppRadius.chip,
                     ),
-                  ),
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Column(
-                    children: [
-                      Expanded(child: FitBox(child: tabs[i].$1)),
-                      FitBox(
-                        child: Text(
-                          tabs[i].$2,
-                          style: const TextStyle(
-                            fontSize: TextSizes.small,
-                            color: Palette.text,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: FitBox(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 56,
+                            child: FittedBox(child: tabs[i].$1),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Text(
+                            tabs[i].$2,
+                            style: const TextStyle(
+                              fontSize: AppText.title,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
-      ],
+            ],
+          ],
+        );
+      },
     ),
   );
 
   /// 탈것 탭 그림
-  static const Widget vehicleIcon = SizedBox(
-    width: 60,
-    height: 40,
-    child: Icon(
-      Icons.directions_car_rounded,
-      size: 40,
-      color: ShopStyle.carIcon,
+  static Widget get vehicleIcon => SizedBox(
+    width: 84,
+    height: 56,
+    child: CustomPaint(
+      painter: VehiclePainter(
+        vehicle: Vehicles.byId('car')!,
+        stickers: const [],
+        fit: true,
+      ),
     ),
   );
 
@@ -187,7 +206,8 @@ class SectionTabs extends StatelessWidget {
 }
 
 /// 물건 칸의 상태. 칸 아래 색 띠 하나로 한눈에 구분한다.
-/// 노랑 + 코인 값 = 살 수 있음, 분홍 하트 = 가지고 있음, 초록 체크 = 입고(타고) 있음, 회색 자물쇠 = 잠김.
+/// 코인 값 = 살 수 있음, 분홍 하트 = 가지고 있음, 체크 = 입고(타고) 있음, 자물쇠 = 잠김.
+/// 2026-12-25: 띠 바탕은 한 색(바탕색 셋 규칙), 상태는 띠 안의 그림으로만 구분한다.
 enum GoodsState { price, owned, inUse, locked }
 
 /// 상점·내 캐릭터의 물건 한 칸 (옷·탈것 공통): 위에 그림, 아래에 상태 띠
@@ -238,13 +258,9 @@ class GoodsTile extends StatelessWidget {
                       child: art,
                     ),
                   ),
+                  // 상태 띠: 바탕은 한 색(아주 연한 그림 칸 색), 상태는 안의 그림(코인·하트·체크·자물쇠)으로
                   ColoredBox(
-                    color: switch (state) {
-                      GoodsState.price => ShopStyle.priceBg,
-                      GoodsState.owned => Palette.pinkSoft,
-                      GoodsState.inUse => ShopStyle.mint,
-                      GoodsState.locked => Palette.inset,
-                    },
+                    color: AppColors.artTint,
                     child: SizedBox(
                       width: double.infinity,
                       height: band,
@@ -479,37 +495,6 @@ class DressingPage extends StatelessWidget {
   );
 }
 
-/// 상점·내 캐릭터 위쪽의 납작한 둥근 아이콘 버튼
-class FlatRoundButton extends StatelessWidget {
-  const FlatRoundButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  static const size = 60.0;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    semanticLabel: label,
-    child: Container(
-      width: size,
-      height: size,
-      decoration: Raised.box(
-        ShopStyle.surface,
-        shape: BoxShape.circle,
-        depth: 5,
-      ),
-      child: Icon(icon, size: size * .48, color: Palette.text),
-    ),
-  );
-}
-
 /// 구매 확인 창을 띄우고, "네"를 누르면 true.
 Future<bool> confirmBuy(
   BuildContext context,
@@ -613,7 +598,7 @@ class BuyDialog extends StatelessWidget {
           ),
           child: child,
         )
-      : CreamCard(padding: const EdgeInsets.all(22), child: child);
+      : AppCard(padding: const EdgeInsets.all(22), child: child);
 }
 
 class DialogButton extends StatelessWidget {
@@ -669,7 +654,7 @@ class ShopStyle {
   );
 
   /// 고른 물건 칸의 둘레 면
-  static const tileOn = Color(0xFFF58FB0);
+  static const tileOn = AppColors.accent;
 
   /// 가격 배지 바탕·글자
   static const priceBg = Color(0xFFFFF0C4);
@@ -700,7 +685,7 @@ class ShopStyle {
         selected ? (green ? mintDeep : tileOn) : surface,
         radius: Radii.lg,
         line: selected
-            ? (green ? const Color(0xFF3E9A70) : const Color(0xFFD9506F))
+            ? (green ? const Color(0xFF3E9A70) : AppColors.accentLine)
             : null,
       );
 
@@ -715,7 +700,7 @@ class ShopStyle {
   );
 }
 
-/// 외곽선 없는 납작한 동전 (단색 원 두 겹 + 새싹 점)
+/// 상점 동전 (원 두 겹 + 새싹 점 + 갈색 외곽선)
 class FlatCoin extends StatelessWidget {
   const FlatCoin({super.key, this.size = 36});
   final double size;
@@ -734,7 +719,8 @@ class _FlatCoinPainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final r = s.width / 2;
     final o = Offset(r, r);
-    c.drawCircle(o, r, Paint()..color = ShopStyle.coin);
+    final line = max(1.5, r * .1);
+    c.drawCircle(o, r - line / 2, Paint()..color = ShopStyle.coin);
     c.drawCircle(o, r * .68, Paint()..color = ShopStyle.coinInner);
     final mark = Paint()..color = ShopStyle.coinMark;
     // 새싹: 동그란 잎 두 장 + 짧은 줄기 (모두 단색 면)
@@ -751,6 +737,8 @@ class _FlatCoinPainter extends CustomPainter {
     );
     c.drawCircle(o + Offset(-r * .2, -r * .14), r * .17, mark);
     c.drawCircle(o + Offset(r * .2, -r * .18), r * .17, mark);
+    // 친구 그림과 같은 갈색 외곽선
+    c.drawCircle(o, r - line / 2, stickerLine(line));
   }
 
   @override
@@ -767,7 +755,7 @@ class PriceTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: height,
     padding: EdgeInsets.fromLTRB(height * .14, 0, height * .4, 0),
-    decoration: ShopStyle.flatPill(ShopStyle.priceBg, height),
+    decoration: ShopStyle.flatPill(AppColors.card, height),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -830,39 +818,6 @@ class FlatPageArrow extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
-}
-
-/// 납작한 알약 버튼 (탑승!·꾸미기·사기). 눌리면 살짝 작아지는 반응은 [Pressable] 그대로.
-class FlatPill extends StatelessWidget {
-  const FlatPill({
-    super.key,
-    required this.child,
-    required this.onTap,
-    required this.color,
-    this.height = 66,
-    this.semanticLabel,
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final Color color;
-  final double height;
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    semanticLabel: semanticLabel,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      width: double.infinity,
-      height: height,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: ShopStyle.pill(color, height),
-      child: child,
     ),
   );
 }

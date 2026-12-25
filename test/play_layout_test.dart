@@ -3,17 +3,17 @@
 import 'dart:math';
 
 import 'package:alokdalok/games/common/game_frame.dart';
-import 'package:alokdalok/games/common/paw_stones.dart';
 import 'package:alokdalok/games/common/quiz_widgets.dart';
 import 'package:alokdalok/games/game_entry.dart';
 import 'package:alokdalok/games/number_game/number_game_screen.dart';
 import 'package:alokdalok/l10n/l10n.dart';
 import 'package:alokdalok/services/game_state.dart';
-import 'package:alokdalok/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'l10n_screens.dart';
+
+import 'package:alokdalok/theme/app_widgets.dart';
 
 void main() {
   tearDown(() => L10n.use(AppLanguage.fallback));
@@ -52,7 +52,7 @@ void main() {
             final choices = kind == GameKind.number
                 ? find.descendant(
                     of: find.byType(QuizCard),
-                    matching: find.byType(PillButton),
+                    matching: find.byType(AppPillButton),
                   )
                 : find.byType(QuizTile);
             expect(choices, findsAtLeastNWidgets(2), reason: why);
@@ -97,7 +97,7 @@ void main() {
             }
             // 발자국 돌은 보기 아래 모래 길에
             expect(
-              t.getRect(find.byType(PawStones)).top,
+              t.getRect(find.byType(ProgressTrack)).top,
               greaterThanOrEqualTo(card.bottom - 1),
               reason: why,
             );

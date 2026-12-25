@@ -17,6 +17,7 @@ import 'ride_view.dart';
 import 'sticker_art.dart';
 import 'vehicle_art.dart';
 import 'vehicle_painter.dart';
+import '../theme/app_widgets.dart';
 
 /// 탈것 꾸미기: 산 탈것에 스티커를 톡톡 붙이고, 코인으로 산 색을 칠한다.
 /// 정밀한 드래그 없이 "고르고 → 누르기"만으로 할 수 있게 만들었다.
@@ -101,7 +102,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                 height: 60,
                 child: Row(
                   children: [
-                    RoundIconButton(
+                    AppIconButton(
                       icon: Icons.home_rounded,
                       label: context.l10n.common_home,
                       size: 60,
@@ -195,7 +196,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
   }
 
   Widget _noVehicle() => Center(
-    child: CreamCard(
+    child: AppCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -208,9 +209,8 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
             ),
           ),
           const SizedBox(height: 12),
-          PillButton(
-            color: Palette.yellow,
-            edge: Palette.yellowDeep,
+          AppPillButton(
+            tone: PillTone.accent,
             onTap: () => Navigator.of(context).pushReplacement(
               softRoute(const ShopScreen(startWithVehicles: true)),
             ),
@@ -291,11 +291,10 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
         const SizedBox(width: 8),
         Expanded(
           flex: short ? 2 : 1,
-          child: PillButton(
+          child: AppPillButton(
             height: 60,
             // 지금 고른 탈것에 안 타고 있으면 노랗게 반짝이며 "탑승"을 눌러 보라고 알려 준다
-            color: riding ? Palette.mint : Palette.yellow,
-            edge: riding ? const Color(0xFF6DB894) : Palette.coinDeep,
+            tone: riding ? PillTone.plain : PillTone.accent,
             glow: !riding,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             onTap: () {
@@ -393,10 +392,9 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 6, bottom: 6),
-                    child: PillButton(
+                    child: AppPillButton(
                       height: 60,
-                      color: on ? Palette.pink : Colors.white,
-                      edge: on ? const Color(0xFFD9718F) : Palette.panelEdge,
+                      tone: on ? PillTone.accent : PillTone.plain,
                       semanticLabel: label,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       onTap: onTap,
@@ -463,7 +461,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
   /// 색칠: 탈것마다 색을 따로 산다 (한 색 10코인). 처음 색은 공짜.
   Widget _paintPanel(GameState state, Vehicle v) {
     final current = state.paintOf(v.id).id;
-    return CreamCard(
+    return AppCard(
       padding: const EdgeInsets.all(6),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -595,7 +593,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
 
   /// 스티커 10종과 색 6가지. 밀어서 보기 없이 칸 크기를 맞춘다.
   /// [split]이면(좁은 판) 스티커만 크게 놓고, 색은 context.l10n.garage_paints 탭에서 고른다.
-  Widget _stickerPanel({required bool split}) => CreamCard(
+  Widget _stickerPanel({required bool split}) => AppCard(
     padding: const EdgeInsets.all(6),
     child: LayoutBuilder(
       builder: (context, c) {
@@ -645,7 +643,7 @@ class _GarageScreenState extends State<GarageScreen> with ScreenMusic {
   );
 
   /// 좁은 판의 context.l10n.garage_paints 탭: 색 6가지를 크게. 고르면 바로 스티커 탭으로 돌아간다.
-  Widget _colorPanel() => CreamCard(
+  Widget _colorPanel() => AppCard(
     padding: const EdgeInsets.all(6),
     child: LayoutBuilder(
       builder: (context, c) {
@@ -680,7 +678,7 @@ class _NeedCoins extends StatelessWidget {
   final int price;
 
   @override
-  Widget build(BuildContext context) => CreamCard(
+  Widget build(BuildContext context) => AppCard(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     radius: 26,
     child: Row(

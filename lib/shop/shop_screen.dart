@@ -21,6 +21,7 @@ import '../widgets/big_lock.dart';
 import '../widgets/common.dart';
 import '../widgets/poke_character.dart';
 import 'item_widgets.dart';
+import '../theme/app_widgets.dart';
 
 /// 꾸미기 상점. 탈것과 친구 전용 꾸미기(꾸민 모습·곁 소품, 2026-12-24)를 고른다
 /// (옷 테마는 2026-12-24 닫음: [kWearablesOpen]). 친구 꾸미기는 지금 친구의 것만 보이고 그 친구만 쓴다.
@@ -176,7 +177,7 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
     return DressingPage(
       top: Row(
         children: [
-          FlatRoundButton(
+          AppIconButton(
             icon: Icons.home_rounded,
             label: context.l10n.common_home,
             onTap: () => Navigator.of(context).pop(),
@@ -333,6 +334,7 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
             vehicle: v,
             paint: state.paintOf(v.id),
             stickers: state.stickersOf(v.id),
+            fit: true,
           ),
         ),
       );
@@ -423,8 +425,10 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: FlatPill(
-              color: ShopStyle.butter,
+            child: AppPillButton(
+              width: double.infinity,
+              height: 66,
+              tone: PillTone.plain,
               onTap: () =>
                   Navigator.of(context)
                       .push(softRoute(GarageScreen(vehicleId: v.id))),
@@ -455,8 +459,10 @@ class _LockedAction extends StatelessWidget {
   const _LockedAction();
 
   @override
-  Widget build(BuildContext context) => FlatPill(
-    color: ShopStyle.surface,
+  Widget build(BuildContext context) => AppPillButton(
+    width: double.infinity,
+    height: 66,
+    tone: PillTone.plain,
     onTap: () => openUnlock(context),
     semanticLabel: context.l10n.shop_lockedHint,
     child: FitBox(
@@ -524,8 +530,10 @@ class _ToggleButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => FlatPill(
-    color: on ? ShopStyle.surface : ShopStyle.mint,
+  Widget build(BuildContext context) => AppPillButton(
+    width: double.infinity,
+    height: 66,
+    tone: on ? PillTone.plain : PillTone.accent,
     onTap: onTap,
     semanticLabel: on ? onLabel : offLabel,
     child: Text(
@@ -552,8 +560,8 @@ class _PriceButton extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: ShopStyle.surface,
-          borderRadius: BorderRadius.circular(28),
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(AppRadius.card),
         ),
         child: Row(
           children: [
@@ -591,8 +599,10 @@ class _PriceButton extends StatelessWidget {
         ),
       );
     }
-    return FlatPill(
-      color: ShopStyle.yellow,
+    return AppPillButton(
+      width: double.infinity,
+      height: 66,
+      tone: PillTone.accent,
       onTap: onBuy,
       semanticLabel: context.l10n.shop_buyFor(price),
       child: FitBox(

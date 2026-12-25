@@ -2,25 +2,31 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'palette.dart';
+import '../theme/app_tokens.dart';
+import '../theme/sticker_paint.dart';
 
-/// 색종이 그리기 도구: 외곽선·그라데이션 없이 평평한 면과, 같은 색 계열의 진한 면 하나로만 그린다.
+/// 색종이 그리기 도구: 평평한 면 그리기([paper])와, 놀이 그림 한 장([cutPaper]).
+/// 2026-12-25: 놀이 그림은 친구 그림과 같은 스티커 그림체(갈색 외곽선 + 한 방향 음영 + 하이라이트 점)로 그린다.
 
 Paint paper(Color c) => Paint()..color = c;
 
-/// 오린 색종이 한 장. 오른쪽 아래 가장자리에 진한 면([shade]만큼)이 보인다.
+/// 놀이 그림 한 장 (스티커 그림체, [stickerShape]). [shade]는 예전 색종이 두께 방향으로,
+/// 0이면 음영을 넣지 않는다. [outline]은 그리는 좌표계의 외곽선 두께.
 void cutPaper(
   Canvas c,
   Path shape,
   Color color, {
   Offset shade = const Offset(2.5, 3),
-}) {
-  c.drawPath(shape, paper(Depth.edgeOf(color)));
-  c.save();
-  c.clipPath(shape);
-  c.drawPath(shape.shift(-shade), paper(color));
-  c.restore();
-}
+  double outline = AppArt.outlineWidth,
+  bool highlight = true,
+}) => stickerShape(
+  c,
+  shape,
+  color,
+  outline: outline,
+  shade: shade != Offset.zero,
+  highlight: highlight,
+);
 
 /// 화면 너비를 덮는 언덕 한 겹. [top]에서 [amp]만큼 물결치고 아래를 모두 채운다.
 void paperHill(

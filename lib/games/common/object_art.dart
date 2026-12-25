@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/palette.dart';
 import '../../data/game_objects.dart';
+import '../../theme/app_tokens.dart';
+import '../../theme/sticker_paint.dart';
 
 /// 놀이에 나오는 사물을 그린다 (100 x 100 좌표계).
-/// 캐릭터와 같은 그림체: 외곽선 없이 납작한 원색·파스텔 면, 같은 색 계열의 그늘·무늬 면.
+/// 친구 그림과 같은 스티커 그림체 (2026-12-25): 갈색 외곽선, 오른쪽 아래 음영 한 단계, 하이라이트 점.
 class ObjectPainter extends CustomPainter {
   ObjectPainter(this.kind, this.color, {this.faded = false});
 
@@ -47,19 +49,14 @@ class ObjectPainter extends CustomPainter {
   }) {
     c.drawPath(p, Paint()..color = fill);
     final crescent = Path.combine(PathOperation.difference, p, p.shift(shade));
-    c.drawPath(crescent, Paint()..color = Color.lerp(fill, Colors.black, .13)!);
+    c.drawPath(crescent, Paint()..color = AppArt.shadeOf(fill));
+    // 2026-12-25: 친구 그림과 같은 갈색 외곽선
+    c.drawPath(p, stickerLine(artLine(c, AppArt.outlineWidth)));
   }
 
   /// 둥근 끝의 굵은 띠 (줄기·끈·꼭지). 선이 아니라 색 면으로 쓴다.
-  void _band(Canvas c, Path p, Color col, double w) => c.drawPath(
-    p,
-    Paint()
-      ..color = col
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round,
-  );
+  void _band(Canvas c, Path p, Color col, double w) =>
+      stickerBand(c, p, col, w, outline: artLine(c, AppArt.outlineWidth));
 
   void _shine(Canvas c, Offset o, double w, double h) {
     c.drawOval(
@@ -98,7 +95,7 @@ class ObjectPainter extends CustomPainter {
           ..quadraticBezierTo(68, 4, 82, 13)
           ..quadraticBezierTo(70, 28, 55, 19)
           ..close();
-        c.drawPath(leaf, Paint()..color = _leaf);
+        _flat(c, leaf, _leaf);
         _flat(c, body, color);
         _shine(c, const Offset(30, 46), 10, 17);
       case ObjectKind.car:
@@ -131,7 +128,11 @@ class ObjectPainter extends CustomPainter {
           Paint()..color = const Color(0xFFFFE97A),
         );
         for (final x in [28.0, 72.0]) {
-          c.drawCircle(Offset(x, 78), 12, Paint()..color = _tyre);
+          _flat(
+            c,
+            Path()..addOval(Rect.fromCircle(center: Offset(x, 78), radius: 12)),
+            _tyre,
+          );
           c.drawCircle(Offset(x, 78), 5, Paint()..color = _hub);
         }
         _shine(c, const Offset(19, 54), 10, 5);
@@ -153,7 +154,7 @@ class ObjectPainter extends CustomPainter {
           ..lineTo(95, 29)
           ..quadraticBezierTo(87, 50, 95, 71)
           ..close();
-        c.drawPath(tail, Paint()..color = _dark);
+        _flat(c, tail, _dark);
         final body = Path()
           ..addOval(
             Rect.fromCenter(
@@ -169,7 +170,7 @@ class ObjectPainter extends CustomPainter {
           ..quadraticBezierTo(62, 44, 56, 62)
           ..quadraticBezierTo(50, 52, 48, 40)
           ..close();
-        c.drawPath(fin, Paint()..color = _dark);
+        _flat(c, fin, _dark);
         // 배 (밝은 같은 색 면)
         c.drawOval(
           Rect.fromCenter(center: const Offset(36, 62), width: 28, height: 10),
@@ -201,7 +202,7 @@ class ObjectPainter extends CustomPainter {
           ..quadraticBezierTo(2, 40, 5, 47)
           ..quadraticBezierTo(13, 51, 21, 46)
           ..close();
-        c.drawPath(beak, Paint()..color = _beak);
+        _flat(c, beak, _beak);
         _flat(c, Path.combine(PathOperation.union, body, head), color);
         // 날개 (진한 같은 색 면)
         final wing = Path()
@@ -209,7 +210,7 @@ class ObjectPainter extends CustomPainter {
           ..quadraticBezierTo(58, 58, 74, 66)
           ..quadraticBezierTo(62, 82, 44, 66)
           ..close();
-        c.drawPath(wing, Paint()..color = _dark);
+        _flat(c, wing, _dark);
         c.drawCircle(
           const Offset(32, 34),
           4.2,
@@ -235,7 +236,7 @@ class ObjectPainter extends CustomPainter {
           ..lineTo(56, 80)
           ..lineTo(50, 72)
           ..close();
-        c.drawPath(knot, Paint()..color = _dark);
+        _flat(c, knot, _dark);
         final b = Path()
           ..addOval(
             Rect.fromCenter(
@@ -273,7 +274,7 @@ class ObjectPainter extends CustomPainter {
           ..quadraticBezierTo(62, 70, 76, 74)
           ..quadraticBezierTo(66, 90, 50, 86)
           ..close();
-        c.drawPath(leaf, Paint()..color = _leaf);
+        _flat(c, leaf, _leaf);
         // 꽃잎을 하나의 면으로 합친다
         var petals = Path();
         for (var i = 0; i < 5; i++) {

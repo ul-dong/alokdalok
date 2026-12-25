@@ -12,6 +12,7 @@ import 'playground_art.dart';
 import 'stage_picker.dart';
 import '../widgets/paged_grid.dart' show PageArrow;
 import '../widgets/poke_character.dart';
+import '../theme/app_widgets.dart';
 
 /// 놀이터: 목록 대신 놀이터 그림에서 놀이 내용물 그림을 눌러 놀이를 고른다.
 /// 1·2·3 계단 미끄럼틀=숫자, 풍선 다발=색깔, 도형 블록=모양, 큰 공·작은 공=크기,
@@ -145,7 +146,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> with ScreenMusic {
             height: 62,
             child: Row(
               children: [
-                RoundIconButton(
+                AppIconButton(
                   icon: Icons.home_rounded,
                   label: context.l10n.common_home,
                   size: 60,
@@ -297,7 +298,9 @@ class PlaygroundRide extends StatelessWidget {
   );
 }
 
-/// 그림 이름표: 놀이를 나타내는 작은 그림 + 놀이 이름
+/// 그림 이름표: 놀이를 나타내는 작은 동그라미 그림 + 놀이 이름.
+/// 2026-12-25: 아홉 놀이 모두 같은 흰 알약([AppPillButton]과 같은 바탕·테두리·그림자) + 남색 글자.
+/// 놀이 색은 왼쪽 작은 동그라미 그림 안에만 남긴다.
 class RideNameTag extends StatelessWidget {
   const RideNameTag({super.key, required this.kind, this.height = 44});
   final GameKind kind;
@@ -306,20 +309,20 @@ class RideNameTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    padding: EdgeInsets.fromLTRB(height * .14, 0, height * .28, 0),
-    decoration: Raised.box(kind.color, radius: height / 2, depth: 5),
+    padding: EdgeInsets.fromLTRB(height * .12, 0, height * .3, 0),
+    decoration: appBox(radius: height / 2),
     child: FitBox(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox.square(
-            dimension: height * .7,
-            child: CustomPaint(painter: GameBadgePainter(kind)),
+            dimension: height * .72,
+            child: CustomPaint(painter: GameBadgePainter(kind, ring: true)),
           ),
           const SizedBox(width: 4),
           Text(
             kind.title,
-            style: TextStyle(fontSize: height * .44, color: Palette.text),
+            style: TextStyle(fontSize: height * .44, color: AppColors.ink),
           ),
         ],
       ),

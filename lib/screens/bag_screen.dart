@@ -6,6 +6,7 @@ import '../games/common/scene_game.dart';
 import '../l10n/l10n.dart';
 import '../vehicle/vehicle_painter.dart';
 import '../widgets/common.dart';
+import '../theme/app_widgets.dart';
 
 /// 내 가방 (가로): 왼쪽에 모은 코인·별, 오른쪽에 가진 탈것.
 /// (옷은 옷 상점과 함께 닫아서 보이지 않는다: `kWearablesOpen`)
@@ -26,7 +27,7 @@ class BagScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    RoundIconButton(
+                    AppIconButton(
                       icon: Icons.home_rounded,
                       label: context.l10n.common_home,
                       size: 60,
@@ -70,7 +71,7 @@ class BagScreen extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             flex: 7,
-            child: CreamCard(
+            child: AppCard(
               padding: const EdgeInsets.all(14),
               child: Column(
                 children: [
@@ -148,7 +149,7 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: '$label $value',
-    child: CreamCard(
+    child: AppCard(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
       child: Center(
         child: FitBox(
