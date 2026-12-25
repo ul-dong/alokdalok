@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../character/character_view.dart';
@@ -18,6 +20,8 @@ import 'nickname_screen.dart';
 import 'zodiac_picker_screen.dart';
 import '../widgets/poke_character.dart';
 import '../theme/app_widgets.dart';
+import 'home_screen.dart' show HangerPainter;
+import '../theme/sticker_paint.dart';
 
 /// 내 캐릭터 (가로): 왼쪽에 내 친구와 이름·동물 바꾸기, 오른쪽에 내 탈것과 친구 꾸미기 탭
 /// (옷 입고 벗기는 옷 상점과 함께 닫음: [kWearablesOpen]).
@@ -285,6 +289,7 @@ class _VehicleShelfState extends State<_VehicleShelf> {
                     vehicle: v,
                     paint: state.paintOf(v.id),
                     stickers: state.stickersOf(v.id),
+                    fit: true,
                   ),
                 ),
               );
@@ -365,45 +370,114 @@ class _Empty extends StatelessWidget {
   const _Empty({required this.onShop});
   final VoidCallback onShop;
 
+  /// 빈 옷걸이 그림 (테스트용)
+  static const hangerKey = ValueKey('emptyHanger');
+
+  /// 아직 산 것이 없을 때: 떠 있는 상자 대신, 친구 옆 바닥에 빈 옷걸이가 서 있고
+  /// 그 바로 아래에 "상점 가기" 단추 (2026-12-25 디자인 정리).
   @override
-  Widget build(BuildContext context) => Center(
-    child: AppCard(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final button = min(72.0, max(60.0, c.maxHeight * .2));
+      final art = min(c.maxWidth * .55, (c.maxHeight - button - 12) * .8 * 1.2);
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          Text(
-            context.l10n.character_none,
-            style: const TextStyle(
-              fontSize: TextSizes.title,
-              color: Palette.textSoft,
+          Semantics(
+            label: context.l10n.character_none,
+            child: SizedBox(
+              key: hangerKey,
+              width: art,
+              height: art / 1.2,
+              child: const CustomPaint(painter: HangerStandPainter()),
             ),
           ),
           const SizedBox(height: 12),
           AppPillButton(
             tone: PillTone.accent,
+            height: button,
             onTap: onShop,
             semanticLabel: context.l10n.character_goShop,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.checkroom_rounded,
-                  size: 32,
-                  color: Palette.text,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  context.l10n.character_goShop,
-                  style: const TextStyle(
-                    fontSize: TextSizes.label,
-                    color: Palette.text,
+            child: FitBox(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.storefront_rounded,
+                    size: 32,
+                    color: AppColors.ink,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Text(
+                    context.l10n.character_goShop,
+                    style: const TextStyle(
+                      fontSize: AppText.button,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
-      ),
-    ),
+      );
+    },
   );
+}
+
+/// 바닥에 선 빈 옷걸이대 (스티커 그림체): 받침 + 기둥 + 가로대에 걸린 빈 옷걸이. 120×100 칸 좌표.
+class HangerStandPainter extends CustomPainter {
+  const HangerStandPainter();
+
+  static const _wood = Color(0xFFE8A867);
+
+  @override
+  void paint(Canvas c, Size s) {
+    final u = min(s.width / 120, s.height / 100);
+    c.save();
+    c.translate((s.width - 120 * u) / 2, s.height - 100 * u);
+    c.scale(u);
+    // 받침 (바닥 그림자 위)
+    c.drawOval(
+      const Rect.fromLTRB(16, 92, 104, 100),
+      Paint()..color = const Color(0x22000000),
+    );
+    stickerShape(
+      c,
+      Path()
+        ..addRRect(RRect.fromLTRBR(22, 88, 98, 96, const Radius.circular(4))),
+      _wood,
+      highlight: false,
+    );
+    // 기둥 두 개 + 가로대
+    for (final x in [26.0, 90.0]) {
+      stickerShape(
+        c,
+        Path()..addRRect(
+          RRect.fromLTRBR(x, 14, x + 5, 90, const Radius.circular(2.5)),
+        ),
+        _wood,
+        highlight: false,
+      );
+    }
+    stickerShape(
+      c,
+      Path()..addRRect(
+        RRect.fromLTRBR(20, 10, 100, 17, const Radius.circular(3.5)),
+      ),
+      _wood,
+    );
+    c.restore();
+    // 가로대에 걸린 빈 옷걸이
+    c.save();
+    c.translate((s.width - 120 * u) / 2, s.height - 100 * u);
+    c.scale(u);
+    c.translate(15, 2);
+    c.scale(.75);
+    const HangerPainter().paint(c, const Size(120, 100));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

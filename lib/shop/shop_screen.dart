@@ -334,6 +334,7 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
             vehicle: v,
             paint: state.paintOf(v.id),
             stickers: state.stickersOf(v.id),
+            fit: true,
           ),
         ),
       );

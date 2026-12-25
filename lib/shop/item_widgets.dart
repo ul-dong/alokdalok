@@ -15,6 +15,8 @@ import '../widgets/common.dart';
 import '../widgets/paged_grid.dart';
 import '../theme/app_widgets.dart';
 import '../theme/sticker_paint.dart';
+import '../vehicle/vehicle_painter.dart';
+import '../data/vehicles.dart';
 
 /// 테마 탭 (탈것 + 옷 테마들). null이 탈것 탭.
 /// 옆으로 밀기 대신, 다 안 들어가면 큰 화살표로 한 쪽씩 넘긴다.
@@ -119,64 +121,79 @@ class SectionTabs extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
 
-  static const height = 78.0;
-  static const cellWidth = 104.0;
+  static const height = 76.0;
+
+  /// 탭 하나의 가장 넓은 폭 (자리가 좁으면 나눠 쓴다)
+  static const cellWidth = 210.0;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
-    child: Row(
-      children: [
-        for (var i = 0; i < tabs.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          SizedBox(
-            width: cellWidth,
-            child: Pressable(
-              onTap: () => onSelect(i),
-              semanticLabel: tabs[i].$2,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                decoration: ShopStyle.tab(selected: i == selected),
-                padding: const EdgeInsets.all(ShopStyle.tabRing),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: i == selected ? ShopStyle.tabOn : ShopStyle.surface,
-                    borderRadius: BorderRadius.circular(
-                      Radii.md - ShopStyle.tabRing / 2,
+    child: LayoutBuilder(
+      builder: (context, c) {
+        final w = min(
+          cellWidth,
+          (c.maxWidth - 8 * (tabs.length - 1)) / tabs.length,
+        );
+        return Row(
+          children: [
+            for (var i = 0; i < tabs.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              SizedBox(
+                width: w,
+                child: Pressable(
+                  onTap: () => onSelect(i),
+                  semanticLabel: tabs[i].$2,
+                  // 2026-12-25: 큰 탭 (그림 크게 + 18px 이상 글자). 고른 탭은 강조색.
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    decoration: appBox(
+                      color: i == selected ? AppColors.accent : AppColors.card,
+                      radius: AppRadius.chip,
                     ),
-                  ),
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Column(
-                    children: [
-                      Expanded(child: FitBox(child: tabs[i].$1)),
-                      FitBox(
-                        child: Text(
-                          tabs[i].$2,
-                          style: const TextStyle(
-                            fontSize: TextSizes.small,
-                            color: Palette.text,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: FitBox(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 56,
+                            child: FittedBox(child: tabs[i].$1),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Text(
+                            tabs[i].$2,
+                            style: const TextStyle(
+                              fontSize: AppText.title,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
-      ],
+            ],
+          ],
+        );
+      },
     ),
   );
 
   /// 탈것 탭 그림
-  static const Widget vehicleIcon = SizedBox(
-    width: 60,
-    height: 40,
-    child: Icon(
-      Icons.directions_car_rounded,
-      size: 40,
-      color: ShopStyle.carIcon,
+  static Widget get vehicleIcon => SizedBox(
+    width: 84,
+    height: 56,
+    child: CustomPaint(
+      painter: VehiclePainter(
+        vehicle: Vehicles.byId('car')!,
+        stickers: const [],
+        fit: true,
+      ),
     ),
   );
 

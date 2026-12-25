@@ -676,6 +676,7 @@ class _ShopArt extends StatelessWidget {
       painter: VehiclePainter(
         vehicle: Vehicles.byId('car')!,
         stickers: const [],
+        fit: true,
       ),
     ),
   );
