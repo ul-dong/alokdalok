@@ -405,7 +405,7 @@ void main() {
             reason: '${k.name} ${z.name}',
           );
           expect(rect.top + rect.height * r.neckY, closeTo(v.neckY, 1e-6));
-          expect(rect.height, closeTo(r.height, 1e-6));
+          expect(rect.height, closeTo(r.height * v.riderScale, 1e-6));
         }
       }
     });
@@ -679,7 +679,10 @@ void main() {
       expect(m['paints'], {'car': 'paint_blue', 'firetruck': 'paint_pink'});
       final st = m['stickers'] as Map;
       expect(st.keys.toSet(), {'car', 'firetruck'});
-      expect(st['firetruck'], (tankSave()['stickers'] as Map)['tank']);
+      expect((st['firetruck'] as List).map((j) => (j as Map)['k']), [
+        'star',
+        'heart',
+      ]);
 
       final d = SaveData.fromJson(m);
       expect(d.ownsVehicle('firetruck'), isTrue);
@@ -693,10 +696,38 @@ void main() {
         StickerKind.star,
         StickerKind.heart,
       ]);
-      expect(d.stickers['firetruck']!.first.x, .4);
+      final fs = d.stickers['firetruck']!;
+      expect(fs.first.x, lessThan(fs.last.x), reason: '좌우 순서 그대로');
+      expect(fs.first.color, 0xFFFFCC00);
       expect(d.paints['car'], 'paint_blue');
       expect(d.stickers['car']!.single.kind, StickerKind.moon);
       expect(d.coins, 7, reason: '코인은 그대로');
+    });
+
+    test('탱크 그림 기준 스티커는 소방차 그림의 스티커 자리 안으로 옮겨진다 (어디에 붙였든)', () {
+      final ft = VehicleArt.spec(VehicleKind.firetruck);
+      final list = [
+        for (final x in [0.0, .1, .3, .5, .7, .9, 1.0])
+          for (final y in [0.0, .3, .5, .7, 1.0])
+            {'k': 'star', 'c': 0xFFFFCC00, 'x': x, 'y': y},
+      ];
+      final m = SaveData.migrate({
+        'version': 15,
+        'owned': ['tank'],
+        'stickers': {'tank': list},
+      });
+      final moved = (m['stickers'] as Map)['firetruck'] as List;
+      expect(moved.length, list.length);
+      for (final j in moved.cast<Map>()) {
+        final p = Offset(
+          (j['x'] as num) * ft.width,
+          (j['y'] as num) * ft.height,
+        );
+        expect(ft.canPlace(p), isTrue, reason: '$j');
+      }
+      // 모양이 이상한 값은 그대로 (읽을 때 버려진다)
+      expect(SaveData.tankToFiretruckSticker('x'), 'x');
+      expect(SaveData.tankToFiretruckSticker({'k': 'star'}), {'k': 'star'});
     });
 
     test('초록(탱크 처음 색)을 칠해 두었으면 소방차도 초록', () {

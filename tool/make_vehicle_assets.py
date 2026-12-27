@@ -2,8 +2,10 @@
 
 사용: ~/alokdev/tts2-venv/bin/python -I tool/make_vehicle_assets.py [탈것 원본 폴더] [친구 원본 폴더] [--preview 폴더]
   탈것 원본 기본값: ~/alokdev/design_mock/vehicles/gemini/v3   (<kind>.png: 오려 낸 투명 PNG, 갈색 선)
+    (소방차만 따로: ~/alokdev/design_mock/vehicles/firetruck/firetruck_90.png — 코드로 그린 그림, SRC_FILE)
   친구 원본 기본값: ~/alokdev/design_mock/chars/out             (<id>_normal.png, <id>_sit.png)
-  설정: tool/vehicle/ride.json (탈것마다 자리 가운데 cx, 목 높이 neckY, 앞 조각·유리·친구 자르기 모양)
+  설정: tool/vehicle/ride.json (탈것마다 자리 가운데 cx, 목 높이 neckY, 앞 조각·유리·친구 자르기 모양,
+        친구 크기 배율 rider_scale: 창이 작은 탈것만, 없으면 1)
 
 결과 (assets/vehicles/):
   <kind>.webp        바탕 그림 (기차는 창 안쪽 어두운 실내를 깔아 둠)
@@ -39,6 +41,8 @@ if '--preview' in sys.argv:
 SRC = args[0] if len(args) > 0 else os.path.expanduser('~/alokdev/design_mock/vehicles/gemini/v3')
 CH = args[1] if len(args) > 1 else os.path.expanduser('~/alokdev/design_mock/chars/out')
 OUT = os.path.join(REPO, 'assets', 'vehicles')
+# 탈것 원본 폴더 밖에 있는 원본 (소방차: 직접 그린 네모난 소방차 90% 크기, 2026-12-27)
+SRC_FILE = {'firetruck': os.path.expanduser('~/alokdev/design_mock/vehicles/firetruck/firetruck_90.png')}
 DART = os.path.join(REPO, 'lib', 'vehicle', 'vehicle_art_data.dart')
 R = json.load(open(os.path.join(REPO, 'tool', 'vehicle', 'ride.json')))
 
@@ -104,10 +108,11 @@ CLUSTERS = {
     'motorcycle': {
         'body': dict(hue=(0.52, 0.66), s=(0.15, 1), v=(0.40, 1)),
     },
-    # 소방차: 지금 값은 예전 탱크 그림(초록 차체)에 맞춘 것. 소방차 원본 그림이 오면 다시 맞춘다.
+    # 소방차: 차체 = 빨간 곳 (지붕 위 빨간 경광등은 y < 100 이라 뺌), 포인트 = 가운데 흰 줄무늬.
+    # 노란 전조등·주황 깜빡이·파란 경광등·사다리·흰 범퍼·바퀴는 칠하지 않는다.
     'firetruck': {
-        'body': dict(hue=(0.16, 0.30), s=(0.20, 1), v=(0.42, 1)),
-        'trim': dict(hue=(0.11, 0.16), s=(0.40, 1), v=(0.80, 1), keep=[(0, 230, 463, 330)]),
+        'body': dict(hue=(0.94, 0.035), s=(0.33, 1), v=(0.35, 1), keep=[(0, 100, 412, 404)]),
+        'trim': dict(hue=(0.0, 1.0), s=(0, 0.14), v=(0.80, 1), keep=[(40, 279, 372, 294)]),
     },
     'train': {
         'body': dict(hue=(0.09, 0.16), s=(0.45, 1), v=(0.72, 1), keep=[(20, 150, 275, 380)], drop=[(255, 180, 293, 250)]),
@@ -126,8 +131,8 @@ CLUSTERS = {
         'trim': dict(hue=(0.95, 0.03), s=(0.40, 1), v=(0.55, 1), keep=[(0, 0, 284, 340)]),
     },
 }
-# 스티커를 붙이는 곳 = 이 덩어리들 (자동차 포인트는 범퍼라 빼고, 열기구·비행기·소방차는 줄무늬까지)
-STICKER_FROM = {'car': ['body'], 'motorcycle': ['body'], 'firetruck': ['body', 'trim'], 'train': ['body'],
+# 스티커를 붙이는 곳 = 이 덩어리들 (자동차 포인트는 범퍼, 소방차 포인트는 가는 줄무늬라 빼고, 열기구·비행기는 줄무늬까지)
+STICKER_FROM = {'car': ['body'], 'motorcycle': ['body'], 'firetruck': ['body'], 'train': ['body'],
                 'balloon': ['body', 'trim'], 'airplane': ['body', 'trim'], 'rocket': ['body']}
 # 스티커 반지름 (탈것 그림 px). 자리 넓이에 맞춤
 STICKER_R = {'car': 26, 'rocket': 20, 'firetruck': 24, 'motorcycle': 18, 'train': 22, 'balloon': 26, 'airplane': 24}
@@ -311,7 +316,7 @@ def main():
     previews = []
     for kind in KINDS:
         c = R[kind]
-        src = Image.open(os.path.join(SRC, f'{kind}.png')).convert('RGBA')
+        src = Image.open(SRC_FILE.get(kind) or os.path.join(SRC, f'{kind}.png')).convert('RGBA')
         W, H = src.size
         base = src
         if c.get('back_fill'):  # 기차 창 안쪽: 어두운 실내를 바탕 아래에 깔아 둠
@@ -383,7 +388,7 @@ def main():
         for cid in IDS:
             m = riders[cid]
             f = app_friend(cid, m)
-            k = m['height'] / f.height
+            k = m['height'] * c.get('rider_scale', 1.0) / f.height
             fw, fh = f.width * k, f.height * k
             left = c['cx'] - m['eyeX'] * fw
             top = c['neckY'] - m['neckY'] * fh
@@ -398,7 +403,7 @@ def main():
         half = max(c['cx'] - x0, x1 - c['cx'])
         frame = (c['cx'] - half, int(y0), c['cx'] + half, int(y1))
 
-        specs[kind] = dict(w=W, h=H, cx=c['cx'], neckY=c['neckY'], frame=frame,
+        specs[kind] = dict(w=W, h=H, cx=c['cx'], neckY=c['neckY'], scale=c.get('rider_scale', 1.0), frame=frame,
                            front=c.get('front'), front_minus=c.get('front_minus'), clip=c.get('clip'),
                            glass=has_glass, body='body' in layers, trim='trim' in layers,
                            r=r, rows=rows, area=area)
@@ -450,6 +455,8 @@ def write_dart(specs, riders):
         L.append(f"    height: {num(s['h'])},")
         L.append(f"    seatX: {num(s['cx'])},")
         L.append(f"    neckY: {num(s['neckY'])},")
+        if s['scale'] != 1.0:
+            L.append(f"    riderScale: {num(s['scale'])},")
         L.append('    frame: (%s),' % ', '.join(num(v) for v in s['frame']))
         L.append(f"    front: {dshapes(s['front'])},")
         if s['front_minus']:

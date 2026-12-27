@@ -480,7 +480,7 @@ class SaveData {
   // 예전 그림 칸(300 x 200)에서 새 탈것 그림 크기로 바뀐다. 예전 차체 상자([_oldStickerBox]) 안의
   // 상대 위치를 새 스티커 자리 상자로 옮기고, 붙일 수 없는 곳이면 가장 가까운 칸으로 옮긴다.
   // 없어진 탈것(자전거·킥보드)의 스티커는 옮겨 갈 탈것(기차·열기구) 기준으로 옮긴다.
-  // 탱크 스티커는 소방차(v16에서 이름이 바뀜) 기준으로 옮긴다 (지금 소방차 그림 = 예전 탱크 그림).
+  // 탱크 스티커는 탱크 그림(v13~v15, [_tankArt]) 기준으로 옮겨 두고, v16 단계에서 소방차 그림으로 다시 옮긴다.
   static SaveJson _v12to13(SaveJson json) {
     final stickers = json['stickers'];
     if (stickers is! Map) return json;
@@ -496,7 +496,10 @@ class SaveData {
         out[key] = list;
         continue;
       }
-      out[key] = [for (final j in list) movedSticker(v.kind, j)];
+      out[key] = [
+        for (final j in list)
+          key == 'tank' ? _oldToTankSticker(j) : movedSticker(v.kind, j),
+      ];
     }
     return {...json, 'stickers': out};
   }
@@ -527,8 +530,84 @@ class SaveData {
   // 타는 탈것, 탱크용으로 산 색('paint_x@tank' → 'paint_x@firetruck'), 칠한 색, 붙인 스티커를 그대로 옮기고,
   // 탱크의 처음 색(초록, 공짜)은 소방차의 처음 색(빨강)과 달라서 소방차용 초록을 선물한다.
   // 기기 공통 값(DeviceSettings)처럼 탈것 항목이 없는 저장값은 그대로다.
-  static SaveJson _v15to16(SaveJson json) =>
-      _moveVehicles(json, Vehicles.renamed);
+  // 탱크 스티커(탱크 그림 기준 비율)는 탱크 그림의 스티커 자리 안 상대 위치를 소방차 그림의 스티커 자리로 옮긴다
+  // (2026-12-27 네모난 소방차 그림). 붙일 수 없는 곳이면 가장 가까운 칸으로.
+  static SaveJson _v15to16(SaveJson json) {
+    final stickers = json['stickers'];
+    if (stickers is Map && stickers['tank'] is List) {
+      json = {
+        ...json,
+        'stickers': {
+          ...stickers,
+          'tank': [
+            for (final j in stickers['tank'] as List) tankToFiretruckSticker(j),
+          ],
+        },
+      };
+    }
+    return _moveVehicles(json, Vehicles.renamed);
+  }
+
+  /// 탱크 그림(폭, 높이)과 그 그림에서 스티커 가운데를 놓을 수 있던 상자 (왼, 위, 오른, 아래).
+  /// 탱크가 소방차로 바뀌기 전(저장 v13~v15) 탱크 스티커 비율의 기준
+  static const (double, double, (double, double, double, double)) _tankArt = (
+    463,
+    434,
+    (27, 115, 437, 325),
+  );
+
+  /// 스티커 한 장(JSON)의 [box] 안 상대 위치 (0~1), 그림 크기 [w] x [h] 기준. 모양이 이상하면 null
+  static (double, double)? _uvIn(
+    Object? j,
+    (double, double, double, double) box,
+    double w,
+    double h,
+  ) {
+    if (j is! Map) return null;
+    final x = j['x'], y = j['y'];
+    if (x is! num || y is! num) return null;
+    final (l, t, r, b) = box;
+    return (
+      ((x * w - l) / (r - l)).clamp(0.0, 1.0),
+      ((y * h - t) / (b - t)).clamp(0.0, 1.0),
+    );
+  }
+
+  /// 스티커 한 장을 [kind] 그림의 스티커 자리 상자 안 상대 위치 [uv]로 (붙일 수 있는 가장 가까운 곳)
+  static Map<Object?, Object?> _intoArea(
+    VehicleKind kind,
+    Map<Object?, Object?> j,
+    (double, double) uv,
+  ) {
+    final (u, w) = uv;
+    final spec = VehicleArt.spec(kind);
+    final area = spec.stickerAreaRect;
+    final p = spec.snap(
+      Offset(area.left + u * area.width, area.top + w * area.height),
+    );
+    final q = spec.toRatio(p);
+    return {...j, 'x': q.dx.clamp(0.0, 1.0), 'y': q.dy.clamp(0.0, 1.0)};
+  }
+
+  /// 예전 그림(300 x 200 칸)의 탱크 스티커 → 탱크 그림 기준 비율 (v12 → 13)
+  static Object? _oldToTankSticker(Object? j) {
+    final uv = _uvIn(j, _oldStickerBox[VehicleKind.firetruck]!, 300, 200);
+    if (uv == null) return j;
+    final (tw, th, (l, t, r, b)) = _tankArt;
+    final (u, w) = uv;
+    return {
+      ...j as Map,
+      'x': (l + u * (r - l)) / tw,
+      'y': (t + w * (b - t)) / th,
+    };
+  }
+
+  /// 탱크 그림 기준 스티커 → 소방차 그림의 스티커 자리 (v15 → 16)
+  static Object? tankToFiretruckSticker(Object? j) {
+    final (tw, th, box) = _tankArt;
+    final uv = _uvIn(j, box, tw, th);
+    return uv == null ? j : _intoArea(VehicleKind.firetruck, j as Map, uv);
+  }
 
   /// 예전 그림(300 x 200 칸)에서 스티커를 붙일 수 있던 차체 상자 (왼, 위, 오른, 아래)
   static const Map<VehicleKind, (double, double, double, double)>
@@ -544,19 +623,8 @@ class SaveData {
 
   /// 예전 스티커 한 장(JSON)을 새 그림 기준 자리로. 모양이 이상한 값은 그대로 둔다 (읽을 때 버려진다).
   static Object? movedSticker(VehicleKind kind, Object? j) {
-    if (j is! Map) return j;
-    final x = j['x'], y = j['y'];
-    if (x is! num || y is! num) return j;
-    final (l, t, r, b) = _oldStickerBox[kind]!;
-    final u = ((x * 300 - l) / (r - l)).clamp(0.0, 1.0);
-    final w = ((y * 200 - t) / (b - t)).clamp(0.0, 1.0);
-    final spec = VehicleArt.spec(kind);
-    final area = spec.stickerAreaRect;
-    final p = spec.snap(
-      Offset(area.left + u * area.width, area.top + w * area.height),
-    );
-    final q = spec.toRatio(p);
-    return {...j, 'x': q.dx.clamp(0.0, 1.0), 'y': q.dy.clamp(0.0, 1.0)};
+    final uv = _uvIn(j, _oldStickerBox[kind]!, 300, 200);
+    return uv == null ? j : _intoArea(kind, j as Map, uv);
   }
 
   /// 없어진 탈것을 [Vehicles.retired]의 새 탈것으로 옮긴다 (매번 도는 정리 단계).

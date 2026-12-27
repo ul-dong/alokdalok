@@ -153,6 +153,7 @@ class VehicleArtSpec {
     required this.height,
     required this.seatX,
     required this.neckY,
+    this.riderScale = 1.0,
     required this.frame,
     required this.front,
     this.frontMinus = const [],
@@ -172,6 +173,9 @@ class VehicleArtSpec {
 
   /// 친구 목이 오는 y
   final double neckY;
+
+  /// 친구 크기 배율 (창이 작은 탈것은 친구를 조금 작게: 소방차). 목 자리·눈 가운데는 그대로
+  final double riderScale;
 
   /// 탈것 + 어느 친구가 타도 다 담기는 상자 (왼, 위, 오른, 아래). 가로 가운데 = [seatX]
   final (double, double, double, double) frame;
@@ -271,7 +275,8 @@ class RiderSpec {
 
   /// 친구 그림([imageSize])을 [vehicle]에 태울 때의 자리 (탈것 그림 px)
   Rect rectOn(VehicleArtSpec vehicle, Size imageSize) {
-    final h = height, w = height * imageSize.width / imageSize.height;
+    final h = height * vehicle.riderScale;
+    final w = h * imageSize.width / imageSize.height;
     return Rect.fromLTWH(
       vehicle.seatX - eyeX * w,
       vehicle.neckY - neckY * h,
