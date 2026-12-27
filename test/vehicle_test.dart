@@ -90,7 +90,7 @@ Map<String, Object?> oldSave(int version) => {
 
 void main() {
   group('탈것 7종과 가격', () {
-    test('열기구 20 · 기차 25 · 자동차 40 · 오토바이 40 · 탱크 50 · 비행기 50 · 우주선 50', () {
+    test('열기구 20 · 기차 25 · 자동차 40 · 오토바이 40 · 소방차 50 · 비행기 50 · 우주선 50', () {
       expect(
         {for (final v in Vehicles.all) v.name: v.price},
         {
@@ -98,7 +98,7 @@ void main() {
           '기차': 25,
           '자동차': 40,
           '오토바이': 40,
-          '탱크': 50,
+          '소방차': 50,
           '비행기': 50,
           '우주선': 50,
         },
@@ -108,7 +108,7 @@ void main() {
         'train',
         'car',
         'motorcycle',
-        'tank',
+        'firetruck',
         'airplane',
         'rocket',
       ]);
@@ -119,6 +119,13 @@ void main() {
         expect(Vehicles.exists(old), isFalse, reason: old);
         expect(Vehicles.exists(Vehicles.retired[old]!.$1), isTrue);
       }
+      // 탱크는 소방차로 바꿨다 (2026-12-27)
+      expect(Vehicles.exists('tank'), isFalse);
+      for (final e in Vehicles.renamed.entries) {
+        expect(Vehicles.exists(e.key), isFalse, reason: e.key);
+        expect(Vehicles.exists(e.value.$1), isTrue, reason: e.value.$1);
+      }
+      expect(Vehicles.byId('firetruck')!.defaultPaint, 'paint_red');
     });
 
     test('스티커 10종 × 원색 6가지, 색칠은 한 색 10코인', () {
@@ -630,6 +637,110 @@ void main() {
         StickerTap.outside,
         reason: '안 산 탈것',
       );
+    });
+  });
+
+  group('저장값 옮기기 (탱크 → 소방차, 버전 15 → 16)', () {
+    Map<String, Object?> tankSave() => {
+      'version': 15,
+      'coins': 7,
+      'owned': [
+        'car',
+        'tank',
+        'paint_pink@tank',
+        'paint_blue@car',
+        'tank_fire', // 탈것과 상관없는 예전 물건 id
+      ],
+      'ride': 'tank',
+      'paints': {'tank': 'paint_pink', 'car': 'paint_blue'},
+      'stickers': {
+        'tank': [
+          {'k': 'star', 'c': 0xFFFFCC00, 'x': .4, 'y': .5},
+          {'k': 'heart', 'c': 0xFFE8352B, 'x': .6, 'y': .55},
+        ],
+        'car': [
+          {'k': 'moon', 'c': 0xFF1E6FE0, 'x': .5, 'y': .6},
+        ],
+      },
+    };
+
+    test('탱크를 산 아이는 소방차를 가진다: 산 색, 칠한 색, 스티커, 타는 탈것 그대로', () {
+      final m = SaveData.migrate(tankSave());
+      expect(m['version'], 16);
+      expect(m['owned'], [
+        'car',
+        'firetruck',
+        'paint_green@firetruck', // 탱크의 공짜 색(초록)은 소방차용으로 선물
+        'paint_pink@firetruck',
+        'paint_blue@car',
+        'tank_fire',
+      ]);
+      expect(m['ride'], 'firetruck');
+      expect(m['paints'], {'car': 'paint_blue', 'firetruck': 'paint_pink'});
+      final st = m['stickers'] as Map;
+      expect(st.keys.toSet(), {'car', 'firetruck'});
+      expect(st['firetruck'], (tankSave()['stickers'] as Map)['tank']);
+
+      final d = SaveData.fromJson(m);
+      expect(d.ownsVehicle('firetruck'), isTrue);
+      expect(d.owned.contains('tank'), isFalse);
+      expect(d.ride, 'firetruck');
+      expect(d.paints['firetruck'], 'paint_pink');
+      expect(d.canPaint('firetruck', 'paint_pink'), isTrue);
+      expect(d.canPaint('firetruck', 'paint_green'), isTrue);
+      expect(d.canPaint('firetruck', 'paint_red'), isTrue, reason: '처음 색');
+      expect(d.stickers['firetruck']!.map((s) => s.kind), [
+        StickerKind.star,
+        StickerKind.heart,
+      ]);
+      expect(d.stickers['firetruck']!.first.x, .4);
+      expect(d.paints['car'], 'paint_blue');
+      expect(d.stickers['car']!.single.kind, StickerKind.moon);
+      expect(d.coins, 7, reason: '코인은 그대로');
+    });
+
+    test('초록(탱크 처음 색)을 칠해 두었으면 소방차도 초록', () {
+      final d = SaveData.decode(
+        jsonEncode({
+          'version': 15,
+          'owned': ['tank'],
+          'paints': {'tank': 'paint_green'},
+        }),
+      );
+      expect(d.ownsVehicle('firetruck'), isTrue);
+      expect(d.paints['firetruck'], 'paint_green');
+      expect(d.canPaint('firetruck', 'paint_green'), isTrue);
+    });
+
+    test('탱크가 없는 저장값과 기기 공통 값은 그대로', () {
+      final plain = <String, Object?>{
+        'version': 15,
+        'owned': ['car', 'tank_fire'],
+        'ride': 'car',
+        'paints': {'car': 'paint_red'},
+        'stickers': <String, Object?>{},
+      };
+      expect(
+        jsonEncode(SaveData.migrate(Map.of(plain))),
+        jsonEncode({...plain, 'version': 16}),
+      );
+      final device = <String, Object?>{'version': 15, 'language': 'ko'};
+      expect(SaveData.migrate(Map.of(device)), {
+        'version': 16,
+        'language': 'ko',
+      });
+    });
+
+    test('ALOK1- 백업 글자(v15)로 복구할 때도 소방차로 옮긴다', () {
+      final body = base64Url
+          .encode(utf8.encode(jsonEncode(tankSave())))
+          .replaceAll('=', '');
+      final text = '${BackupCode.prefix}$body-${BackupCode.checksum(body)}';
+      final d = BackupCode.decode(text).data!;
+      expect(d.ownsVehicle('firetruck'), isTrue);
+      expect(d.ride, 'firetruck');
+      expect(d.paints['firetruck'], 'paint_pink');
+      expect(d.stickers['firetruck']!.length, 2);
     });
   });
 

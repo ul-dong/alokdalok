@@ -148,7 +148,7 @@ const Map<VehicleKind, VehicleArtSpec> vehicleArtSpecs = {
       '....................................',
     ],
   ),
-  VehicleKind.tank: VehicleArtSpec(
+  VehicleKind.firetruck: VehicleArtSpec(
     width: 463.0,
     height: 434.0,
     seatX: 232.0,

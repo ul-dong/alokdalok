@@ -83,7 +83,7 @@ class SaveData {
        sizeStageCleared = sizeStageCleared ?? {},
        matchStageCleared = matchStageCleared ?? {};
 
-  static const int currentVersion = 15;
+  static const int currentVersion = 16;
 
   String nickname;
 
@@ -366,6 +366,7 @@ class SaveData {
     _v12to13,
     _v13to14,
     _v14to15,
+    _v15to16,
   ];
 
   /// 매번 도는 정리 단계 (버전과 무관, 멱등)
@@ -479,13 +480,16 @@ class SaveData {
   // 예전 그림 칸(300 x 200)에서 새 탈것 그림 크기로 바뀐다. 예전 차체 상자([_oldStickerBox]) 안의
   // 상대 위치를 새 스티커 자리 상자로 옮기고, 붙일 수 없는 곳이면 가장 가까운 칸으로 옮긴다.
   // 없어진 탈것(자전거·킥보드)의 스티커는 옮겨 갈 탈것(기차·열기구) 기준으로 옮긴다.
+  // 탱크 스티커는 소방차(v16에서 이름이 바뀜) 기준으로 옮긴다 (지금 소방차 그림 = 예전 탱크 그림).
   static SaveJson _v12to13(SaveJson json) {
     final stickers = json['stickers'];
     if (stickers is! Map) return json;
     final out = <Object?, Object?>{};
     for (final e in stickers.entries) {
       final key = e.key;
-      final id = key is String ? (Vehicles.retired[key]?.$1 ?? key) : null;
+      final id = key is String
+          ? (Vehicles.retired[key]?.$1 ?? Vehicles.renamed[key]?.$1 ?? key)
+          : null;
       final v = id == null ? null : Vehicles.byId(id);
       final list = e.value;
       if (v == null || list is! List) {
@@ -519,12 +523,19 @@ class SaveData {
     return {...json, 'setupDone': done};
   }
 
+  // 버전 15: 탱크를 소방차로 바꿨다(2026-12-27, [Vehicles.renamed]). 탱크를 산 아이는 소방차를 가진다:
+  // 타는 탈것, 탱크용으로 산 색('paint_x@tank' → 'paint_x@firetruck'), 칠한 색, 붙인 스티커를 그대로 옮기고,
+  // 탱크의 처음 색(초록, 공짜)은 소방차의 처음 색(빨강)과 달라서 소방차용 초록을 선물한다.
+  // 기기 공통 값(DeviceSettings)처럼 탈것 항목이 없는 저장값은 그대로다.
+  static SaveJson _v15to16(SaveJson json) =>
+      _moveVehicles(json, Vehicles.renamed);
+
   /// 예전 그림(300 x 200 칸)에서 스티커를 붙일 수 있던 차체 상자 (왼, 위, 오른, 아래)
   static const Map<VehicleKind, (double, double, double, double)>
   _oldStickerBox = {
     VehicleKind.car: (28, 98, 278, 162),
     VehicleKind.rocket: (44, 74, 290, 162),
-    VehicleKind.tank: (34, 76, 272, 144),
+    VehicleKind.firetruck: (34, 76, 272, 144),
     VehicleKind.motorcycle: (92, 96, 224, 150),
     VehicleKind.train: (30, 92, 264, 150),
     VehicleKind.balloon: (66, 0, 234, 88),
@@ -548,11 +559,27 @@ class SaveData {
     return {...j, 'x': q.dx.clamp(0.0, 1.0), 'y': q.dy.clamp(0.0, 1.0)};
   }
 
-  /// 없어진 탈것을 [Vehicles.retired]의 새 탈것으로 옮긴다: 가진 탈것, 타는 탈것,
+  /// 없어진 탈것을 [Vehicles.retired]의 새 탈것으로 옮긴다 (매번 도는 정리 단계).
+  static SaveJson _moveRetiredVehicles(SaveJson json) =>
+      _moveVehicles(json, Vehicles.retired);
+
+  /// 탈것을 [moves]의 새 탈것으로 옮긴다: 가진 탈것, 타는 탈것,
   /// 붙인 스티커(새 탈것에 이미 있으면 합침), 칠한 색, 그 탈것용으로 산 색('paint_x@bicycle').
-  /// 없어진 탈것의 처음 색(공짜)을 칠해 두었는데 새 탈것의 처음 색과 다르면 그 색을 선물한다.
-  static SaveJson _moveRetiredVehicles(SaveJson json) {
-    String? moved(Object? id) => id is String ? Vehicles.retired[id]?.$1 : null;
+  /// 예전 탈것의 처음 색(공짜)이 새 탈것의 처음 색과 다르면, 예전 탈것을 가졌거나 그 색을
+  /// 칠해 두었을 때 새 탈것용으로 그 색을 선물한다 (가졌던 색을 잃지 않게).
+  static SaveJson _moveVehicles(
+    SaveJson json,
+    Map<String, (String to, String freePaint)> moves,
+  ) {
+    String? moved(Object? id) => id is String ? moves[id]?.$1 : null;
+    // 예전 탈것의 공짜 색이 새 탈것에서는 공짜가 아니면 그 색 이름('paint_green@firetruck')
+    String? giftKey(String from) {
+      final (to, free) = moves[from]!;
+      final target = Vehicles.byId(to);
+      if (target == null || target.defaultPaint == free) return null;
+      return Vehicles.paintKey(to, free);
+    }
+
     // 'paint_red@bicycle' → 'paint_red@train'
     String? movedPaintKey(String key) {
       final i = key.indexOf('@');
@@ -572,6 +599,8 @@ class SaveData {
         if (to != null) changed = true;
         final v = to ?? id;
         if (!newOwned.contains(v)) newOwned.add(v);
+        final gift = moved(id) == null ? null : giftKey(id as String);
+        if (gift != null && !newOwned.contains(gift)) newOwned.add(gift);
       }
     }
 
@@ -588,14 +617,9 @@ class SaveData {
         changed = true;
         final paint = e.value;
         newPaints.putIfAbsent(to, () => paint);
-        final free = Vehicles.retired[e.key]!.$2;
-        final target = Vehicles.byId(to);
-        if (paint == free &&
-            target != null &&
-            target.defaultPaint != free &&
-            owned is List) {
-          final key = Vehicles.paintKey(to, free);
-          if (!newOwned.contains(key)) newOwned.add(key);
+        final gift = giftKey(e.key as String);
+        if (paint == moves[e.key]!.$2 && gift != null && owned is List) {
+          if (!newOwned.contains(gift)) newOwned.add(gift);
         }
       }
       out['paints'] = newPaints;

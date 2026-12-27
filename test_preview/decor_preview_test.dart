@@ -187,7 +187,7 @@ void main() {
                 'train',
                 'rocket',
                 'airplane',
-                'tank',
+                'firetruck',
                 'motorcycle',
               ])
                 Padding(

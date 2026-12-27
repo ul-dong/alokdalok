@@ -245,7 +245,7 @@ class EnglishPhrases extends Phrases {
     'train' => 'Train',
     'car' => 'Car',
     'motorcycle' => 'Motorcycle',
-    'tank' => 'Tank',
+    'firetruck' => 'Fire truck',
     'airplane' => 'Airplane',
     'rocket' => 'Rocket',
     _ => v.id,

@@ -373,8 +373,6 @@
 "Car": "v0376.mp3",
 "Motorcycle": "v0377.mp3",
 "Motorcycle!": "v0378.mp3",
-"Tank": "v0379.mp3",
-"Tank!": "v0380.mp3",
 "Airplane": "v0381.mp3",
 "Airplane!": "v0382.mp3",
 "Rocket": "v0383.mp3",
@@ -1246,5 +1244,7 @@
 "Sneakers!": "v1250.mp3",
 "Fish": "v1251.mp3",
 "Umbrella": "v1252.mp3",
-"Umbrella!": "v1253.mp3"
+"Umbrella!": "v1253.mp3",
+"Fire truck": "v1254.mp3",
+"Fire truck!": "v1255.mp3"
 }

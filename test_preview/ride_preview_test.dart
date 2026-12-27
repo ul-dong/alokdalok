@@ -14,7 +14,7 @@ const _order = [
   VehicleKind.train,
   VehicleKind.car,
   VehicleKind.motorcycle,
-  VehicleKind.tank,
+  VehicleKind.firetruck,
   VehicleKind.rocket,
   VehicleKind.airplane,
 ];

@@ -427,7 +427,7 @@ void main() {
       for (var i = 0; i < 30; i++) {
         await s.rewardCorrect(firstTry: true);
       }
-      await s.buyVehicle('tank');
+      await s.buyVehicle('firetruck');
       await t.pumpWidget(wrap(s, const GarageScreen()));
       await settle(t);
       await t.tap(pressable('색칠'));
@@ -438,11 +438,11 @@ void main() {
       await settle(t, 400);
       await t.tap(pressable('네'));
       await settle(t, 400);
-      expect(s.paintOf('tank').id, 'paint_purple');
+      expect(s.paintOf('firetruck').id, 'paint_purple');
       expect(s.coins, coins - 10);
-      await t.tap(pressable('초록색')); // 기본 색은 공짜
+      await t.tap(pressable('빨간색')); // 기본 색은 공짜
       await settle(t, 300);
-      expect(s.paintOf('tank').id, 'paint_green');
+      expect(s.paintOf('firetruck').id, 'paint_red');
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });

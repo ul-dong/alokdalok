@@ -43,7 +43,7 @@ DART = os.path.join(REPO, 'lib', 'vehicle', 'vehicle_art_data.dart')
 R = json.load(open(os.path.join(REPO, 'tool', 'vehicle', 'ride.json')))
 
 # lib/data/vehicles.dart 의 VehicleKind 순서
-KINDS = ['car', 'rocket', 'tank', 'motorcycle', 'train', 'balloon', 'airplane']
+KINDS = ['car', 'rocket', 'firetruck', 'motorcycle', 'train', 'balloon', 'airplane']
 # lib/character/zodiac.dart 의 Zodiac 순서
 IDS = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep', 'monkey', 'rooster', 'dog', 'pig',
        'trex', 'triceratops', 'stegosaurus', 'brachiosaurus', 'ankylosaurus', 'pteranodon', 'parasaurolophus',
@@ -104,7 +104,8 @@ CLUSTERS = {
     'motorcycle': {
         'body': dict(hue=(0.52, 0.66), s=(0.15, 1), v=(0.40, 1)),
     },
-    'tank': {
+    # 소방차: 지금 값은 예전 탱크 그림(초록 차체)에 맞춘 것. 소방차 원본 그림이 오면 다시 맞춘다.
+    'firetruck': {
         'body': dict(hue=(0.16, 0.30), s=(0.20, 1), v=(0.42, 1)),
         'trim': dict(hue=(0.11, 0.16), s=(0.40, 1), v=(0.80, 1), keep=[(0, 230, 463, 330)]),
     },
@@ -125,11 +126,11 @@ CLUSTERS = {
         'trim': dict(hue=(0.95, 0.03), s=(0.40, 1), v=(0.55, 1), keep=[(0, 0, 284, 340)]),
     },
 }
-# 스티커를 붙이는 곳 = 이 덩어리들 (자동차 포인트는 범퍼라 빼고, 열기구·비행기·탱크는 줄무늬까지)
-STICKER_FROM = {'car': ['body'], 'motorcycle': ['body'], 'tank': ['body', 'trim'], 'train': ['body'],
+# 스티커를 붙이는 곳 = 이 덩어리들 (자동차 포인트는 범퍼라 빼고, 열기구·비행기·소방차는 줄무늬까지)
+STICKER_FROM = {'car': ['body'], 'motorcycle': ['body'], 'firetruck': ['body', 'trim'], 'train': ['body'],
                 'balloon': ['body', 'trim'], 'airplane': ['body', 'trim'], 'rocket': ['body']}
 # 스티커 반지름 (탈것 그림 px). 자리 넓이에 맞춤
-STICKER_R = {'car': 26, 'rocket': 20, 'tank': 24, 'motorcycle': 18, 'train': 22, 'balloon': 26, 'airplane': 24}
+STICKER_R = {'car': 26, 'rocket': 20, 'firetruck': 24, 'motorcycle': 18, 'train': 22, 'balloon': 26, 'airplane': 24}
 GRID = 8  # 스티커 놓는 칸 크기 (탈것 그림 px)
 
 

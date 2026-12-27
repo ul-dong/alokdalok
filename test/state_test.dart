@@ -495,7 +495,11 @@ void main() {
         isTrue,
         reason: '기본 색으로 되돌리기',
       );
-      expect(await s.setPaint('tank', 'paint_blue'), isFalse, reason: '안 산 탈것');
+      expect(
+        await s.setPaint('firetruck', 'paint_blue'),
+        isFalse,
+        reason: '안 산 탈것',
+      );
     });
 
     test('코인이 모자라면 색을 살 수 없다', () async {
@@ -530,12 +534,12 @@ void main() {
       for (var i = 0; i < 40; i++) {
         await a.rewardCorrect(firstTry: true);
       }
-      await a.buyVehicle('tank');
-      await a.buyPaint('tank', 'paint_pink');
-      await a.setPaint('tank', 'paint_pink');
+      await a.buyVehicle('firetruck');
+      await a.buyPaint('firetruck', 'paint_pink');
+      await a.setPaint('firetruck', 'paint_pink');
       final b = await fresh(PrefsStorage());
-      expect(b.paintOf('tank').id, 'paint_pink');
-      expect(b.ownsPaint('tank', 'paint_pink'), isTrue);
+      expect(b.paintOf('firetruck').id, 'paint_pink');
+      expect(b.ownsPaint('firetruck', 'paint_pink'), isTrue);
     });
 
     test('버전 3의 색깔별 탈것은 종류별 탈것 + 색으로 바뀌고, 겹친 탈것은 코인으로 돌려준다', () {
@@ -560,12 +564,7 @@ void main() {
           },
         }),
       );
-      expect(d.owned, {
-        'car',
-        'rocket',
-        'paint_blue',
-        'paint_purple',
-      });
+      expect(d.owned, {'car', 'rocket', 'paint_blue', 'paint_purple'});
       expect(d.ride, 'car');
       expect(d.paints['car'], 'paint_blue', reason: '타고 있던 파란 차의 색');
       expect(d.paints['rocket'], 'paint_purple');

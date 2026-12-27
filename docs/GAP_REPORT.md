@@ -83,7 +83,7 @@
 
 | 사양 | 상태 | 메모 |
 |---|---|---|
-| 열기구 20 · 기차 25 · 자동차 40 · 오토바이 40 · 탱크 50 · 비행기 50 · 우주선 50 | 있음 | `data/vehicles.dart` 7종. 그림은 제미나이 v3 그림 파일 (`assets/vehicles`, `vehicle/vehicle_art.dart`) |
+| 열기구 20 · 기차 25 · 자동차 40 · 오토바이 40 · 소방차 50 · 비행기 50 · 우주선 50 | 있음 | `data/vehicles.dart` 7종. 소방차 그림은 아직 임시로 예전 탱크 그림(`assets/vehicles/firetruck*.webp`), 제미나이 소방차 그림이 오면 `tool/make_vehicle_assets.py`로 바꾼다(칠하기 층 색 범위도 다시 맞춤). 그림은 제미나이 v3 그림 파일 (`assets/vehicles`, `vehicle/vehicle_art.dart`) |
 | 자전거·킥보드 → 기차·열기구 저장 마이그레이션 (스티커·색 옮김) | 있음 | `SaveData.migrate` 끝에서 버전과 상관없이 `Vehicles.retired`에 있는 id를 옮김 (가진 탈것·타는 탈것·스티커·칠한 색·산 색). 여러 번 돌려도 같음. 버전 번호는 그대로 |
 | 고르고 "탑승!" 눌러야 탄다 | 있음 | 내 친구·상점·꾸미기 모두 고르기(이름 말하기) → "탑승!". 사도 바로 타지 않음 (`buyVehicle`) |
 | 타면 친구가 앉음 (정면, 2026-12-24 바뀜) | 있음 | `vehicle/vehicle_painter.dart`: 머리 폭 맞춤 + 두 눈 가운데를 자리 가운데에 (`riderSpecs`). 24마리 × 7종 |
@@ -445,7 +445,7 @@
 | B6 상점 탭 | 있음 | 높이 76, 탈것·친구 그림 아이콘 + 28px 글자, 고른 탭 강조색 |
 | B6 칸 그림 | 있음 | 탈것 칸은 `VehiclePainter(fit: true)`로 칸에 꽉 차게(폭 약 80%). 상태 띠 바탕은 한 색, 상태는 띠 안 그림으로 |
 | B6 내 캐릭터 빈 화면 | 있음 | 바닥의 빈 옷걸이대(`HangerStandPainter`) + 바로 아래 강조색 "상점 가기" |
-| B6 탱크 | 결정 대기 | 소방차·버스로 바꿀지 사용자에게 물어봄 (그림 파일·탈것 id·저장 자료 영향이 있어 이번에는 안 바꿈) |
+| B6 탱크 → 소방차 | 부분 (2026-12-27) | id `firetruck`, 이름 소방차/Fire truck, 처음 색 빨강, 값 50. 저장 v16(`_v15to16`)이 탱크·탱크용 색·칠한 색·스티커·타는 탈것을 소방차로 옮기고 초록을 선물. 새 녹음 ko v1379 · en v1254·v1255 (예전 v0368 · v0379·v0380 지움). 그림은 임시로 탱크 그림 — 소방차 그림 대기 |
 | 부모님 화면 | 부분 | 설정·백업 등은 공통 위젯으로 바꿨지만 내부 목록 글자 일부는 예전 크기(부모님 보조 14px) |
 
 검증: `flutter test` **1266개 전부 통과** (전 1252개, `test/design_system_test.dart` 14개 추가), `flutter analyze` **0건**, `flutter test test_preview --update-goldens` 통과 (`shots/design_<home·playground·playground2·number·hangul·shop·shop_decor·character·character_empty>_<1024·740>.png`). 전후 비교: `~/alokdev/design_mock/디자인정리_전후.png`.

@@ -3,7 +3,15 @@ import 'dart:ui';
 import '../l10n/phrases.dart';
 
 /// 탈것 종류. 그림은 이미지 에셋 (lib/vehicle/vehicle_art.dart, assets/vehicles)
-enum VehicleKind { car, rocket, tank, motorcycle, train, balloon, airplane }
+enum VehicleKind {
+  car,
+  rocket,
+  firetruck,
+  motorcycle,
+  train,
+  balloon,
+  airplane,
+}
 
 /// 탈것 한 종류. 종류마다 한 대씩 있고, 색은 [VehiclePaint]로 칠한다.
 class Vehicle {
@@ -137,11 +145,11 @@ class Vehicles {
       defaultPaint: 'paint_blue',
     ),
     Vehicle(
-      id: 'tank',
-      kind: VehicleKind.tank,
-      name: '탱크',
+      id: 'firetruck',
+      kind: VehicleKind.firetruck,
+      name: '소방차',
       price: 50,
-      defaultPaint: 'paint_green',
+      defaultPaint: 'paint_red',
     ),
     Vehicle(
       id: 'airplane',
@@ -243,6 +251,13 @@ class Vehicles {
   static const Map<String, (String to, String freePaint)> retired = {
     'bicycle': ('train', 'paint_yellow'),
     'kickboard': ('balloon', 'paint_pink'),
+  };
+
+  /// 이름(id)을 바꾼 탈것 → 새 탈것과, 예전 탈것의 처음 색(공짜였던 색).
+  /// 탱크를 소방차로 바꿨다(2026-12-27). 저장값은 저장 v16 단계(`SaveData` `_v15to16`)에서 옮긴다
+  /// (가진 탈것, 타는 탈것, 산 색, 칠한 색, 스티커).
+  static const Map<String, (String to, String freePaint)> renamed = {
+    'tank': ('firetruck', 'paint_green'),
   };
 
   /// 스티커 색 (아이가 고르기 쉬운 선명한 색 6가지)
