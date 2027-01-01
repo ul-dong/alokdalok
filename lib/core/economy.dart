@@ -21,8 +21,13 @@ class Economy {
   /// 처음 시작할 때 주는 코인 (바로 아이템 하나를 사 볼 수 있게)
   static const int startingCoins = 10;
 
-  /// 한 판의 문제 수 (약 30초~2분)
+  /// 한 판의 문제 수 (약 30초~2분). 4단계부터 (1~3단계는 [shortQuestionsPerSession])
   static const int questionsPerSession = 5;
+
+  /// 낮은 단계(1~[shortStageMax]단계)의 한 판 문제 수. 어린 아이가 "언제 끝나?" 하며
+  /// 지루해해서 줄였다 (2027-01-02 사용자 결정). 놀이별 문제 수는 `GameKind.questionsAt`.
+  static const int shortQuestionsPerSession = 3;
+  static const int shortStageMax = 3;
 
   /// 짝 맞추기 한 판의 카드 판 수 (한 판이 길어지지 않게 3장, 2026-10-22 결정)
   static const int matchQuestionsPerSession = 3;

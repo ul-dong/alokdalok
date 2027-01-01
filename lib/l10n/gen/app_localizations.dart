@@ -545,7 +545,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_note4.
   ///
   /// In ko, this message translates to:
-  /// **'한 판은 5문제(약 1~2분)입니다.'**
+  /// **'한 판은 1~3단계 3문제, 4단계부터 5문제(약 1~2분)입니다. 짝 맞추기는 3판입니다.'**
   String get settings_note4;
 
   /// No description provided for @settings_note5.

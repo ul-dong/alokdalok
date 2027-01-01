@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/economy.dart';
 import '../../data/stages.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/phrases.dart';
@@ -33,6 +32,9 @@ class ColorGameScreen extends StatefulWidget {
 class _ColorGameScreenState extends State<ColorGameScreen> {
   late final ColorStage stage = Stages.color[widget.stageId - 1];
   late final Season season = seasonForStage(widget.stageId);
+
+  /// 한 판의 문제 수 (1~3단계 3, 4단계부터 5)
+  late final int total = GameKind.color.questionsAt(widget.stageId);
   int _musicId = 0;
   late final AudioService _audio = AppScope.read(context).audio;
   late final Random rng = widget.random ?? Random();
@@ -79,9 +81,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
   /// 문제·발자국에서 이어 간다 ([GameState.rounds]). 맞히고 넘어가던 중이었으면 다음 문제부터.
   void _resume() {
     final saved = state.rounds.peek(GameKind.color, widget.stageId);
-    if (saved != null &&
-        saved.done < Economy.questionsPerSession &&
-        saved.round is ColorRound) {
+    if (saved != null && saved.done < total && saved.round is ColorRound) {
       round = saved.round as ColorRound;
       done = saved.done;
       sessionCoins = saved.coins;
@@ -184,7 +184,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
 
   Future<void> _next() async {
     if (!mounted) return;
-    if (done >= Economy.questionsPerSession) {
+    if (done >= total) {
       state.rounds.finish(GameKind.color, stage.id);
       final reward = await state.completeSession(GameKind.color, stage.id);
       state.audio.play(Sfx.fanfare);
@@ -195,6 +195,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
           coins: sessionCoins,
           stars: sessionStars,
           reward: reward,
+          total: total,
         );
         bubble = null;
       });
@@ -234,6 +235,7 @@ class _ColorGameScreenState extends State<ColorGameScreen> {
     return GameFrame(
       kind: GameKind.color,
       done: done,
+      total: total,
       cheer: cheer,
       bubble: bubble,
       result: summary,

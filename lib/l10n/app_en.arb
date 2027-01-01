@@ -74,7 +74,7 @@
   "settings_note1": "No sign-up, servers, ads, tracking, or real-money payments.",
   "settings_note2": "The nickname and progress are saved only on this device.",
   "settings_note3": "Coins are earned only by playing and spent only on dress-up items.",
-  "settings_note4": "One round is 5 questions (about 1-2 minutes).",
+  "settings_note4": "One round is 3 questions in stages 1-3 and 5 from stage 4 (about 1-2 minutes). Matching is 3 boards.",
   "settings_note5": "With Eye Guard on, the front camera image is checked only on this device and is never saved or sent.",
   "settings_note6": "The app's voice is AI-generated speech (Qwen3-TTS by Alibaba Qwen), not a real person's voice.",
   "settings_offlineReady": "You can play without the internet.",

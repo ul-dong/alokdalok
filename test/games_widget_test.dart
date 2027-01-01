@@ -180,7 +180,7 @@ void main() {
       await done(t);
     });
 
-    testWidgets('5문제를 끝내면 별·코인 결과, 다음 단계가 열린다', (t) async {
+    testWidgets('1단계 3문제를 끝내면 별·코인 결과, 다음 단계가 열린다', (t) async {
       await setSize(t, const Size(1280, 800));
       final s = await makeState();
       final mirror = Random(11);
@@ -190,7 +190,7 @@ void main() {
       await settle(t);
       final start = s.coins;
       ShapeQuestion? prev;
-      for (var i = 0; i < Economy.questionsPerSession; i++) {
+      for (var i = 0; i < Economy.shortQuestionsPerSession; i++) {
         final q = ShapeQuestion.generate(
           Stages.shape[0],
           mirror,
@@ -208,7 +208,7 @@ void main() {
       expect(
         s.coins,
         start +
-            Economy.correctFirstTry * Economy.questionsPerSession +
+            Economy.correctFirstTry * Economy.shortQuestionsPerSession +
             Economy.sessionComplete +
             Economy.firstPlayBonus +
             Economy.newStageBonus,
@@ -354,7 +354,7 @@ void main() {
       await done(t);
     });
 
-    testWidgets('5문제를 한 번에 맞히면 별 5개', (t) async {
+    testWidgets('1단계 3문제를 한 번에 맞히면 별 3개', (t) async {
       await setSize(t, const Size(568, 320));
       final s = await makeState();
       final mirror = Random(21);
@@ -364,7 +364,7 @@ void main() {
       await settle(t);
       final stars = s.stars;
       SizeQuestion? prev;
-      for (var i = 0; i < Economy.questionsPerSession; i++) {
+      for (var i = 0; i < Economy.shortQuestionsPerSession; i++) {
         final q = SizeQuestion.generate(Stages.size[0], mirror, previous: prev);
         prev = q;
         await tapTile(t, q.answerIndex);
@@ -373,16 +373,16 @@ void main() {
       await settle(t, 600);
       expect(t.takeException(), isNull);
       expect(find.text('또 하기'), findsOneWidget);
-      expect(s.stars, stars + Economy.questionsPerSession);
+      expect(s.stars, stars + Economy.shortQuestionsPerSession);
       expect(
         t
             .widgetList<StarIcon>(find.byType(StarIcon))
             .where((w) => w.size >= 44 && w.color == Palette.yellow)
             .length,
-        5,
-        reason: '다른 놀이는 그대로 5문제 = 별 5개',
+        3,
+        reason: '1~3단계는 3문제 = 별 3개',
       );
-      expect(t.widget<ProgressTrack>(find.byType(ProgressTrack)).total, 5);
+      expect(t.widget<ProgressTrack>(find.byType(ProgressTrack)).total, 3);
       expect(s.unlockedStage(GameKind.size), 2);
       await done(t);
     });

@@ -251,7 +251,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_note3 => '코인은 놀이로만 모으고, 꾸미기 아이템에만 씁니다.';
 
   @override
-  String get settings_note4 => '한 판은 5문제(약 1~2분)입니다.';
+  String get settings_note4 =>
+      '한 판은 1~3단계 3문제, 4단계부터 5문제(약 1~2분)입니다. 짝 맞추기는 3판입니다.';
 
   @override
   String get settings_note5 =>

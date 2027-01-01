@@ -40,7 +40,7 @@
 
 ## 2. 놀이 9종
 
-공통 규칙: 단계 5개(숫자 8개), 한 판 5문제(`Economy.questionsPerSession = 5` 있음, 짝 맞추기는 한 판 3장 `Economy.matchQuestionsPerSession = 3`), 목소리 문제 + "다시 듣기".
+공통 규칙: 단계 5개(숫자 8개), 한 판 1~3단계 3문제·4단계부터 5문제(`GameKind.questionsAt(stageId)`, `Economy.shortQuestionsPerSession = 3`·`shortStageMax = 3`·`questionsPerSession = 5`, 2027-01-02 사용자 결정, `test/short_rounds_test.dart`; 짝 맞추기는 모든 단계 한 판 3장 `Economy.matchQuestionsPerSession = 3`), 목소리 문제 + "다시 듣기".
 
 | 놀이 | 상태 | 현재 코드 / 메모 |
 |---|---|---|

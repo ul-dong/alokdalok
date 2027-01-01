@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../character/character_view.dart';
 import '../core/palette.dart';
 import '../character/zodiac.dart';
-import '../core/economy.dart';
 import '../data/game_kinds.dart';
 import '../games/common/scene_game.dart';
 import '../games/game_entry.dart';
@@ -146,9 +145,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenMusic {
                 child: _ContinueCard(
                   kind: last,
                   done: _roundDone(state, last),
-                  total: last == GameKind.match
-                      ? Economy.matchQuestionsPerSession
-                      : Economy.questionsPerSession,
+                  total: last.questionsAt(state.replayStage(last)),
                   // 누르면 말 없이 바로 들어간다 (놀이가 문제를 읽어 준다)
                   onTap: () => _replay(last),
                   onLongPress: () => state.audio.say(last.nameLine),

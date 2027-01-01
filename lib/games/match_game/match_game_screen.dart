@@ -49,7 +49,7 @@ class _MatchGameScreenState extends State<MatchGameScreen>
   }
 
   @override
-  int get questionCount => Economy.matchQuestionsPerSession;
+  int get questionCount => Economy.matchQuestionsPerSession; // 모든 단계 3판
 
   @override
   Widget nextStageScreen() => MatchGameScreen(stageId: stage.id + 1);

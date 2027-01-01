@@ -62,14 +62,14 @@ Future<void> close(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('발자국 돌: 5개, 맞힐 때마다 하나씩 찍히고 위 발자국 줄·아래 길은 없다', (t) async {
+  testWidgets('발자국 돌: 1단계 3개, 맞힐 때마다 하나씩 찍히고 위 발자국 줄·아래 길은 없다', (t) async {
     await setSize(t, const Size(844, 390));
     final s = await makeState();
     await t.pumpWidget(
       wrap(s, NumberGameScreen(stageId: 1, random: Random(5))),
     );
     await settle(t, 900);
-    expect(find.byType(TrackStop), findsNWidgets(5));
+    expect(find.byType(TrackStop), findsNWidgets(3));
     expect(litStones(t), 0);
     for (var k = 1; k <= 2; k++) {
       final q =

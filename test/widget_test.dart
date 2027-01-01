@@ -271,7 +271,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('숫자 놀이: 5문제를 끝내면 결과 화면과 완료 보상', (t) async {
+  testWidgets('숫자 놀이: 1단계 3문제를 끝내면 결과 화면과 완료 보상', (t) async {
     await setSize(t, const Size(844, 390));
     final s = await makeState();
     final rng = Random(5);
@@ -280,7 +280,7 @@ void main() {
     await settle(t);
     final start = s.coins;
     NumberQuestion? prev;
-    for (var i = 0; i < Economy.questionsPerSession; i++) {
+    for (var i = 0; i < Economy.shortQuestionsPerSession; i++) {
       final q = NumberQuestion.generate(
         Stages.number[0],
         mirror,
@@ -294,7 +294,7 @@ void main() {
     expect(find.text('또 하기'), findsOneWidget);
     final expectedCoins =
         start +
-        Economy.correctFirstTry * Economy.questionsPerSession +
+        Economy.correctFirstTry * Economy.shortQuestionsPerSession +
         Economy.sessionComplete +
         Economy.firstPlayBonus +
         Economy.newStageBonus;

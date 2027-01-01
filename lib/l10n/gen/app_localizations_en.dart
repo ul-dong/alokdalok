@@ -261,7 +261,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Coins are earned only by playing and spent only on dress-up items.';
 
   @override
-  String get settings_note4 => 'One round is 5 questions (about 1-2 minutes).';
+  String get settings_note4 =>
+      'One round is 3 questions in stages 1-3 and 5 from stage 4 (about 1-2 minutes). Matching is 3 boards.';
 
   @override
   String get settings_note5 =>

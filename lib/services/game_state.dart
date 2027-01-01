@@ -62,6 +62,14 @@ extension GameKindInfo on GameKind {
     GameKind.clock => Stages.clock.length,
     GameKind.money => Stages.money.length,
   };
+
+  /// 이 놀이 [stageId]단계의 한 판 문제 수: 1~3단계 3문제, 4단계부터 5문제,
+  /// 짝 맞추기는 모든 단계 3판 (2027-01-02 사용자 결정)
+  int questionsAt(int stageId) => this == GameKind.match
+      ? Economy.matchQuestionsPerSession
+      : stageId <= Economy.shortStageMax
+      ? Economy.shortQuestionsPerSession
+      : Economy.questionsPerSession;
 }
 
 /// 코인으로 사기 결과. [locked]: 1회 전체 해금이 있어야 살 수 있는 것 (코인으로는 열 수 없다).

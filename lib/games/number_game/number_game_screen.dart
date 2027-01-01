@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/economy.dart';
 import '../../core/palette.dart';
 import '../../data/game_kinds.dart';
 import '../../data/game_objects.dart';
@@ -52,6 +51,9 @@ class NumberGameScreen extends StatefulWidget {
 class _NumberGameScreenState extends State<NumberGameScreen> {
   late final NumberStage stage = Stages.number[widget.stageId - 1];
   late final Season season = seasonForStage(widget.stageId);
+
+  /// 한 판의 문제 수 (1~3단계 3, 4단계부터 5)
+  late final int total = GameKind.number.questionsAt(widget.stageId);
   int _musicId = 0;
   late final AudioService _audio = AppScope.read(context).audio;
   late final Random rng = widget.random ?? Random();
@@ -108,9 +110,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
   /// 문제·발자국에서 이어 간다 ([GameState.rounds]). 맞히고 넘어가던 중이었으면 다음 문제부터.
   void _resume() {
     final saved = state.rounds.peek(GameKind.number, widget.stageId);
-    if (saved != null &&
-        saved.done < Economy.questionsPerSession &&
-        saved.round is NumberRound) {
+    if (saved != null && saved.done < total && saved.round is NumberRound) {
       round = saved.round as NumberRound;
       done = saved.done;
       sessionCoins = saved.coins;
@@ -321,7 +321,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
 
   Future<void> _next() async {
     if (!mounted) return;
-    if (done >= Economy.questionsPerSession) {
+    if (done >= total) {
       state.rounds.finish(GameKind.number, stage.id);
       final reward = await state.completeSession(GameKind.number, stage.id);
       state.audio.play(Sfx.fanfare);
@@ -332,6 +332,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
           coins: sessionCoins,
           stars: sessionStars,
           reward: reward,
+          total: total,
         );
         _lowerBoard();
         bubble = null;
@@ -411,6 +412,7 @@ class _NumberGameScreenState extends State<NumberGameScreen> {
     return GameFrame(
       kind: GameKind.number,
       done: done,
+      total: total,
       cheer: cheer,
       bubble: bubble,
       result: summary,
