@@ -52,7 +52,10 @@ CameraController eyeCameraController(
 ///   센서 → CameraX → 플랫폼 채널 → Dart 복사를 거치지 않게 한다.
 /// - 창 사이에 [CameraController]는 살려 둔다([keepCamera], 재시작이 빠르고 표시등이 덜 깜빡인다).
 ///   false면 창마다 dispose 한다 (진단 칸에서 바꿔 실기기에서 비교).
-class _MlKitEyeSensor implements EyeSensor {
+///
+/// 멈춤 막기 (2027-01-02): 카메라 목록·준비·이미지 받기 시작에 시간 제한을 둔다. 넘으면 그 카메라를
+/// 놓고 오류로 끝내서 눈 지킴이가 잠시 뒤 새로 연다 ([EyeGuard]도 창 전체에 [EyeRules.windowTimeout]).
+class _MlKitEyeSensor implements EyeSensor, EyePermissionAsker {
   CameraController? _cam;
   CameraDescription? _desc;
   FaceDetector? _detector;
@@ -90,6 +93,14 @@ class _MlKitEyeSensor implements EyeSensor {
   /// 카메라가 이만큼 이어서 프레임을 안 주면 놓고 새로 연다
   static const _maxEmptyWindows = 2;
 
+  /// 카메라 목록 받기, 이미지 받기 시작을 이만큼만 기다린다
+  static const _listTimeout = Duration(seconds: 3);
+  static const _streamTimeout = Duration(seconds: 3);
+
+  /// 창을 열 때 카메라 준비([CameraController.initialize])를 이만큼만 기다린다.
+  /// 권한 묻기([askPermission])는 부모님이 권한 창에 답할 때까지 기다리므로 [EyeGuard]의 시간 제한만 쓴다.
+  static const _initTimeout = Duration(seconds: 5);
+
   /// 카메라를 놓는다 (다음 창에서 새로 연다). 얼굴 인식기는 살려 둔다.
   Future<void> _drop(CameraController cam) async {
     if (identical(_cam, cam)) _cam = null;
@@ -111,7 +122,10 @@ class _MlKitEyeSensor implements EyeSensor {
   }
 
   /// 카메라를 연다 (이미 열려 있으면 그대로). 그 사이에 꺼지면 null.
-  Future<CameraController?> _camera(int gen) async {
+  Future<CameraController?> _camera(
+    int gen, {
+    Duration? initTimeout = _initTimeout,
+  }) async {
     final open = _cam;
     if (open != null) {
       // 살려 둔 카메라가 고장 났으면(오류, 초기화 풀림) 놓고 새로 연다
@@ -121,14 +135,15 @@ class _MlKitEyeSensor implements EyeSensor {
     }
     CameraController? cam;
     try {
-      final cams = await availableCameras();
+      final cams = await availableCameras().timeout(_listTimeout);
       final front = cams.firstWhere(
         (c) => c.lensDirection == CameraLensDirection.front,
         orElse: () => throw EyeSensorDenied(L10n.current.eye_errNoFront),
       );
       if (gen != _gen) return null;
       cam = eyeCameraController(front, ios: Platform.isIOS);
-      await cam.initialize();
+      final init = cam.initialize();
+      await (initTimeout == null ? init : init.timeout(initTimeout));
       if (gen != _gen) {
         await cam.dispose();
         return null;
@@ -155,6 +170,13 @@ class _MlKitEyeSensor implements EyeSensor {
     }
   }
 
+  /// 카메라를 열어 본다 (처음이면 OS가 권한 창을 띄운다). 얼굴 인식은 하지 않는다.
+  /// 연 카메라는 [EyeGuard.requestAccess]가 [stop]으로 놓는다.
+  @override
+  Future<void> askPermission() async {
+    await _camera(_gen, initTimeout: null);
+  }
+
   @override
   Future<FaceReading?> sampleOnce({
     Duration budget = EyeRules.windowBudget,
@@ -173,11 +195,13 @@ class _MlKitEyeSensor implements EyeSensor {
         try {
           // 앞 창에서 스트림이 덜 닫혔으면 닫고 연다
           if (cam.value.isStreamingImages) await cam.stopImageStream();
-          await cam.startImageStream((image) {
-            frames++;
-            _countFrame();
-            onFrame(image);
-          });
+          await cam
+              .startImageStream((image) {
+                frames++;
+                _countFrame();
+                onFrame(image);
+              })
+              .timeout(_streamTimeout);
         } catch (e) {
           broken = true;
           throw e is CameraException ? L10n.current.eye_errNoImage(e.code) : e;

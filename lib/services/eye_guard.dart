@@ -60,6 +60,29 @@ abstract class EyeSensor {
   static EyeSensor create() => createEyeSensor();
 }
 
+/// 카메라 권한만 따로 물을 수 있는 센서 (웹·앱). [EyeGuard.requestAccess]가 쓴다.
+///
+/// 권한 묻기는 카메라를 여는 데까지만 한다: 얼굴 인식 준비(웹은 약 13MB 내려받기와
+/// wasm 준비)는 기다리지 않고 뒤에서 한다. 아이패드 웹에서 [허용하고 시작]을 누른 뒤
+/// 인식 준비를 기다리다 화면이 멈추던 일을 막는다 (2027-01-02).
+abstract interface class EyePermissionAsker {
+  /// 카메라 권한을 묻는다 (이미 허용했으면 바로 끝난다). 연 카메라는 바로 놓는다.
+  /// 거부·앞카메라 없음이면 [EyeSensorDenied]를 던진다.
+  Future<void> askPermission();
+}
+
+/// [EyeGuard.requestAccess]의 답
+enum EyeAccess {
+  /// 허용 (또는 권한 문제가 아닌 잠깐의 오류)
+  granted,
+
+  /// 거부, 앞카메라 없음, 이 기기에서 쓸 수 없음
+  denied,
+
+  /// [EyeRules.askTimeout] 안에 답이 없었다 (나중에 설정에서 다시 켠다)
+  unanswered,
+}
+
 /// 얼굴 인식 시간 (진단 칸). 웹은 Web Worker에서 인식하므로 [mainMs]만 화면(터치)을 막는다.
 class EyeDetectStats {
   const EyeDetectStats({
@@ -206,6 +229,16 @@ class EyeRules {
 
   /// 창 하나를 열어 둘 수 있는 최대 시간
   static const windowBudget = Duration(seconds: 1);
+
+  /// 창 하나(카메라 열기 + 얼굴 보기)가 이만큼 넘게 끝나지 않으면 카메라를 놓고 다시 연다.
+  /// 열기가 멈춰 버려도(웹 영상 재생, 앱 카메라 준비) 눈 지킴이가 다음 창을 계속 잡게 한다.
+  static const windowTimeout = Duration(seconds: 8);
+
+  /// 카메라 안내에서 권한 묻기를 이만큼 기다린다. 넘으면 '나중에'로 본다 (설정에서 다시 켠다).
+  static const askTimeout = Duration(seconds: 15);
+
+  /// 카메라를 놓기(stop)를 이만큼만 기다린다
+  static const releaseTimeout = Duration(seconds: 2);
 
   /// 창 하나에서 볼 프레임 수 (얼굴을 2장에서 봤으면 거기서 끝낸다)
   static const windowFrames = 3;
@@ -605,8 +638,16 @@ class EyeGuard extends ChangeNotifier {
     _stats.cameraOn(true);
     FaceReading? r;
     Object? err;
+    var timedOut = false;
     try {
-      r = await _sensor.sampleOnce(budget: EyeRules.windowBudget);
+      r = await _sensor
+          .sampleOnce(budget: EyeRules.windowBudget)
+          .timeout(EyeRules.windowTimeout);
+    } on TimeoutException {
+      err = '창 열기 시간 초과';
+      timedOut = true;
+      // 멈춘 창은 카메라째 놓는다: 센서는 늦게 끝나는 그 창을 버리고 다음 창에서 새로 연다
+      await _release();
     } catch (e) {
       err = e;
     }
@@ -627,7 +668,8 @@ class EyeGuard extends ChangeNotifier {
       _failures++;
       _remember(EyeWindowOutcome.failed, message: '$err');
       notifyListeners();
-      _schedule(gen, began, retry: true);
+      // 시간 초과면 연 때가 아니라 지금부터 잰다 (바로 또 열어 멈춘 카메라를 두드리지 않게)
+      _schedule(gen, timedOut ? _now() : began, retry: true);
       return;
     }
     _failures = 0;
@@ -765,24 +807,42 @@ class EyeGuard extends ChangeNotifier {
     if (identical(_stopping, done)) _stopping = null;
   }
 
+  /// 카메라를 놓는다 (오래 걸리거나 실패해도 기다리지 않는다)
+  Future<void> _release() async {
+    try {
+      await _sensor.stop().timeout(EyeRules.releaseTimeout);
+    } catch (_) {}
+  }
+
   /// 부모님 카메라 안내에서 [허용하고 시작]을 눌렀다: 이때 처음으로 기기(웹은 브라우저)의
-  /// 카메라 권한을 묻는다. 카메라 창을 한 번 열어 보면 OS가 권한 창을 띄우고(이미 허용했으면 그냥 열린다),
+  /// 카메라 권한을 묻는다. 카메라를 한 번 열어 보면 OS가 권한 창을 띄우고(이미 허용했으면 그냥 열린다),
   /// 거부·앞카메라 없음이면 [EyeSensorDenied]가 온다. 연 카메라는 바로 놓는다.
   /// 그 밖의 오류(카메라가 잠깐 바쁨)는 권한 문제가 아니므로 허용으로 본다 (눈 지킴이가 다시 열어 본다).
-  Future<bool> requestAccess() async {
-    if (!supported) return false;
-    if (_running) return true; // 이미 카메라를 쓰고 있다
+  ///
+  /// 권한만 묻는다 ([EyePermissionAsker]): 얼굴 인식 준비는 기다리지 않는다 (눈 지킴이가 뒤에서).
+  /// [timeout] 안에 답이 없으면 [EyeAccess.unanswered] (화면이 멈춘 채 기다리지 않게).
+  Future<EyeAccess> requestAccess({
+    Duration timeout = EyeRules.askTimeout,
+  }) async {
+    if (!supported) return EyeAccess.denied;
+    if (_running) return EyeAccess.granted; // 이미 카메라를 쓰고 있다
+    final s = _sensor;
     try {
-      await _sensor.sampleOnce(budget: EyeRules.windowBudget);
-      return true;
+      final ask = s is EyePermissionAsker
+          ? (s as EyePermissionAsker).askPermission()
+          : s.sampleOnce(budget: EyeRules.windowBudget);
+      await ask.timeout(timeout);
+      return EyeAccess.granted;
     } on EyeSensorDenied catch (e) {
       error = e.message;
       notifyListeners();
-      return false;
+      return EyeAccess.denied;
+    } on TimeoutException {
+      return EyeAccess.unanswered;
     } catch (_) {
-      return true;
+      return EyeAccess.granted;
     } finally {
-      if (!_running) await _sensor.stop();
+      if (!_running) await _release();
     }
   }
 

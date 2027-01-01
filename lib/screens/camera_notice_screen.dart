@@ -15,6 +15,7 @@ import '../theme/app_widgets.dart';
 ///
 /// - [허용하고 시작]: 이때 처음으로 기기(웹은 브라우저)의 카메라 권한을 묻는다.
 ///   허용되면 바로 끝, 거부되면 "눈 지킴이를 꺼 두었어요" 안내 뒤 [확인]으로 끝.
+///   답이 [EyeRules.askTimeout] 넘게 없으면 [나중에]와 같게 한다 (화면이 멈춘 채 기다리지 않게).
 /// - [나중에]: "설정에서 다시 켤 수 있어요" 안내 뒤 [확인]으로 끝 (설정에서 열었으면 바로 끝).
 ///
 /// 끝나면 [onDone]에 'granted' / 'denied' / 'later'를 넘긴다 (`GameState.answerCameraNotice`).
@@ -50,12 +51,17 @@ class _CameraNoticeScreenState extends State<CameraNoticeScreen> {
   Future<void> _allow() async {
     if (_stage != _Stage.ask) return;
     setState(() => _stage = _Stage.asking);
-    final ok = await AppScope.read(context).requestCamera();
+    final answer = await AppScope.read(context).requestCamera();
     if (!mounted) return;
-    if (ok) {
-      _finish('granted');
-    } else {
-      setState(() => _stage = _Stage.denied);
+    switch (answer) {
+      case EyeAccess.granted:
+        _finish('granted');
+      case EyeAccess.denied:
+        setState(() => _stage = _Stage.denied);
+      case EyeAccess.unanswered:
+        // 권한 창에 답이 없다 (또는 브라우저가 답을 주지 않는다): 기다리며 멈추지 않고 '나중에'로
+        setState(() => _stage = _Stage.ask);
+        _later();
     }
   }
 

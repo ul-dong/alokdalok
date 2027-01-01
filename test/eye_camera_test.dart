@@ -675,7 +675,12 @@ void main() {
         expect(worker, contains('detectForVideo(bmp'));
         expect(worker, contains('bmp.close()'));
         expect(js, contains('pause: function ()'));
-        expect(js, contains('await video.play()'));
+        expect(js, contains('await within(video.play()'));
+        // 아이패드 멈춤 (2027-01-02): 메인 스레드 인식 없음, 권한 묻기는 카메라까지만
+        expect(js, isNot(contains('makeLandmarker')));
+        expect(js, isNot(contains('detectForVideo')));
+        expect(js, contains('askPermission: async function ()'));
+        expect(js, contains('INIT_TIMEOUT_MS'));
         expect(js, contains('if (video) video.pause()'));
         expect(js, isNot(contains('setTimeout(tick')), reason: '스스로 도는 검사 없음');
         expect(js, isNot(contains('640')));
@@ -689,7 +694,8 @@ void main() {
     test('앱: 창마다 이미지 스트림을 열고 닫는다, 컨트롤러는 기본으로 살려 둔다', () {
       final io = File('lib/services/eye_sensor_io.dart').readAsStringSync();
       expect(io, contains('EyeWindow<CameraImage>('));
-      expect(io, contains('cam.startImageStream('));
+      expect(io, contains('.startImageStream('));
+      expect(io, contains('.timeout(_streamTimeout)'));
       expect(io, contains('await cam.stopImageStream()'));
       expect(EyeRules.keepCameraDefault, isTrue);
       expect(EyeRules.windowBudget, const Duration(seconds: 1));

@@ -359,7 +359,7 @@ class GameState extends ChangeNotifier {
 
   /// [허용하고 시작]을 눌렀다: 이때 처음으로 카메라 권한을 묻는다. 허용되면 true.
   /// 결과 저장은 [answerCameraNotice]가 한다 (거부 안내를 보여 준 뒤).
-  Future<bool> requestCamera() => eye.requestAccess();
+  Future<EyeAccess> requestCamera() => eye.requestAccess();
 
   /// 부모님 카메라 안내를 마쳤다. [answer]: 'granted'(허용), 'denied'(허용 안 함), 'later'(나중에).
   /// 허용이면 눈 지킴이를 켜고, 아니면 눈 지킴이만 끈다(앱은 그대로). 다시 묻지 않고,

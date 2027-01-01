@@ -13,6 +13,10 @@ extension type _Guard(JSObject _) implements JSObject {
   /// 잘 열리면 null, 안 되면 메시지 ('!'로 시작하면 카메라를 아예 쓸 수 없음: 권한 거부 등)
   external JSPromise<JSString?> open();
 
+  /// 카메라 권한만 묻는다 (getUserMedia 후 바로 놓음). 얼굴 인식 준비는 뒤에서 시작만 한다.
+  /// 답은 [open]과 같다.
+  external JSPromise<JSString?> askPermission();
+
   /// [size, yaw, pitch, roll] / 얼굴 없음 [] / 아직 볼 수 없음 null.
   /// 인식은 Web Worker에서 해서 메인 스레드(화면·터치)를 막지 않는다 (web/eye_worker.js).
   external JSPromise<JSArray<JSNumber>?> detect();
@@ -29,7 +33,11 @@ extension type _Guard(JSObject _) implements JSObject {
 /// [EyeRules.webFrameGap]마다 한 장씩 2~3장을 보고, 창을 닫을 때 `video.pause()`.
 /// [keepCamera]가 false면 창마다 카메라 스트림을 완전히 끈다.
 /// 웹은 기기 열 정보가 없어 창 주기를 늘리지 않는다.
-class _WebEyeSensor implements EyeSensor {
+///
+/// 얼굴 인식은 Web Worker에서만 한다. 인식기가 준비되기 전에는 창을 열지 않고(카메라도 켜지 않음)
+/// "준비 중"으로 실패해서 잠시 뒤 다시 연다. 일꾼을 못 쓰면(준비 실패·시간 초과) 메인 스레드로
+/// 넘기지 않고 이번 실행 동안 눈 지킴이를 끈다 (아이패드 웹에서 화면이 멈추던 일, 2027-01-02).
+class _WebEyeSensor implements EyeSensor, EyePermissionAsker {
   EyeWindow<int>? _window;
   int _gen = 0;
 
@@ -52,6 +60,19 @@ class _WebEyeSensor implements EyeSensor {
   @override
   bool get supported => _guard != null;
 
+  /// JS 답(null = 잘 됨, '!…' = 쓸 수 없음, 그 밖 = 잠깐 오류)을 Dart 오류로
+  static void _check(String? err) {
+    if (err == null) return;
+    throw err.startsWith('!') ? EyeSensorDenied(err.substring(1)) : err;
+  }
+
+  @override
+  Future<void> askPermission() async {
+    final g = _guard;
+    if (g == null) throw EyeSensorDenied(L10n.current.eye_errLoad);
+    _check((await g.askPermission().toDart)?.toDart);
+  }
+
   @override
   Future<FaceReading?> sampleOnce({
     Duration budget = EyeRules.windowBudget,
@@ -63,10 +84,7 @@ class _WebEyeSensor implements EyeSensor {
     final w = _window = EyeWindow<int>(
       budget: budget,
       open: (onFrame) async {
-        final err = (await g.open().toDart)?.toDart;
-        if (err != null) {
-          throw err.startsWith('!') ? EyeSensorDenied(err.substring(1)) : err;
-        }
+        _check((await g.open().toDart)?.toDart);
         if (gen != _gen) return;
         var n = 0;
         void tick() {
