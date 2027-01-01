@@ -656,6 +656,14 @@ class ShopStyle {
   /// 고른 물건 칸의 둘레 면
   static const tileOn = AppColors.accent;
 
+  /// 상점 무대에서 아직 안 산 탈것을 흐리게 (색을 반쯤 빼고 흰색 쪽으로 밝게, 친구는 태우지 않는다)
+  static const unownedPreview = ColorFilter.matrix(<double>[
+    .22, .14, .04, 0, 150, //
+    .07, .29, .04, 0, 150, //
+    .07, .14, .19, 0, 150, //
+    0, 0, 0, 1, 0, //
+  ]);
+
   /// 가격 배지 바탕·글자
   static const priceBg = Color(0xFFFFF0C4);
   static const priceText = Palette.text;

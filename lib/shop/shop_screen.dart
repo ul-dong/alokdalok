@@ -164,9 +164,10 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
     if (!await _confirm(v.name, v.price, preview)) return;
     if (await state.buyVehicle(v.id) == PurchaseResult.ok && mounted) {
       state.audio.play(Sfx.buy);
-      // 산 다음 "탑승!"을 눌러야 탄다
+      // 사면 바로 탄다 (2027-01-02 사용자 결정: 산 뒤 "탑승!"을 또 누르지 않게)
+      await state.setRide(v.id);
       state.audio.say(L10n.current.shop_boughtSay(v.name));
-      setState(() => cheer++);
+      if (mounted) setState(() => cheer++);
     }
   }
 
@@ -232,11 +233,7 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
               ),
             )
           : vehicleTab
-          ? RideView(
-              width: min(area.width, area.height * 1.5),
-              cheer: cheer,
-              vehicleId: _previewVehicle(state),
-            )
+          ? _vehicleStage(state, area)
           : PokeCharacter(
               child: CharacterView(
                 equipped: _preview(state),
@@ -286,6 +283,29 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
     final v = selectedVehicle;
     if (v != null && !state.vehicleLocked(v.id)) return v.id;
     return state.ride ?? 'car';
+  }
+
+  /// 고른 탈것이 아직 안 산 것인지 (친구 없이 흐리게 보여 준다)
+  bool _previewUnowned(GameState state) {
+    final v = selectedVehicle;
+    return v != null && !state.ownsVehicle(v.id) && !state.vehicleLocked(v.id);
+  }
+
+  /// 왼쪽 무대: 가진 탈것은 친구가 타고 있고, 안 산 탈것은 친구 없이 흐리게
+  /// (2027-01-02 사용자 결정: 안 산 탈것에 친구가 타 있으면 탈 수 있는 줄 안다)
+  Widget _vehicleStage(GameState state, Size area) {
+    final width = min(area.width, area.height * 1.5);
+    final id = _previewVehicle(state);
+    if (!_previewUnowned(state)) {
+      return RideView(width: width, cheer: cheer, vehicleId: id);
+    }
+    // 값은 바로 아래 사기 단추에 있다. 자물쇠는 1회 해금(부모님 결제) 표시라 쓰지 않는다.
+    return ColorFiltered(
+      key: const ValueKey('shop-unowned-preview'),
+      // 투명하게 하면 뒤 나무가 비쳐 탁해진다: 흰 종이에 연하게 찍은 것처럼 색을 빼고 밝게
+      colorFilter: ShopStyle.unownedPreview,
+      child: RideView(width: width, vehicleId: id, showRider: false),
+    );
   }
 
   Widget _itemGrid(GameState state) {

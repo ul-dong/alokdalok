@@ -19,6 +19,7 @@ import 'package:alokdalok/vehicle/vehicle_painter.dart';
 import 'package:alokdalok/widgets/common.dart';
 import 'package:alokdalok/widgets/paged_grid.dart';
 import 'package:alokdalok/services/backup_code.dart';
+import 'package:alokdalok/vehicle/ride_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -873,7 +874,7 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('상점: 탈것을 누르면 이름을 말하고, 산 다음 "탑승!"으로 탄다', (t) async {
+    testWidgets('상점: 안 산 탈것은 친구 없이 흐리게, 사면 바로 탄다', (t) async {
       await setSize(t, const Size(844, 390));
       final s = await fresh(rewards: 20);
       await t.pumpWidget(wrap(s, const ShopScreen(startWithVehicles: true)));
@@ -881,16 +882,51 @@ void main() {
       await t.tap(pressable('열기구, 코인 20개'));
       await settle(t, 300);
       expect(spoken(s).last, '열기구');
+      // 무대: 흐린 열기구, 친구는 타지 않는다 (탈 수 있는 줄 알지 않게)
+      final preview = find.byKey(const ValueKey('shop-unowned-preview'));
+      expect(preview, findsOneWidget);
+      final ride = t.widget<RideView>(
+        find.descendant(of: preview, matching: find.byType(RideView)),
+      );
+      expect(ride.vehicleId, 'balloon');
+      expect(ride.showRider, isFalse);
+      expect(s.ride, isNull);
       await t.tap(pressable('코인 20개로 사기'));
       await settle(t, 400);
       expect(find.byType(Dialog), findsOneWidget, reason: '큰 ✔ / ✖ 확인 창');
       await t.tap(pressable('네'));
       await settle(t, 600);
       expect(s.ownsVehicle('balloon'), isTrue);
-      expect(s.ride, isNull);
-      await t.tap(pressable('탑승!'));
+      expect(s.ride, 'balloon', reason: '"탑승!"을 또 누르지 않아도 바로 탄다');
+      expect(preview, findsNothing);
+      final riding = t.widget<RideView>(find.byType(RideView));
+      expect(riding.showRider, isTrue);
+      expect(pressable('내리기'), findsOneWidget);
+      // 같은 탈것을 다시 누르면 내리기 (그대로)
+      await t.tap(pressable('내리기'));
       await settle(t, 300);
-      expect(s.ride, 'balloon');
+      expect(s.ride, isNull);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('상점: 코인이 모자란 탈것도 친구 없이 흐리게만 보인다', (t) async {
+      await setSize(t, const Size(568, 320));
+      final s = await fresh(rewards: 0);
+      await t.pumpWidget(wrap(s, const ShopScreen(startWithVehicles: true)));
+      await settle(t);
+      await t.tap(pressable('소방차, 코인 50개'));
+      await settle(t, 300);
+      final preview = find.byKey(const ValueKey('shop-unowned-preview'));
+      expect(preview, findsOneWidget);
+      expect(
+        t
+            .widget<RideView>(
+              find.descendant(of: preview, matching: find.byType(RideView)),
+            )
+            .showRider,
+        isFalse,
+      );
+      expect(s.ride, isNull);
       expect(t.takeException(), isNull);
     });
   });

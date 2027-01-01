@@ -368,10 +368,7 @@ void main() {
     await settle(t, 600);
     expect(s.ownsVehicle('balloon'), isTrue);
     expect(s.coins, 0);
-    expect(s.ride, isNull, reason: '사고 나서 "탑승!"을 눌러야 탄다');
-    await t.tap(pressable('탑승!'));
-    await settle(t, 400);
-    expect(s.ride, 'balloon');
+    expect(s.ride, 'balloon', reason: '사면 바로 탄다 (2027-01-02)');
 
     // 이제 코인이 0 → 자동차 선택 시 구매 버튼 없음
     await t.tap(pressable('자동차, 코인 40개'));

@@ -85,7 +85,7 @@
 |---|---|---|
 | 열기구 20 · 기차 25 · 자동차 40 · 오토바이 40 · 소방차 50 · 비행기 50 · 우주선 50 | 있음 | `data/vehicles.dart` 7종. 소방차는 직접 그린 네모난 소방차(2026-12-27, 지붕에 직사각형 경광등·사다리 없음, 원본 `design_mock/vehicles/firetruck/firetruck_90.png`, 창 너머 친구·친구 크기 0.8배·빨간 차체 칠하기·흰 줄무늬 포인트). 나머지 그림은 제미나이 v3 그림 파일 (`assets/vehicles`, `vehicle/vehicle_art.dart`) |
 | 자전거·킥보드 → 기차·열기구 저장 마이그레이션 (스티커·색 옮김) | 있음 | `SaveData.migrate` 끝에서 버전과 상관없이 `Vehicles.retired`에 있는 id를 옮김 (가진 탈것·타는 탈것·스티커·칠한 색·산 색). 여러 번 돌려도 같음. 버전 번호는 그대로 |
-| 고르고 "탑승!" 눌러야 탄다 | 있음 | 내 친구·상점·꾸미기 모두 고르기(이름 말하기) → "탑승!". 사도 바로 타지 않음 (`buyVehicle`) |
+| 고르고 "탑승!" 눌러야 탄다 (상점에서 사면 바로 탐, 2027-01-02) | 있음 | 내 친구·상점·꾸미기 모두 고르기(이름 말하기) → "탑승!". 상점에서 사면 바로 탄다(`ShopScreen._buyVehicle` → `setRide`, `buyVehicle` 자체는 타지 않음). 상점의 안 산 탈것은 무대에 친구 없이 흐리게(`ShopStyle.unownedPreview`, `test/vehicle_test.dart`, 미리보기 `test_preview/shop_ride_preview_test.dart`) |
 | 타면 친구가 앉음 (정면, 2026-12-24 바뀜) | 있음 | `vehicle/vehicle_painter.dart`: 머리 폭 맞춤 + 두 눈 가운데를 자리 가운데에 (`riderSpecs`). 24마리 × 7종 |
 | 스티커 10종 × 6색, 고르고→누르기, 덮어쓰기·같은 스티커로 떼기, 드래그 없음 | 있음 | `StickerKind` 10, `stickerColors` 6, `StickerRules.tap`, `vehicle/garage_screen.dart` (최대 12장) |
 | 색칠: 탈것마다 따로, 한 색 10코인, 처음 색 공짜 | 있음 | `Vehicles.paintPrice = 10`, `paintKey('paint@vehicle')`, `canPaint`. 코인이 모자라면 꾸미기 화면에 "놀이하면서 코인을 모아요" + 진행 막대 |
