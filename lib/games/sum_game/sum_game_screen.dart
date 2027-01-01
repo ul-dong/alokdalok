@@ -62,8 +62,14 @@ class _SumGameScreenState extends PickGameState<SumGameScreen, SumQuestion> {
   );
 
   @override
-  Widget picture(SumQuestion q) =>
-      SumScene(question: q, moved: _moved, step: step);
+  Widget picture(SumQuestion q) => SumScene(
+    // 문제마다 새 장면: 앞 문제의 동물 위젯을 다시 쓰면 새 문제가 시작될 때
+    // 동물이 미끄러져 나가거나(더하기) 들어왔다(빼기)
+    key: ObjectKey(q),
+    question: q,
+    moved: _moved,
+    step: step,
+  );
 
   /// 식은 장면이 끝난 뒤 문제 옆에 작게
   @override
