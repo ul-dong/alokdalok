@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../character/zodiac.dart';
+import '../core/paint_tint.dart' as tint;
 import '../data/vehicles.dart';
 import 'vehicle_art_data.dart';
 
@@ -72,18 +72,8 @@ abstract final class VehicleArt {
     }
   }
 
-  /// 칠하기 층을 [color]로 칠하는 색 행렬. 층의 R = A/2, G = (B+1)/2 일 때
-  /// 결과 = A * color + B * max(color) (밝기·채도 비율을 지켜 그늘·반짝임이 남는다).
-  static List<double> paintMatrix(Color color) {
-    final r = color.r, g = color.g, b = color.b;
-    final tv = max(r, max(g, b));
-    return [
-      2 * r, 2 * tv, 0, 0, -255 * tv, //
-      2 * g, 2 * tv, 0, 0, -255 * tv, //
-      2 * b, 2 * tv, 0, 0, -255 * tv, //
-      0, 0, 0, 1, 0, //
-    ];
-  }
+  /// 칠하기 층을 [color]로 칠하는 색 행렬 ([tint.paintMatrix], 친구 색 바꾸기와 같은 식)
+  static List<double> paintMatrix(Color color) => tint.paintMatrix(color);
 
   /// [paintMatrix]를 층 픽셀 하나(R, G: 0~255)에 적용한 색 (테스트·확인용)
   static Color applyPaint(int layerR, int layerG, Color color) {

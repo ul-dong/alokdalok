@@ -451,7 +451,12 @@ class FriendFace extends StatelessWidget {
     return SizedBox(
       width: face.width * k,
       height: size,
-      child: CustomPaint(painter: FriendFitPainter(zodiac)),
+      child: CustomPaint(
+        painter: FriendFitPainter(
+          zodiac,
+          tint: AppScope.maybeOf(context)?.colorOf(zodiac)?.color,
+        ),
+      ),
     );
   }
 }
@@ -513,7 +518,14 @@ class ZodiacTile extends StatelessWidget {
               child: SizedBox(
                 width: 200,
                 height: 240,
-                child: CustomPaint(painter: FriendPainter(zodiac, small: true)),
+                // 친구마다 칠해 둔 색으로 (친구 색 바꾸기)
+                child: CustomPaint(
+                  painter: FriendPainter(
+                    zodiac,
+                    small: true,
+                    tint: AppScope.maybeOf(context)?.colorOf(zodiac)?.color,
+                  ),
+                ),
               ),
             ),
           ),

@@ -9,6 +9,7 @@ import '../character/nickname.dart';
 import '../character/zodiac.dart';
 import '../core/economy.dart';
 import '../core/features.dart';
+import '../data/friend_colors.dart';
 import '../data/friend_decor.dart';
 import '../data/item_catalog.dart';
 import '../data/stages.dart';
@@ -544,6 +545,7 @@ class GameState extends ChangeNotifier {
   FriendLook lookOf(Zodiac z) => FriendLook(
     outfit: _d.decorOn.contains(FriendDecors.idOf(z, DecorKind.outfit)),
     side: _d.decorOn.contains(FriendDecors.idOf(z, DecorKind.side)),
+    tint: colorOf(z)?.color,
   );
 
   /// 친구 전용 꾸미기를 놀이 코인으로만 산다 (현금 결제·뽑기 없음). 지금 친구의 것만 살 수 있다.
@@ -565,6 +567,43 @@ class GameState extends ChangeNotifier {
   Future<bool> toggleDecor(FriendDecor d) async {
     if (d.zodiac != _d.zodiac || !_d.decor.contains(d.id)) return false;
     if (!_d.decorOn.remove(d.id)) _d.decorOn.add(d.id);
+    await _commit();
+    return true;
+  }
+
+  // ---------- 친구 색 바꾸기 (2027-01-02) ----------
+
+  /// 친구 [z]에 지금 칠한 색 (null이면 원래 색). 친구마다 따로 기억한다.
+  FriendColor? colorOf(Zodiac z) => FriendColors.byId(_d.friendColorOn[z.name]);
+
+  /// 이 친구용으로 이 색을 가졌는지 (원래 색은 늘 가진 것으로 본다: [colorId] null)
+  bool ownsFriendColor(Zodiac z, String? colorId) =>
+      colorId == null || _d.ownsFriendColor(z, colorId);
+
+  /// 지금 친구의 색을 놀이 코인으로만 산다 (현금 결제·뽑기 없음). 친구마다 색깔마다 따로 산다.
+  /// 사면 바로 칠해 준다. 코인이 모자라면 아무것도 바꾸지 않는다.
+  Future<PurchaseResult> buyFriendColor(String colorId) async {
+    final z = _d.zodiac;
+    if (!FriendColors.offered(z, colorId)) return PurchaseResult.unknownItem;
+    if (_d.ownsFriendColor(z, colorId)) return PurchaseResult.alreadyOwned;
+    if (_d.coins < FriendColors.price) return PurchaseResult.notEnoughCoins;
+    _d.coins -= FriendColors.price;
+    _d.friendColors.add(FriendColors.key(z, colorId));
+    _d.friendColorOn[z.name] = colorId;
+    await _commit();
+    return PurchaseResult.ok;
+  }
+
+  /// 지금 친구에게 산 색을 칠한다 ([colorId] null이면 원래 색으로). 바뀌었으면 true.
+  Future<bool> setFriendColor(String? colorId) async {
+    final z = _d.zodiac;
+    if (colorId == null) {
+      if (_d.friendColorOn.remove(z.name) == null) return false;
+    } else {
+      if (!_d.ownsFriendColor(z, colorId)) return false;
+      if (_d.friendColorOn[z.name] == colorId) return false;
+      _d.friendColorOn[z.name] = colorId;
+    }
     await _commit();
     return true;
   }

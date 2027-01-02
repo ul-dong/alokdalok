@@ -93,6 +93,8 @@
   "character_rideButton": "Ride!",
   "character_decorateRide": "Decorate ride",
   "character_decorate": "Decorate",
+  "character_colors": "Colors",
+  "character_colorOriginal": "Original",
   "character_riding": "{name}, riding",
   "character_none": "Nothing yet",
   "character_goShop": "Go to shop",

@@ -299,7 +299,12 @@ class _ChildFacePainter extends CustomPainter {
       ..translate(size.width / 2, size.height)
       ..scale(k)
       ..translate(-face.center.dx, -face.bottom);
-    FriendArt.paintStanding(canvas, child.zodiac, small: true);
+    FriendArt.paintStanding(
+      canvas,
+      child.zodiac,
+      small: true,
+      tint: child.tint,
+    );
     canvas.restore();
   }
 

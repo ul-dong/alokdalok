@@ -260,7 +260,10 @@ class _ShopScreenState extends State<ShopScreen> with ScreenMusic {
               tabs: [
                 (SectionTabs.vehicleIcon, context.l10n.shop_vehicles),
                 (
-                  SectionTabs.friendIcon(state.zodiac),
+                  SectionTabs.friendIcon(
+                    state.zodiac,
+                    tint: state.colorOf(state.zodiac)?.color,
+                  ),
                   context.l10n.character_decorate,
                 ),
               ],

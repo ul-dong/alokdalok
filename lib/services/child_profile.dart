@@ -1,4 +1,7 @@
+import 'dart:ui' show Color;
+
 import '../character/zodiac.dart';
+import '../data/friend_colors.dart';
 import '../data/item_catalog.dart';
 import 'save_data.dart';
 
@@ -7,12 +10,16 @@ class ChildProfile {
   ChildProfile(this.id, SaveData d, {required this.timeUp})
     : nickname = d.nickname,
       zodiac = d.zodiac,
+      tint = FriendColors.byId(d.friendColorOn[d.zodiac.name])?.color,
       equipped = Map.unmodifiable(d.equipped);
 
   /// 저장 자리 (1부터 [maxChildren]까지). 첫째 자리는 프로필이 없던 때의 저장 자리와 같다.
   final int id;
   final String nickname;
   final Zodiac zodiac;
+
+  /// 친구에게 칠한 색 (친구 색 바꾸기, null이면 원래 색)
+  final Color? tint;
   final Map<ItemSlot, String> equipped;
 
   /// 오늘 놀이 시간을 다 썼는지

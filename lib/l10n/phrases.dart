@@ -243,6 +243,10 @@ abstract class Phrases {
   /// 위 말 + "놀이하면서 모아 볼까요?"
   String paintNeedsCoinsAsk(VehiclePaint p, int price);
 
+  /// 친구 색 바꾸기에서 원래 색을 골랐을 때: 원래 색으로 돌아왔어요! / Back to the original color!
+  /// (다른 색은 탈것 색칠 말 [paintedWith]를 그대로 쓴다)
+  String get friendColorOriginal;
+
   // ---------- 이름 짓기 ----------
 
   /// 비워 두면 지어 주는 이름 목록

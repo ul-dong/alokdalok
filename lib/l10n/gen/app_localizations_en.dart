@@ -325,6 +325,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get character_decorate => 'Decorate';
 
   @override
+  String get character_colors => 'Colors';
+
+  @override
+  String get character_colorOriginal => 'Original';
+
+  @override
   String character_riding(Object name) {
     return '$name, riding';
   }

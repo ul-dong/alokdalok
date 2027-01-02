@@ -313,6 +313,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get character_decorate => '꾸미기';
 
   @override
+  String get character_colors => '색깔';
+
+  @override
+  String get character_colorOriginal => '원래';
+
+  @override
   String character_riding(Object name) {
     return '$name, 타는 중';
   }
