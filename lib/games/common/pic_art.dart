@@ -7,6 +7,7 @@ import '../../core/paper.dart';
 import '../../data/game_objects.dart';
 import '../../data/pic_kinds.dart';
 import 'object_art.dart';
+import 'squirrel_art.dart';
 
 /// 낱말 그림과 셈 놀이 동물 (100×100 좌표, 색종이 면).
 /// 숫자 놀이에도 나오는 물건은 [ObjectPainter]를 그대로 쓴다.
@@ -21,7 +22,6 @@ class PicPainter extends CustomPainter {
   static const _blue = Color(0xFF3A8FEF);
   static const _purple = Color(0xFF8A63F0);
   static const _pink = Color(0xFFF985BC);
-  static const _cream = Color(0xFFFFEBC8);
   static const _tan = Color(0xFFD9995C);
   static const _ink = Color(0xFF46436B);
 
@@ -46,11 +46,6 @@ class PicPainter extends CustomPainter {
     ..strokeWidth = w
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
-
-  static void _eye(Canvas c, double x, double y, [double r = 4]) {
-    c.drawCircle(Offset(x, y), r, paper(Palette.catEye));
-    c.drawCircle(Offset(x - r * .3, y - r * .3), r * .35, paper(Colors.white));
-  }
 
   @override
   void paint(Canvas c, Size s) {
@@ -95,40 +90,8 @@ class PicPainter extends CustomPainter {
         c.drawPath(_rr(44, 22, 56, 88, 6), paper(_ink));
         c.drawCircle(const Offset(50, 24), 9, paper(_ink));
       case PicKind.squirrel:
-        // 등 뒤로 말려 올라간 큰 꼬리
-        cutPaper(
-          c,
-          Path()
-            ..moveTo(60, 90)
-            ..cubicTo(112, 92, 104, 20, 76, 12)
-            ..cubicTo(56, 8, 52, 34, 70, 36)
-            ..cubicTo(76, 52, 66, 66, 54, 70)
-            ..close(),
-          _tan,
-        );
-        c.drawPath(
-          Path()
-            ..moveTo(68, 80)
-            ..cubicTo(92, 70, 90, 34, 76, 24),
-          _band(const Color(0xFF8C5A34), 6),
-        );
-        cutPaper(c, _oval(44, 70, 50, 52), _orange);
-        c.drawPath(_oval(40, 75, 28, 36), paper(_cream));
-        c.drawPath(_oval(26, 20, 13, 18), paper(_tan));
-        c.drawPath(_oval(52, 20, 13, 18), paper(_tan));
-        cutPaper(c, _oval(38, 38, 50, 42), _orange);
-        c.drawPath(_oval(32, 46, 30, 22), paper(_cream));
-        _eye(c, 24, 36);
-        _eye(c, 46, 36);
-        c.drawPath(_oval(34, 43, 8, 5.5), paper(_ink));
-        // 도토리
-        cutPaper(
-          c,
-          _oval(38, 72, 17, 20),
-          _yellow,
-          shade: const Offset(1.5, 2),
-        );
-        c.drawPath(_rr(28, 60, 48, 69, 4.5), paper(const Color(0xFF8C5A34)));
+        // 정면으로 앉아 도토리를 든 다람쥐 (squirrel_art.dart)
+        paintSquirrel(c);
       case PicKind.noodles:
         // 김이 나는 그릇, 꼬불꼬불한 면과 달걀
         for (final x in [34.0, 50.0, 66.0]) {
