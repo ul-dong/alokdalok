@@ -64,7 +64,7 @@ class _SumGameScreenState extends PickGameState<SumGameScreen, SumQuestion> {
   @override
   Widget picture(SumQuestion q) => SumScene(
     // 문제마다 새 장면: 앞 문제의 동물 위젯을 다시 쓰면 새 문제가 시작될 때
-    // 동물이 미끄러져 나가거나(더하기) 들어왔다(빼기)
+    // 동물이 사라지거나(더하기) 나타났다(빼기)
     key: ObjectKey(q),
     question: q,
     moved: _moved,
@@ -80,7 +80,8 @@ class _SumGameScreenState extends PickGameState<SumGameScreen, SumQuestion> {
   double get hintAspect => 1.7;
 }
 
-/// 동물 장면: 먼저 있던 동물 자리에 이어 오는 동물이 들어오고, 떠난 자리는 그림자만 남는다.
+/// 동물 장면: 먼저 있던 동물 옆 자리에 오는 동물이 서서히 나타나고,
+/// 떠나는 동물은 제자리에서 흐려져 그림자만 남는다 (움직이지 않는다).
 class SumScene extends StatelessWidget {
   const SumScene({
     super.key,
@@ -93,7 +94,11 @@ class SumScene extends StatelessWidget {
   final bool moved;
   final int step;
 
-  static const _time = Duration(milliseconds: 650);
+  /// 동물이 나타나거나 흐려지는 시간
+  static const fade = Duration(milliseconds: 500);
+
+  /// 떠난 동물 자리에 남는 그림자의 투명도
+  static const ghost = .16;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +133,7 @@ class SumScene extends StatelessWidget {
                           dimension: cell,
                           child: Padding(
                             padding: EdgeInsets.all(cell * .04),
-                            child: _animal(i, cell * .92, c.maxWidth / cell),
+                            child: _animal(i, cell * .92),
                           ),
                         ),
                     ],
@@ -141,8 +146,7 @@ class SumScene extends StatelessWidget {
     );
   }
 
-  /// [away]: 화면 밖까지의 거리 (칸 수)
-  Widget _animal(int i, double size, double away) {
+  Widget _animal(int i, double size) {
     final q = question;
     final pic = PicIcon(q.animal, size: size);
     if (i < min(q.start, q.answer)) {
@@ -154,22 +158,17 @@ class SumScene extends StatelessWidget {
       );
     }
     final here = q.plus == moved;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (!q.plus) Opacity(opacity: .16, child: pic),
-        AnimatedSlide(
-          offset: Offset(here ? 0 : away, 0),
-          duration: _time,
-          curve: Curves.easeInOut,
-          child: Stamped(
-            number: here && step > i ? i + 1 : null,
-            badgeSize: size * .46,
-            corner: true,
-            child: pic,
-          ),
-        ),
-      ],
+    // 제자리에서 투명도만 바뀐다: 오는 동물은 0 → 1, 떠나는 동물은 1 → 그림자
+    return AnimatedOpacity(
+      opacity: here ? 1 : (q.plus ? 0 : ghost),
+      duration: fade,
+      curve: Curves.easeInOut,
+      child: Stamped(
+        number: here && step > i ? i + 1 : null,
+        badgeSize: size * .46,
+        corner: true,
+        child: pic,
+      ),
     );
   }
 }
