@@ -16,6 +16,7 @@ import '../vehicle/garage_screen.dart';
 import '../vehicle/vehicle_painter.dart';
 import '../shop/shop_screen.dart';
 import '../widgets/common.dart';
+import 'friend_color_shelf.dart';
 import 'nickname_screen.dart';
 import 'zodiac_picker_screen.dart';
 import '../widgets/poke_character.dart';
@@ -26,6 +27,7 @@ import '../theme/sticker_paint.dart';
 /// 내 캐릭터 (가로): 왼쪽에 내 친구와 이름·동물 바꾸기, 오른쪽에 내 탈것과 친구 꾸미기 탭
 /// (옷 입고 벗기는 옷 상점과 함께 닫음: [kWearablesOpen]).
 /// 친구 꾸미기(2026-12-24): 산 꾸민 모습·곁 소품을 누르면 입고, 다시 누르면 벗는다 (입은 칸은 초록 테두리 + 체크).
+/// 색깔(2027-01-02): 친구 몸 색을 바꾼다 ([FriendColorShelf]). 탭은 탈것 / 꾸미기 / 색깔.
 class CharacterScreen extends StatefulWidget {
   const CharacterScreen({super.key});
 
@@ -41,13 +43,16 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
   OutfitTheme? theme = kWearablesOpen ? OutfitTheme.robot : null;
   int cheer = 0;
 
-  /// 친구 꾸미기 탭
-  bool decorTab = false;
+  /// 고른 탭: 0 탈것, 1 꾸미기, 2 색깔
+  int tab = 0;
+
+  bool get decorTab => tab == 1;
+  bool get colorTab => tab == 2;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final vehicleTab = theme == null && !decorTab;
+    final vehicleTab = theme == null && tab == 0;
     final mine = theme == null
         ? const <Item>[]
         : ItemCatalog.byTheme(theme!).where((i) => state.owns(i.id)).toList();
@@ -121,17 +126,23 @@ class _CharacterScreenState extends State<CharacterScreen> with ScreenMusic {
               onSelect: (t) => setState(() => theme = t),
             )
           : SectionTabs(
-              selected: decorTab ? 1 : 0,
+              selected: tab,
               tabs: [
                 (SectionTabs.vehicleIcon, context.l10n.shop_vehicles),
                 (
-                  SectionTabs.friendIcon(state.zodiac),
+                  SectionTabs.friendIcon(
+                    state.zodiac,
+                    tint: state.colorOf(state.zodiac)?.color,
+                  ),
                   context.l10n.character_decorate,
                 ),
+                (const ColorTabIcon(), context.l10n.character_colors),
               ],
-              onSelect: (i) => setState(() => decorTab = i == 1),
+              onSelect: (i) => setState(() => tab = i),
             ),
-      shelf: decorTab
+      shelf: colorTab
+          ? FriendColorShelf(onChanged: () => setState(() => cheer++))
+          : decorTab
           ? _DecorShelf(onWear: () => setState(() => cheer++))
           : vehicleTab
           ? _VehicleShelf(

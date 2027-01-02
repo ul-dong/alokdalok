@@ -198,10 +198,10 @@ class SectionTabs extends StatelessWidget {
   );
 
   /// 친구 꾸미기 탭 그림: 꾸민 모습의 내 친구
-  static Widget friendIcon(Zodiac z) => SizedBox(
+  static Widget friendIcon(Zodiac z, {Color? tint}) => SizedBox(
     width: 44,
     height: 48,
-    child: CustomPaint(painter: DecorThumbPainter(z, outfit: true)),
+    child: CustomPaint(painter: DecorThumbPainter(z, outfit: true, tint: tint)),
   );
 }
 
@@ -386,6 +386,7 @@ class DecorTile extends StatelessWidget {
       painter: DecorThumbPainter(
         decor.zodiac,
         outfit: decor.kind == DecorKind.outfit,
+        tint: AppScope.maybeOf(context)?.colorOf(decor.zodiac)?.color,
       ),
     ),
   );

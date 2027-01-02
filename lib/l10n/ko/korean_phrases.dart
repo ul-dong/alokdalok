@@ -401,6 +401,9 @@ class KoreanPhrases extends Phrases {
   String paintNeedsCoinsAsk(VehiclePaint p, int price) =>
       '${paintNeedsCoins(p, price)} 놀이하면서 모아 볼까요?';
 
+  @override
+  String get friendColorOriginal => '원래 색으로 돌아왔어요!';
+
   // ---------- 이름 짓기 ----------
 
   @override

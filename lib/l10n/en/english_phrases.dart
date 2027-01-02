@@ -528,6 +528,9 @@ class EnglishPhrases extends Phrases {
   String paintNeedsCoinsAsk(VehiclePaint p, int price) =>
       "${paintNeedsCoins(p, price)} Let's play and collect them!";
 
+  @override
+  String get friendColorOriginal => 'Back to the original color!';
+
   // ---------- 이름 짓기 ----------
 
   static const _names = [

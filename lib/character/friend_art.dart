@@ -5,13 +5,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/paint_tint.dart';
 import 'friend_decor_data.dart';
 import 'zodiac.dart';
 
 /// 친구 전용 꾸미기를 입은 모습 (2026-12-24 사용자 결정): 꾸민 모습 그림과 발 옆 곁 소품.
 @immutable
 class FriendLook {
-  const FriendLook({this.outfit = false, this.side = false});
+  const FriendLook({this.outfit = false, this.side = false, this.tint});
 
   /// 꾸미기 없음
   static const bare = FriendLook();
@@ -22,18 +23,31 @@ class FriendLook {
   /// 발 옆에 곁 소품을 놓는다
   final bool side;
 
-  FriendLook copyWith({bool? outfit, bool? side}) =>
-      FriendLook(outfit: outfit ?? this.outfit, side: side ?? this.side);
+  /// 친구 색 바꾸기 (2027-01-02): 몸 털·피부에 칠할 색. null이면 원래 색.
+  final Color? tint;
+
+  FriendLook copyWith({bool? outfit, bool? side}) => FriendLook(
+    outfit: outfit ?? this.outfit,
+    side: side ?? this.side,
+    tint: tint,
+  );
+
+  /// 색만 바꾼 것 ([tint] null이면 원래 색)
+  FriendLook withTint(Color? tint) =>
+      FriendLook(outfit: outfit, side: side, tint: tint);
 
   @override
   bool operator ==(Object other) =>
-      other is FriendLook && other.outfit == outfit && other.side == side;
+      other is FriendLook &&
+      other.outfit == outfit &&
+      other.side == side &&
+      other.tint == tint;
 
   @override
-  int get hashCode => Object.hash(outfit, side);
+  int get hashCode => Object.hash(outfit, side, tint);
 
   @override
-  String toString() => 'FriendLook(outfit: $outfit, side: $side)';
+  String toString() => 'FriendLook(outfit: $outfit, side: $side, tint: $tint)';
 }
 
 /// 친구 그림 (이미지 에셋, 2026-12-24 사양 변경). 친구와 탈것만 그림 파일이고 나머지는 코드로 그린다.
@@ -41,6 +55,8 @@ class FriendLook {
 /// - 서 있는 정면 그림: `assets/chars/<id>.webp` (24마리 모두)
 /// - 앉은 그림: `assets/chars/<id>_sit.webp` ([sitters] 13마리, 탈것 타기용)
 /// - 파일은 `tool/make_char_assets.py`가 만든다: 둘레에 [pad] 비율만큼 투명 여백, 높이 768px.
+/// - 친구 색 바꾸기(2027-01-02): 그림마다 칠하기 층 `<그림>_body.webp` (절반 크기, R = 밝기 몫, G = 채도 몫,
+///   알파 = 몸 털·피부). 색을 고르면 바탕 그림 위에 층을 [paintMatrix]로 칠해 덮는다 (`tool/make_char_paint.py`).
 /// - 친구 전용 꾸미기: 꾸민 모습 `assets/chars/<id>_outfit.webp`, 곁 소품 `assets/items/<id>_side.webp`.
 ///   자리는 맨몸 그림 px 좌표 자료([friendDecorSpecs])로 맞춘다 — 입고 벗어도 몸 크기·자리가 그대로다.
 ///
@@ -85,6 +101,14 @@ abstract final class FriendArt {
   /// 꾸민 모습 그림
   static String outfitAsset(Zodiac z) => '$folder/${z.name}_outfit.webp';
 
+  /// [path] 그림의 칠하기 층 (친구 색 바꾸기)
+  static String bodyAsset(String path) =>
+      '${path.substring(0, path.length - 5)}_body.webp';
+
+  /// 실제로 그리는 그림 (앉은 그림이 없는 친구는 서 있는 그림)
+  static String pathOf(Zodiac z, {bool sit = false}) =>
+      asset(z, sit: sit && sitters.contains(z));
+
   /// 곁 소품 그림
   static String sideAsset(Zodiac z) => 'assets/items/${z.name}_side.webp';
 
@@ -127,6 +151,13 @@ abstract final class FriendArt {
       if (sit && sitters.contains(z)) _load(_key(z, true, small)),
       if (look.outfit) _load('${outfitAsset(z)}${small ? '@s' : ''}'),
       if (look.side) _load(sideAsset(z)),
+      if (look.tint != null) ...[
+        _load('${bodyAsset(pathOf(z))}${small ? '@s' : ''}'),
+        if (sit && sitters.contains(z))
+          _load('${bodyAsset(pathOf(z, sit: true))}${small ? '@s' : ''}'),
+        if (look.outfit)
+          _load('${bodyAsset(outfitAsset(z))}${small ? '@s' : ''}'),
+      ],
     ],
   ]);
 
@@ -200,24 +231,65 @@ abstract final class FriendArt {
     _paint,
   );
 
+  /// [path] 그림 [img]를 [dst]에 그리고, [tint]가 있으면 칠하기 층을 그 색으로 칠해 덮는다.
+  /// 층이 아직 안 풀렸으면 원래 색으로 그린다 (풀리면 [revision]으로 다시 그린다).
+  static void drawArt(
+    Canvas c,
+    String path,
+    ui.Image img,
+    Rect dst, {
+    Color? tint,
+    bool small = false,
+  }) {
+    draw(c, img, dst);
+    if (tint == null) return;
+    final body = imageAt(bodyAsset(path), small: small);
+    if (body == null) return;
+    c.drawImageRect(
+      body,
+      Rect.fromLTWH(0, 0, body.width.toDouble(), body.height.toDouble()),
+      dst,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..isAntiAlias = true
+        ..colorFilter = ColorFilter.matrix(paintMatrix(tint)),
+    );
+  }
+
   /// 캐릭터 좌표(200 x 240)에 서 있는 친구를 그린다 (발바닥 [feet]). 그림이 아직 없으면 그리지 않는다.
   /// [outfit]이면 꾸민 모습 그림 (아직 안 풀렸으면 맨몸 그림). 곁 소품은 [paintSide]로 따로 그린다.
+  /// [tint]: 친구 색 바꾸기 색 (null이면 원래 색).
   static void paintStanding(
     Canvas c,
     Zodiac z, {
     bool small = false,
     bool outfit = false,
+    Color? tint,
   }) {
     if (outfit) {
       final o = imageAt(outfitAsset(z), small: small);
       if (o != null) {
-        draw(c, o, decorRect(z, friendDecorSpecs[z]!.outfit));
+        drawArt(
+          c,
+          outfitAsset(z),
+          o,
+          decorRect(z, friendDecorSpecs[z]!.outfit),
+          tint: tint,
+          small: small,
+        );
         return;
       }
     }
     final img = image(z, small: small);
     if (img == null) return;
-    draw(c, img, standRect(img, feet, standHeight, maxWidth: maxWidth));
+    drawArt(
+      c,
+      pathOf(z),
+      img,
+      standRect(img, feet, standHeight, maxWidth: maxWidth),
+      tint: tint,
+      small: small,
+    );
   }
 
   /// 캐릭터 좌표에 서 있는 친구의 곁 소품을 그린다 (발 옆 땅 위). 그림이 아직 없으면 그리지 않는다.
@@ -257,9 +329,13 @@ class FriendPainter extends CustomPainter {
     this.small = false,
     this.outfit = false,
     this.side = false,
+    this.tint,
   }) : super(repaint: FriendArt.revision);
 
   final Zodiac zodiac;
+
+  /// 친구 색 바꾸기 색 (null이면 원래 색)
+  final Color? tint;
 
   /// 꾸민 모습 그림으로 그린다
   final bool outfit;
@@ -285,7 +361,13 @@ class FriendPainter extends CustomPainter {
     if (side) {
       FriendArt.paintSide(canvas, zodiac);
     } else {
-      FriendArt.paintStanding(canvas, zodiac, small: small, outfit: outfit);
+      FriendArt.paintStanding(
+        canvas,
+        zodiac,
+        small: small,
+        outfit: outfit,
+        tint: tint,
+      );
     }
     canvas.restore();
   }
@@ -295,40 +377,50 @@ class FriendPainter extends CustomPainter {
       old.zodiac != zodiac ||
       old.small != small ||
       old.outfit != outfit ||
-      old.side != side;
+      old.side != side ||
+      old.tint != tint;
 }
 
 /// [box] 안에 온몸이 다 들어가게 그린다 (아이 카드·탭 얼굴처럼 작은 칸)
 class FriendFitPainter extends CustomPainter {
-  FriendFitPainter(this.zodiac, {this.inset = EdgeInsets.zero})
+  FriendFitPainter(this.zodiac, {this.inset = EdgeInsets.zero, this.tint})
     : super(repaint: FriendArt.revision);
 
   final Zodiac zodiac;
   final EdgeInsets inset;
 
+  /// 친구 색 바꾸기 색 (null이면 원래 색)
+  final Color? tint;
+
   @override
   void paint(Canvas canvas, Size size) {
     final img = FriendArt.image(zodiac, small: true);
     if (img == null) return;
-    FriendArt.draw(
+    FriendArt.drawArt(
       canvas,
+      FriendArt.pathOf(zodiac),
       img,
       FriendArt.fitRect(img, inset.deflateRect(Offset.zero & size)),
+      tint: tint,
+      small: true,
     );
   }
 
   @override
   bool shouldRepaint(FriendFitPainter old) =>
-      old.zodiac != zodiac || old.inset != inset;
+      old.zodiac != zodiac || old.inset != inset || old.tint != tint;
 }
 
 /// 친구 전용 꾸미기 칸 그림: 꾸민 모습([outfit])이면 꾸민 친구 온몸, 아니면 곁 소품을 칸 안에 다 들어가게.
 class DecorThumbPainter extends CustomPainter {
-  DecorThumbPainter(this.zodiac, {required this.outfit})
+  DecorThumbPainter(this.zodiac, {required this.outfit, this.tint})
     : super(repaint: FriendArt.revision);
 
   final Zodiac zodiac;
   final bool outfit;
+
+  /// 꾸민 모습의 친구 색 (친구 색 바꾸기, null이면 원래 색)
+  final Color? tint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -339,14 +431,22 @@ class DecorThumbPainter extends CustomPainter {
     final iw = img.width.toDouble(), ih = img.height.toDouble();
     final k = min(size.width / iw, size.height / ih);
     final w = iw * k, h = ih * k;
-    FriendArt.draw(
-      canvas,
-      img,
-      Rect.fromLTWH((size.width - w) / 2, size.height - h, w, h),
-    );
+    final dst = Rect.fromLTWH((size.width - w) / 2, size.height - h, w, h);
+    if (outfit) {
+      FriendArt.drawArt(
+        canvas,
+        FriendArt.outfitAsset(zodiac),
+        img,
+        dst,
+        tint: tint,
+        small: true,
+      );
+    } else {
+      FriendArt.draw(canvas, img, dst);
+    }
   }
 
   @override
   bool shouldRepaint(DecorThumbPainter old) =>
-      old.zodiac != zodiac || old.outfit != outfit;
+      old.zodiac != zodiac || old.outfit != outfit || old.tint != tint;
 }

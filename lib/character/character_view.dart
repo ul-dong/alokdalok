@@ -136,7 +136,11 @@ class _CharacterViewState extends State<CharacterView>
               // 그림은 한 장(정면)이라 움직임은 모두 위치·기울기로 낸다 (GPU). 그림은 친구가 바뀔 때만 다시 그린다.
               child: RepaintBoundary(
                 child: CustomPaint(
-                  painter: FriendPainter(zodiac, outfit: look.outfit),
+                  painter: FriendPainter(
+                    zodiac,
+                    outfit: look.outfit,
+                    tint: look.tint,
+                  ),
                 ),
               ),
             ),

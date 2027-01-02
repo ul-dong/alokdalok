@@ -23,6 +23,7 @@ class VehiclePainter extends CustomPainter {
     VehiclePaint? paint,
     this.zodiac,
     this.outfit = false,
+    this.tint,
     this.fit = false,
   }) : color = paint ?? Vehicles.defaultPaintOf(vehicle),
        super(
@@ -43,6 +44,9 @@ class VehiclePainter extends CustomPainter {
   /// 친구가 꾸민 모습을 입었는지. 서 있는 그림으로 타는 친구만 꾸민 모습으로 탄다
   /// (앉은 그림으로 타는 말·공룡은 앉은 맨몸 그림 그대로). 곁 소품은 타는 동안 보이지 않는다.
   final bool outfit;
+
+  /// 타고 있는 친구의 색 (친구 색 바꾸기, null이면 원래 색)
+  final Color? tint;
 
   /// 이 친구가 탈것에서 꾸민 모습으로 보이는지
   static bool ridesInOutfit(Zodiac z, bool outfit) =>
@@ -191,7 +195,15 @@ class VehiclePainter extends CustomPainter {
       if (sp.riderClip.isNotEmpty) {
         canvas.clipPath(ArtShape.union(sp.riderClip));
       }
-      FriendArt.draw(canvas, friend, rect);
+      FriendArt.drawArt(
+        canvas,
+        dressed != null
+            ? FriendArt.outfitAsset(z)
+            : FriendArt.pathOf(z, sit: RiderSpec.of(z).sit),
+        friend,
+        rect,
+        tint: tint,
+      );
       canvas.restore();
       // 친구 앞에 오는 탈것 조각 (계기판·바구니·창틀 등)
       canvas.save();
@@ -212,6 +224,7 @@ class VehiclePainter extends CustomPainter {
       old.color != color ||
       old.zodiac != zodiac ||
       old.outfit != outfit ||
+      old.tint != tint ||
       old.fit != fit ||
       !_sameStickers(old.stickers, stickers);
 

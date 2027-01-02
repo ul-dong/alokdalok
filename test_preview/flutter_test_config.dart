@@ -5,7 +5,7 @@ import 'package:alokdalok/character/friend_art.dart';
 import 'package:alokdalok/character/zodiac.dart';
 import 'package:alokdalok/vehicle/vehicle_art.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show Color, Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 /// 미리보기 그림을 실제 화면과 같게 만든다.
@@ -45,6 +45,10 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     small: true,
     look: const FriendLook(outfit: true),
   );
+  // 친구 색 바꾸기: 칠하기 층 (서 있는·앉은·꾸민 그림, 큰·작은 그림)
+  const tinted = FriendLook(outfit: true, tint: Color(0xFFFFFFFF));
+  await FriendArt.preload(Zodiac.values, sit: true, look: tinted);
+  await FriendArt.preload(Zodiac.values, sit: true, small: true, look: tinted);
   await VehicleArt.preload();
   await testMain();
 }

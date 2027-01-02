@@ -667,7 +667,7 @@ void main() {
 
     test('탱크를 산 아이는 소방차를 가진다: 산 색, 칠한 색, 스티커, 타는 탈것 그대로', () {
       final m = SaveData.migrate(tankSave());
-      expect(m['version'], 16);
+      expect(m['version'], SaveData.currentVersion);
       expect(m['owned'], [
         'car',
         'firetruck',
@@ -754,11 +754,17 @@ void main() {
       };
       expect(
         jsonEncode(SaveData.migrate(Map.of(plain))),
-        jsonEncode({...plain, 'version': 16}),
+        // v17 단계(친구 색 바꾸기)는 빈 목록을 더할 뿐이다
+        jsonEncode({
+          ...plain,
+          'version': SaveData.currentVersion,
+          'friendColors': <Object?>[],
+          'friendColorOn': <String, Object?>{},
+        }),
       );
       final device = <String, Object?>{'version': 15, 'language': 'ko'};
       expect(SaveData.migrate(Map.of(device)), {
-        'version': 16,
+        'version': SaveData.currentVersion,
         'language': 'ko',
       });
     });

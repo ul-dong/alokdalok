@@ -159,6 +159,8 @@ class KoVoiceLines {
         ..add(Phrases.ko.paintedWith(p))
         ..add(_topic(p.nameKo));
     }
+    // 친구 색 바꾸기: 원래 색 (다른 색은 위 색칠 말을 그대로 쓴다)
+    out.add(Phrases.ko.friendColorOriginal);
 
     // 친구 고르기
     for (final z in Zodiac.values) {

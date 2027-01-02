@@ -138,6 +138,8 @@ class EnVoiceLines {
         ..add(p.paintedWith(c))
         ..add(p.paintNeedsCoinsAsk(c, Vehicles.paintPrice));
     }
+    // 친구 색 바꾸기: 원래 색 (다른 색은 위 색칠 말을 그대로 쓴다)
+    out.add(p.friendColorOriginal);
 
     // 친구 인사, 놀이 이름
     for (final z in Zodiac.values) {

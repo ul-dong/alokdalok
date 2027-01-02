@@ -42,6 +42,7 @@ class WalkView extends StatelessWidget {
             still: still,
             // 가는 동안은 꾸민 모습만 (곁 소품은 땅에 두는 물건이라 들고 가지 않는다)
             outfit: state?.lookOf(z).outfit ?? false,
+            tint: state?.lookOf(z).tint,
           ),
         ),
       ),
@@ -56,12 +57,16 @@ class WalkPainter extends CustomPainter {
     required this.step,
     this.still = false,
     this.outfit = false,
+    this.tint,
   }) : super(repaint: FriendArt.revision);
 
   final Zodiac zodiac;
 
   /// 꾸민 모습 그림으로 그린다
   final bool outfit;
+
+  /// 친구 색 바꾸기 색 (null이면 원래 색)
+  final Color? tint;
   final double step;
   final bool still;
 
@@ -103,7 +108,7 @@ class WalkPainter extends CustomPainter {
       canvas.scale(1 / squash, squash);
     }
     canvas.translate(-FriendArt.feet.dx, -FriendArt.feet.dy);
-    FriendArt.paintStanding(canvas, zodiac, outfit: outfit);
+    FriendArt.paintStanding(canvas, zodiac, outfit: outfit, tint: tint);
     canvas.restore();
   }
 
@@ -112,5 +117,6 @@ class WalkPainter extends CustomPainter {
       old.zodiac != zodiac ||
       old.step != step ||
       old.still != still ||
-      old.outfit != outfit;
+      old.outfit != outfit ||
+      old.tint != tint;
 }

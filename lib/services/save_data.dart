@@ -5,6 +5,7 @@ import 'dart:ui' show Offset;
 import '../character/nickname.dart';
 import '../character/zodiac.dart';
 import '../core/economy.dart';
+import '../data/friend_colors.dart';
 import '../data/friend_decor.dart';
 import '../data/item_catalog.dart';
 import '../data/stages.dart';
@@ -76,14 +77,18 @@ class SaveData {
     Map<String, PlayProgress>? plays,
     Set<String>? decor,
     Set<String>? decorOn,
+    Set<String>? friendColors,
+    Map<String, String>? friendColorOn,
   }) : plays = plays ?? {},
        decor = decor ?? {},
        decorOn = decorOn ?? {},
+       friendColors = friendColors ?? {},
+       friendColorOn = friendColorOn ?? {},
        shapeStageCleared = shapeStageCleared ?? {},
        sizeStageCleared = sizeStageCleared ?? {},
        matchStageCleared = matchStageCleared ?? {};
 
-  static const int currentVersion = 16;
+  static const int currentVersion = 17;
 
   String nickname;
 
@@ -220,6 +225,18 @@ class SaveData {
   /// 입은(놓은) 친구 전용 꾸미기 (v14부터). 항상 [decor] 안에 있다. 친구마다 따로 기억한다.
   final Set<String> decorOn;
 
+  /// 산 친구 색 (v17부터, 2027-01-02): [FriendColors.key] 'pink@tiger'. 놀이 코인으로만 산다.
+  /// 친구마다 색깔마다 따로 사고, 원래 색은 공짜라 저장하지 않는다.
+  final Set<String> friendColors;
+
+  /// 친구마다 칠한 색 (v17부터): 친구 이름 → 색 id. 없으면 원래 색. 항상 산 색만 들어 있다.
+  final Map<String, String> friendColorOn;
+
+  /// 이 친구에게 이 색을 칠할 수 있는지 (산 색만)
+  bool ownsFriendColor(Zodiac z, String colorId) =>
+      FriendColors.offered(z, colorId) &&
+      friendColors.contains(FriendColors.key(z, colorId));
+
   /// 가진 꾸미기 아이템 / 탈것 (둘 다 [owned]에 함께 저장)
   bool ownsVehicle(String id) => owned.contains(id) && Vehicles.exists(id);
 
@@ -311,6 +328,8 @@ class SaveData {
     if (keepStages != null) 'keepStages': keepStages,
     'decor': decor.toList()..sort(),
     'decorOn': decorOn.toList()..sort(),
+    'friendColors': friendColors.toList()..sort(),
+    'friendColorOn': friendColorOn,
   };
 
   String encode() => jsonEncode(toJson());
@@ -367,6 +386,7 @@ class SaveData {
     _v13to14,
     _v14to15,
     _v15to16,
+    _v16to17,
   ];
 
   /// 매번 도는 정리 단계 (버전과 무관, 멱등)
@@ -547,6 +567,16 @@ class SaveData {
     }
     return _moveVehicles(json, Vehicles.renamed);
   }
+
+  // 버전 16: 친구 색 바꾸기가 생겼다(2027-01-02). 예전 저장값은 산 색도 칠한 색도 없다(모두 원래 색).
+  // 기기 공통 값(DeviceSettings)처럼 owned가 없는 저장값에는 넣지 않는다.
+  static SaveJson _v16to17(SaveJson json) => json.containsKey('owned')
+      ? {
+          ...json,
+          'friendColors': <Object?>[],
+          'friendColorOn': <String, Object?>{},
+        }
+      : json;
 
   /// 탱크 그림(폭, 높이)과 그 그림에서 스티커 가운데를 놓을 수 있던 상자 (왼, 위, 오른, 아래).
   /// 탱크가 소방차로 바뀌기 전(저장 v13~v15) 탱크 스티커 비율의 기준
@@ -918,6 +948,22 @@ class SaveData {
     final decorOn = json['decorOn'];
     if (decorOn is List) {
       d.decorOn.addAll(decorOn.whereType<String>().where(d.decor.contains));
+    }
+    final colors = json['friendColors'];
+    if (colors is List) {
+      d.friendColors.addAll(
+        colors.whereType<String>().where(FriendColors.keyValid),
+      );
+    }
+    final colorOn = json['friendColorOn'];
+    if (colorOn is Map) {
+      for (final e in colorOn.entries) {
+        final z = Zodiac.values.where((z) => z.name == e.key);
+        final c = e.value;
+        if (z.isNotEmpty && c is String && d.ownsFriendColor(z.first, c)) {
+          d.friendColorOn[z.first.name] = c;
+        }
+      }
     }
     final keep = json['keepStages'];
     if (keep is Map) {

@@ -656,6 +656,18 @@ abstract class AppLocalizations {
   /// **'꾸미기'**
   String get character_decorate;
 
+  /// No description provided for @character_colors.
+  ///
+  /// In ko, this message translates to:
+  /// **'색깔'**
+  String get character_colors;
+
+  /// No description provided for @character_colorOriginal.
+  ///
+  /// In ko, this message translates to:
+  /// **'원래'**
+  String get character_colorOriginal;
+
   /// No description provided for @character_riding.
   ///
   /// In ko, this message translates to:

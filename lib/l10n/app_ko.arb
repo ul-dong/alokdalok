@@ -153,6 +153,8 @@
   "character_rideButton": "탑승!",
   "character_decorateRide": "탈것 꾸미기",
   "character_decorate": "꾸미기",
+  "character_colors": "색깔",
+  "character_colorOriginal": "원래",
   "character_riding": "{name}, 타는 중",
   "@character_riding": {
     "placeholders": {
