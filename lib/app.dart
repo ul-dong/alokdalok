@@ -124,7 +124,7 @@ class _AlokdalokAppState extends State<AlokdalokApp> {
                 child: Stack(
                   children: [
                     _StillWhenCovered(child: child!),
-                    // 놀이 시간 끝("오늘은 여기까지!")·눈 쉬기("창밖 먼 곳을 봐요") 덮개
+                    // 놀이 시간 끝("오늘은 여기까지!")·눈 쉬기("잠깐 쉬어요") 덮개
                     const Positioned.fill(child: PlayGuardOverlay()),
                     // 화면이 너무 가깝거나 자세가 비뚤어지면 덮는 안내 (눈 지킴이)
                     const Positioned.fill(child: EyeGuardOverlay()),

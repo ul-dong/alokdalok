@@ -194,7 +194,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settings_breakNote =>
-      '이어서 놀면 20초 동안 \"창밖 먼 곳을 봐요\"를 보여 줘요. 앱을 5분 넘게 안 보면 쉰 것으로 쳐요.';
+      '이어서 놀면 20초 동안 \"잠깐 쉬어요\" 화면을 보여 줘요. 앱을 5분 넘게 안 보면 쉰 것으로 쳐요.';
 
   @override
   String settings_breakEvery(Object n) {
@@ -505,7 +505,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get play_limitSay => '오늘은 여기까지! 내일 또 만나요.';
 
   @override
-  String get play_breakSay => '창밖 먼 곳을 봐요.';
+  String get play_breakSay => '잠깐 쉬어요. 기지개 쭉 펴 볼까요?';
 
   @override
   String get play_restedSay => '잘 쉬었어요! 다시 놀아요.';
@@ -526,7 +526,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get play_tapToPlay => '눌러서 다시 놀기';
 
   @override
-  String get play_breakTitle => '창밖 먼 곳을 봐요';
+  String get play_breakTitle => '잠깐 쉬어요';
+
+  @override
+  String get play_breakTag => '쉬는 시간';
+
+  @override
+  String get play_breakSub => '기지개 쭉~ 펴요';
 
   @override
   String get play_restDone => '다 쉬었으면 화면을 눌러요';

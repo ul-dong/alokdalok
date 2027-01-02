@@ -369,7 +369,7 @@ void main() {
       await until(t, () => s.playBlock == PlayBlock.eyeRest);
       await wait(t, const Duration(seconds: 3));
       face = at(60);
-      await t.tap(find.text('창밖 먼 곳을 봐요'));
+      await t.tap(find.text('잠깐 쉬어요'));
       await t.pump();
       expect(s.playBlock, PlayBlock.none);
       await wait(t, const Duration(seconds: 12));

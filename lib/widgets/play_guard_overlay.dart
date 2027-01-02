@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../character/character_view.dart';
 import '../core/palette.dart';
+import '../core/slow_clock.dart';
 import '../l10n/l10n.dart';
 import '../screens/children_screen.dart';
 import '../services/game_state.dart';
@@ -16,7 +18,7 @@ import '../theme/app_widgets.dart';
 /// 놀이 시간·눈 쉬기 덮개. 앱 전체 화면 위에 올린다 (`app.dart`).
 ///
 /// - 1초마다 [GameState.tickPlay]로 논 시간을 세고, 앱이 뒤로 가면 멈춘다.
-/// - 이어서 오래 놀면 20초 동안 "창밖 먼 곳을 봐요" (창밖 산 + 줄어드는 고리), 끝나면 저절로 사라진다.
+/// - 이어서 오래 놀면 20초 동안 "잠깐 쉬어요" (친구 + 줄어드는 고리), 끝나면 저절로 사라진다.
 /// - 하루 놀이 시간이 다 되면 "오늘은 여기까지!". 부모 확인을 통과하면 15분 더,
 ///   또는 (아이가 둘 이상이면) 다른 아이로 바꾸기.
 /// - 눈 지킴이 경고가 끝나지 않으면(아이가 떠남·너무 오래) 카메라를 끄고 "쉬어 가기":
@@ -282,7 +284,9 @@ class PlayLimitCard extends StatelessWidget {
   }
 }
 
-/// "창밖 먼 곳을 봐요" 덮개: 창밖 산 그림 + 줄어드는 고리. 20초 뒤 저절로 사라진다.
+/// "잠깐 쉬어요" 덮개 (눈 쉬기, 2027-01-02 사용자 결정 시안 A): 크림색 언덕 위에 지금 친구가 서 있고
+/// 하트·별이 살랑살랑 떠 있다. 오른쪽에 "쉬는 시간" 이름표, 제목, "기지개 쭉~ 펴요", 남은 시간 고리.
+/// 눈 지킴이 경고(연하늘, 느낌표, 부모님 버튼)와 헷갈리지 않게 느낌표·부모님 버튼이 없다. 20초 뒤 저절로 사라진다.
 ///
 /// [onWake]를 주면 "쉬어 가기" (눈 지킴이 경고가 끝나지 않아 카메라를 끈 때): 고리 대신
 /// 누르는 손 그림을 보여 주고, 화면 어디든 한 번 누르면 [onWake]. 막 뜬 순간(1초)의 터치는 무시한다
@@ -296,13 +300,22 @@ class EyeBreakCard extends StatefulWidget {
   /// 쉬어 가기 화면이 뜬 뒤 이만큼은 터치를 받지 않는다
   static const wakeDelay = Duration(seconds: 1);
 
+  /// 크림색 바탕
+  static const background = Color(0xFFFFF4DF);
+
   @override
   State<EyeBreakCard> createState() => _EyeBreakCardState();
 }
 
 class _EyeBreakCardState extends State<EyeBreakCard> {
-  // 남은 시간 고리는 1초에 한 번만 다시 그린다 (덮개가 떠 있는 동안 공용 시계는 멈춰 있다)
+  // 남은 시간 고리는 1초에 한 번만 다시 그린다
   Timer? _tick, _ready;
+
+  // 하트·별 떠다니기: 밑 화면의 공용 시계는 멈춰 있으므로 덮개 전용 시계([SlowClock.cover])로 움직이고,
+  // 쉬는 시간(20초)만큼만 움직인 뒤 멈춘다 (사양 원칙 8: 계속 돌지 않는다)
+  final _float = ValueNotifier<double>(0);
+  int _ticks = 0;
+  bool _listening = false;
 
   @override
   void initState() {
@@ -315,12 +328,31 @@ class _EyeBreakCardState extends State<EyeBreakCard> {
         if (mounted) setState(() {});
       });
     }
+    SlowClock.cover.addListener(_onClock);
+    _listening = true;
+  }
+
+  void _onClock() {
+    final ms = ++_ticks * SlowClock.interval.inMilliseconds;
+    if (ms >= SafetyRules.breakLength.inMilliseconds) {
+      _stopFloat();
+      return;
+    }
+    _float.value = ms / 1000;
+  }
+
+  void _stopFloat() {
+    if (!_listening) return;
+    SlowClock.cover.removeListener(_onClock);
+    _listening = false;
   }
 
   @override
   void dispose() {
     _tick?.cancel();
     _ready?.cancel();
+    _stopFloat();
+    _float.dispose();
     super.dispose();
   }
 
@@ -344,87 +376,144 @@ class _EyeBreakCardState extends State<EyeBreakCard> {
     );
   }
 
-  Widget _card() {
-    final play = widget.play;
-    return Material(
-      color: Palette.skyBottom,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
+  Widget _friend() => LayoutBuilder(
+    builder: (context, c) {
+      final size = min(c.maxHeight / 1.15, c.maxWidth * .78).clamp(70.0, 250.0);
+      return Align(
+        alignment: const Alignment(0, .55),
+        child: SizedBox(
+          width: size * 1.5,
+          height: size * 1.1,
+          child: Stack(
+            alignment: Alignment.bottomCenter,
             children: [
-              const Expanded(
-                flex: 6,
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: 1.25,
-                    child: CustomPaint(painter: WindowViewPainter()),
-                  ),
-                ),
+              Positioned.fill(
+                child: CustomPaint(painter: RestFloatiesPainter(_float)),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 5,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FitBox(
-                      child: Text(
-                        context.l10n.play_breakTitle,
-                        style: const TextStyle(
-                          fontSize: 40,
-                          color: Palette.text,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    if (play == null) ...[
-                      const Flexible(child: _TapToPlay()),
-                    ] else
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: 170,
-                            maxHeight: 170,
-                          ),
-                          child: AspectRatio(
-                            aspectRatio: 1,
-                            child: Builder(
-                              builder: (context) {
-                                final left = play.breakLeft ?? Duration.zero;
-                                final f =
-                                    left.inMilliseconds /
-                                    SafetyRules.breakLength.inMilliseconds;
-                                return CustomPaint(
-                                  painter: ShrinkingRingPainter(
-                                    f.clamp(0.0, 1.0),
-                                  ),
-                                  child: Center(
-                                    child: FitBox(
-                                      child: Text(
-                                        '${(left.inMilliseconds / 1000).ceil()}',
-                                        style: const TextStyle(
-                                          fontSize: 44,
-                                          color: Palette.textSoft,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+              CharacterView(
+                equipped: AppScope.of(context).equipped,
+                size: size,
               ),
             ],
           ),
         ),
+      );
+    },
+  );
+
+  Widget _ring(PlayClock play) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 170, maxHeight: 170),
+    child: AspectRatio(
+      aspectRatio: 1,
+      child: Builder(
+        builder: (context) {
+          final left = play.breakLeft ?? Duration.zero;
+          final f =
+              left.inMilliseconds / SafetyRules.breakLength.inMilliseconds;
+          return CustomPaint(
+            painter: ShrinkingRingPainter(f.clamp(0.0, 1.0)),
+            child: Center(
+              child: FitBox(
+                child: Text(
+                  '${(left.inMilliseconds / 1000).ceil()}',
+                  style: const TextStyle(fontSize: 52, color: Palette.text),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+
+  Widget _card() {
+    final play = widget.play;
+    return Material(
+      color: EyeBreakCard.background,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const CustomPaint(painter: RestBackdropPainter()),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(Gaps.lg),
+              child: Row(
+                children: [
+                  Expanded(flex: 5, child: _friend()),
+                  const SizedBox(width: Gaps.lg),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const _BreakTag(),
+                        const SizedBox(height: Gaps.sm),
+                        FitBox(
+                          child: Text(
+                            context.l10n.play_breakTitle,
+                            style: const TextStyle(
+                              fontSize: 40,
+                              color: Palette.text,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Gaps.xs),
+                        FitBox(
+                          child: Text(
+                            context.l10n.play_breakSub,
+                            style: const TextStyle(
+                              fontSize: TextSizes.button,
+                              color: Palette.textSoft,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Gaps.md),
+                        Flexible(
+                          child: play == null
+                              ? const _TapToPlay()
+                              : _ring(play),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// "쉬는 시간" 이름표 (흰 알약 + 작은 하트)
+class _BreakTag extends StatelessWidget {
+  const _BreakTag();
+
+  @override
+  Widget build(BuildContext context) => FitBox(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.favorite_rounded, size: 18, color: Palette.pink),
+          const SizedBox(width: 6),
+          Text(
+            context.l10n.play_breakTag,
+            style: const TextStyle(
+              fontSize: TextSizes.small,
+              color: Palette.textSoft,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// 쉬어 가기: "다 쉬었으면 눌러요" (누르는 손)
@@ -478,6 +567,7 @@ class ShrinkingRingPainter extends CustomPainter {
     final stroke = r * .2;
     final o = Offset(s.width / 2, s.height / 2);
     final rect = Rect.fromCircle(center: o, radius: r - stroke / 2);
+    c.drawCircle(o, r - stroke, Paint()..color = AppColors.card);
     c.drawCircle(
       o,
       r - stroke / 2,
@@ -504,132 +594,100 @@ class ShrinkingRingPainter extends CustomPainter {
   bool shouldRepaint(ShrinkingRingPainter old) => old.fraction != fraction;
 }
 
-/// 창틀 너머로 보이는 먼 산, 해, 구름
-class WindowViewPainter extends CustomPainter {
-  const WindowViewPainter();
+/// "잠깐 쉬어요" 바탕: 왼쪽 위 해, 왼쪽 아래 초록 언덕 (크림색 위)
+class RestBackdropPainter extends CustomPainter {
+  const RestBackdropPainter();
 
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
-    final frame = w * .06;
-    final outer = RRect.fromRectAndRadius(
-      Offset.zero & s,
-      Radius.circular(w * .06),
-    );
-    final inner = Rect.fromLTWH(frame, frame, w - frame * 2, h - frame * 2);
-
-    // 창틀
-    c.drawRRect(outer, Paint()..color = const Color(0xFFFFFFFF));
-    c.save();
-    c.clipRRect(RRect.fromRectAndRadius(inner, Radius.circular(w * .03)));
-
-    // 하늘
-    c.drawRect(inner, Paint()..color = Palette.skyTop);
-
-    // 해
+    // 해 (왼쪽 위 모서리에 반쯤 걸친 동그라미)
     c.drawCircle(
-      Offset(inner.left + inner.width * .78, inner.top + inner.height * .22),
-      inner.width * .07,
+      Offset(w * .03, h * .06),
+      h * .26,
       Paint()..color = const Color(0xFFFFE08A),
     );
-
-    // 구름
-    void cloud(double cx, double cy, double r) {
-      final p = Paint()..color = Colors.white;
-      c.drawCircle(Offset(cx, cy), r, p);
-      c.drawCircle(Offset(cx - r * .9, cy + r * .25), r * .7, p);
-      c.drawCircle(Offset(cx + r * .9, cy + r * .25), r * .75, p);
-    }
-
-    cloud(
-      inner.left + inner.width * .25,
-      inner.top + inner.height * .2,
-      inner.width * .05,
-    );
-    cloud(
-      inner.left + inner.width * .55,
-      inner.top + inner.height * .13,
-      inner.width * .035,
-    );
-
-    // 먼 산 (흐린 파랑) → 가까운 산 (초록)
-    Path ridge(List<(double, double)> pts, double base) {
-      final p = Path()..moveTo(inner.left, inner.top + inner.height * base);
-      for (final (x, y) in pts) {
-        p.lineTo(inner.left + inner.width * x, inner.top + inner.height * y);
-      }
-      p
-        ..lineTo(inner.right, inner.bottom)
-        ..lineTo(inner.left, inner.bottom)
-        ..close();
-      return p;
-    }
-
-    c.drawPath(
-      ridge(const [
-        (0.0, .62),
-        (.18, .42),
-        (.32, .55),
-        (.5, .34),
-        (.68, .52),
-        (.84, .4),
-        (1.0, .56),
-      ], .62),
-      Paint()..color = const Color(0xFFA9C8E8),
-    );
-    // 먼 산 꼭대기 눈
-    final snow = Paint()..color = Colors.white.withValues(alpha: .85);
-    for (final (x, y) in const [(.18, .42), (.5, .34), (.84, .4)]) {
-      final px = inner.left + inner.width * x;
-      final py = inner.top + inner.height * y;
-      c.drawPath(
-        Path()
-          ..moveTo(px, py)
-          ..lineTo(px - inner.width * .045, py + inner.height * .07)
-          ..lineTo(px + inner.width * .045, py + inner.height * .07)
-          ..close(),
-        snow,
-      );
-    }
-    c.drawPath(
-      ridge(const [
-        (0.0, .74),
-        (.22, .6),
-        (.42, .72),
-        (.62, .58),
-        (.82, .7),
-        (1.0, .64),
-      ], .74),
+    // 언덕: 왼쪽 아래를 덮는 낮은 타원
+    c.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * .26, h * 1.12),
+        width: w * .95,
+        height: h * .62,
+      ),
       Paint()..color = Palette.grass,
-    );
-    c.drawPath(
-      ridge(const [(0.0, .88), (.3, .8), (.6, .86), (1.0, .8)], .88),
-      Paint()..color = Palette.grassDeep,
-    );
-    c.restore();
-
-    // 창살 (가운데 십자)
-    final bar = Paint()..color = const Color(0xFFFFFFFF);
-    c.drawRect(
-      Rect.fromCenter(
-        center: inner.center,
-        width: frame * .6,
-        height: inner.height,
-      ),
-      bar,
-    );
-    c.drawRect(
-      Rect.fromCenter(
-        center: inner.center,
-        width: inner.width,
-        height: frame * .6,
-      ),
-      bar,
     );
   }
 
   @override
-  bool shouldRepaint(WindowViewPainter old) => false;
+  bool shouldRepaint(RestBackdropPainter old) => false;
+}
+
+/// 친구 둘레에 살랑살랑 떠 있는 하트·별 ([t] = 흐른 초)
+class RestFloatiesPainter extends CustomPainter {
+  RestFloatiesPainter(this.t) : super(repaint: t);
+  final ValueListenable<double> t;
+
+  // (x, y, 크기, 하트?, 위상): 칸 크기에 대한 비율
+  static const _items = [
+    (.2, .16, .055, true, 0.0),
+    (.84, .08, .045, true, 1.7),
+    (.08, .62, .05, false, .9),
+    (.92, .56, .045, false, 2.6),
+  ];
+
+  @override
+  void paint(Canvas c, Size s) {
+    final sec = t.value;
+    final u = min(s.width, s.height);
+    for (final (x, y, k, heart, ph) in _items) {
+      final dy = sin(sec * 1.6 + ph) * u * .025;
+      final o = Offset(s.width * x, s.height * y + dy);
+      final r = u * k;
+      if (heart) {
+        _heart(c, o, r);
+      } else {
+        _star(c, o, r);
+      }
+    }
+  }
+
+  static void _heart(Canvas c, Offset o, double r) {
+    final p = Path()
+      ..moveTo(o.dx, o.dy + r)
+      ..cubicTo(
+        o.dx - r * 1.6,
+        o.dy,
+        o.dx - r * .9,
+        o.dy - r * 1.2,
+        o.dx,
+        o.dy - r * .45,
+      )
+      ..cubicTo(
+        o.dx + r * .9,
+        o.dy - r * 1.2,
+        o.dx + r * 1.6,
+        o.dy,
+        o.dx,
+        o.dy + r,
+      )
+      ..close();
+    c.drawPath(p, Paint()..color = Palette.pink);
+  }
+
+  static void _star(Canvas c, Offset o, double r) {
+    final p = Path();
+    for (var i = 0; i < 10; i++) {
+      final a = -pi / 2 + i * pi / 5;
+      final rr = i.isEven ? r : r * .45;
+      final q = o + Offset(cos(a) * rr, sin(a) * rr);
+      i == 0 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
+    }
+    p.close();
+    c.drawPath(p, Paint()..color = Palette.coin);
+  }
+
+  @override
+  bool shouldRepaint(RestFloatiesPainter old) => old.t != t;
 }
 
 /// 초승달과 별 (잘 시간)

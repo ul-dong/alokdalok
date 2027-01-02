@@ -1156,22 +1156,24 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       expect(sensor.on, isFalse);
       expect(s.playBlock, PlayBlock.eyeRest);
-      expect(find.text('창밖 먼 곳을 봐요'), findsOneWidget);
+      expect(find.text('잠깐 쉬어요'), findsOneWidget);
       expect(find.text('다 쉬었으면 화면을 눌러요'), findsOneWidget);
-      expect(audio.spoken.last, '창밖 먼 곳을 봐요.');
+      expect(audio.spoken.last, '잠깐 쉬어요. 기지개 쭉 펴 볼까요?');
       expect(
         audio.spoken.contains('잘했어요! 다시 놀아요.'),
         isFalse,
         reason: '바르게 앉아서 풀린 게 아니다',
       );
       expect(SlowClock.instance.ticking, isFalse);
+      expect(SlowClock.cover.ticking, isTrue, reason: '하트·별은 덮개 전용 시계로 움직인다');
       expect(audio.music, isNull);
       // 한참 뒤에도 그대로 (카메라 꺼짐)
       await t.pump(const Duration(seconds: 30));
       expect(sensor.on, isFalse);
+      expect(SlowClock.cover.ticking, isFalse, reason: '20초 뒤 하트·별은 멈춘다');
       expect(s.playBlock, PlayBlock.eyeRest);
       // 화면을 한 번 누르면 돌아온다 (부모 확인 없음)
-      await t.tap(find.text('창밖 먼 곳을 봐요'));
+      await t.tap(find.text('잠깐 쉬어요'));
       await t.pump();
       expect(s.playBlock, PlayBlock.none);
       await t.pump(EyeRules.touchQuiet); // 누른 직후 1초는 창을 미룬다
@@ -1197,11 +1199,11 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
       expect(s.playBlock, PlayBlock.eyeRest);
-      await t.tap(find.text('창밖 먼 곳을 봐요'));
+      await t.tap(find.text('잠깐 쉬어요'));
       await t.pump();
       expect(s.playBlock, PlayBlock.eyeRest);
       await t.pump(const Duration(seconds: 1));
-      await t.tap(find.text('창밖 먼 곳을 봐요'));
+      await t.tap(find.text('잠깐 쉬어요'));
       await t.pump();
       expect(s.playBlock, PlayBlock.none);
       await finish(t);

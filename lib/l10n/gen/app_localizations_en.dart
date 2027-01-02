@@ -198,7 +198,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_breakNote =>
-      'After playing this long, shows \"Look far out the window\" for 20 seconds. Not using the app for 5+ minutes counts as a break.';
+      'After playing this long, shows \"Take a little break\" for 20 seconds. Not using the app for 5+ minutes counts as a break.';
 
   @override
   String settings_breakEvery(Object n) {
@@ -521,7 +521,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get play_limitSay => 'That\'s all for today! See you tomorrow.';
 
   @override
-  String get play_breakSay => 'Look far away out the window.';
+  String get play_breakSay =>
+      'Let\'s take a little break. Can you stretch up high?';
 
   @override
   String get play_restedSay => 'Good rest! Let\'s play again.';
@@ -542,7 +543,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get play_tapToPlay => 'Tap to play again';
 
   @override
-  String get play_breakTitle => 'Look far out the window';
+  String get play_breakTitle => 'Take a little break';
+
+  @override
+  String get play_breakTag => 'Break time';
+
+  @override
+  String get play_breakSub => 'Stretch up high~';
 
   @override
   String get play_restDone => 'Tap the screen when you are rested';

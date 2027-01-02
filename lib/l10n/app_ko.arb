@@ -103,7 +103,7 @@
   "settings_noLimit": "제한 없음",
   "settings_limitNote": "다 되면 \"오늘은 여기까지!\"가 화면을 덮어요. 부모 확인 후 15분 더 놀 수 있고, 다음 날 다시 풀려요.",
   "settings_break": "눈 쉬기",
-  "settings_breakNote": "이어서 놀면 20초 동안 \"창밖 먼 곳을 봐요\"를 보여 줘요. 앱을 5분 넘게 안 보면 쉰 것으로 쳐요.",
+  "settings_breakNote": "이어서 놀면 20초 동안 \"잠깐 쉬어요\" 화면을 보여 줘요. 앱을 5분 넘게 안 보면 쉰 것으로 쳐요.",
   "settings_breakEvery": "{n}분마다",
   "@settings_breakEvery": {
     "placeholders": {
@@ -310,7 +310,7 @@
   "@play_limitSay": {
     "description": "[음성] 말한다"
   },
-  "play_breakSay": "창밖 먼 곳을 봐요.",
+  "play_breakSay": "잠깐 쉬어요. 기지개 쭉 펴 볼까요?",
   "@play_breakSay": {
     "description": "[음성] 말한다"
   },
@@ -326,7 +326,9 @@
   "play_limitSub": "내일 또 만나요",
   "play_parentMore": "부모님: 15분 더",
   "play_tapToPlay": "눌러서 다시 놀기",
-  "play_breakTitle": "창밖 먼 곳을 봐요",
+  "play_breakTitle": "잠깐 쉬어요",
+  "play_breakTag": "쉬는 시간",
+  "play_breakSub": "기지개 쭉~ 펴요",
   "play_restDone": "다 쉬었으면 화면을 눌러요",
   "poke_friend": "내 친구",
   "poke_helloSay": "안녕!",

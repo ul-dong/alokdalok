@@ -437,7 +437,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_breakNote.
   ///
   /// In ko, this message translates to:
-  /// **'이어서 놀면 20초 동안 \"창밖 먼 곳을 봐요\"를 보여 줘요. 앱을 5분 넘게 안 보면 쉰 것으로 쳐요.'**
+  /// **'이어서 놀면 20초 동안 \"잠깐 쉬어요\" 화면을 보여 줘요. 앱을 5분 넘게 안 보면 쉰 것으로 쳐요.'**
   String get settings_breakNote;
 
   /// No description provided for @settings_breakEvery.
@@ -1007,7 +1007,7 @@ abstract class AppLocalizations {
   /// [음성] 말한다
   ///
   /// In ko, this message translates to:
-  /// **'창밖 먼 곳을 봐요.'**
+  /// **'잠깐 쉬어요. 기지개 쭉 펴 볼까요?'**
   String get play_breakSay;
 
   /// [음성] 말한다
@@ -1049,8 +1049,20 @@ abstract class AppLocalizations {
   /// No description provided for @play_breakTitle.
   ///
   /// In ko, this message translates to:
-  /// **'창밖 먼 곳을 봐요'**
+  /// **'잠깐 쉬어요'**
   String get play_breakTitle;
+
+  /// No description provided for @play_breakTag.
+  ///
+  /// In ko, this message translates to:
+  /// **'쉬는 시간'**
+  String get play_breakTag;
+
+  /// No description provided for @play_breakSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'기지개 쭉~ 펴요'**
+  String get play_breakSub;
 
   /// No description provided for @play_restDone.
   ///

@@ -1,4 +1,5 @@
 import 'package:alokdalok/app.dart';
+import 'package:alokdalok/character/character_view.dart';
 import 'package:alokdalok/screens/settings_screen.dart';
 import 'package:alokdalok/services/audio_service.dart';
 import 'package:alokdalok/services/backup_code.dart';
@@ -234,22 +235,37 @@ void main() {
   });
 
   group('눈 쉬기 덮개', () {
-    testWidgets('10분 이어서 놀면 20초 "창밖 먼 곳을 봐요", 저절로 사라진다', (t) async {
+    testWidgets('10분 이어서 놀면 20초 "잠깐 쉬어요", 저절로 사라진다', (t) async {
       await setSize(t, const Size(844, 390));
       final r = await rig(limit: 0, brk: 10);
       await t.pumpWidget(AlokdalokApp(state: r.state));
       await t.pump(const Duration(seconds: 1));
       await play(t, r, const Duration(minutes: 9, seconds: 50));
-      expect(find.text('창밖 먼 곳을 봐요'), findsNothing);
+      expect(find.text('잠깐 쉬어요'), findsNothing);
       await play(t, r, const Duration(seconds: 10));
-      expect(find.text('창밖 먼 곳을 봐요'), findsOneWidget);
-      expect(r.audio.spoken.last, '창밖 먼 곳을 봐요.');
+      expect(find.text('잠깐 쉬어요'), findsOneWidget);
+      expect(r.audio.spoken.last, '잠깐 쉬어요. 기지개 쭉 펴 볼까요?');
+      // 시안 A: 크림 바탕·언덕, 지금 친구, "쉬는 시간" 이름표, 부제, 느낌표·부모님 버튼 없음
       expect(
         find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is WindowViewPainter,
+          (w) => w is CustomPaint && w.painter is RestBackdropPainter,
         ),
         findsOneWidget,
       );
+      expect(
+        find.descendant(
+          of: find.byType(EyeBreakCard),
+          matching: find.byType(CharacterView),
+        ),
+        findsOneWidget,
+      );
+      Finder inCard(Finder f) =>
+          find.descendant(of: find.byType(EyeBreakCard), matching: f);
+      expect(inCard(find.text('쉬는 시간')), findsOneWidget);
+      expect(inCard(find.text('기지개 쭉~ 펴요')), findsOneWidget);
+      expect(inCard(find.textContaining('!')), findsNothing);
+      expect(inCard(find.textContaining('부모님')), findsNothing);
+      expect(inCard(find.text('20')), findsOneWidget, reason: '20초부터 센다');
       final ring = find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is ShrinkingRingPainter,
       );
@@ -263,9 +279,10 @@ void main() {
               .fraction;
       expect(half, lessThan(full), reason: '고리가 줄어든다');
       expect(half, closeTo(.5, .1));
+      expect(inCard(find.text('10')), findsOneWidget, reason: '남은 초');
       await play(t, r, const Duration(seconds: 10));
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.text('창밖 먼 곳을 봐요'), findsNothing);
+      expect(find.text('잠깐 쉬어요'), findsNothing);
       expect(r.audio.spoken.last, '잘 쉬었어요! 다시 놀아요.');
       await t.pumpWidget(const SizedBox());
     });
@@ -287,9 +304,9 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       expect(r.state.play.used, const Duration(minutes: 8));
       await play(t, r, const Duration(minutes: 8));
-      expect(find.text('창밖 먼 곳을 봐요'), findsNothing);
+      expect(find.text('잠깐 쉬어요'), findsNothing);
       await play(t, r, const Duration(minutes: 2, seconds: 5));
-      expect(find.text('창밖 먼 곳을 봐요'), findsOneWidget);
+      expect(find.text('잠깐 쉬어요'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
   });
@@ -310,7 +327,7 @@ void main() {
       expect(t.takeException(), isNull);
       await solveGate(t);
       await play(t, r, const Duration(minutes: 10));
-      expect(find.text('창밖 먼 곳을 봐요'), findsOneWidget);
+      expect(find.text('잠깐 쉬어요'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
